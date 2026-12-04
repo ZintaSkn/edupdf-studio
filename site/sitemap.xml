@@ -22,4 +22,6 @@
   <url><loc>https://zintaservices.pages.dev/en/contact/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://zintaservices.pages.dev/contact/"/><xhtml:link rel="alternate" hreflang="en" href="https://zintaservices.pages.dev/en/contact/"/></url>
   <url><loc>https://zintaservices.pages.dev/mentions-legales/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://zintaservices.pages.dev/mentions-legales/"/><xhtml:link rel="alternate" hreflang="en" href="https://zintaservices.pages.dev/en/legal-notice/"/></url>
   <url><loc>https://zintaservices.pages.dev/en/legal-notice/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://zintaservices.pages.dev/mentions-legales/"/><xhtml:link rel="alternate" hreflang="en" href="https://zintaservices.pages.dev/en/legal-notice/"/></url>
+  <url><loc>https://zintaservices.pages.dev/etablissements/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://zintaservices.pages.dev/etablissements/"/><xhtml:link rel="alternate" hreflang="en" href="https://zintaservices.pages.dev/en/schools/"/></url>
+  <url><loc>https://zintaservices.pages.dev/en/schools/</loc><xhtml:link rel="alternate" hreflang="fr" href="https://zintaservices.pages.dev/etablissements/"/><xhtml:link rel="alternate" hreflang="en" href="https://zintaservices.pages.dev/en/schools/"/></url>
 </urlset>
