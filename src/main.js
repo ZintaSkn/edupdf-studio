@@ -1,4 +1,6 @@
 // SknEDU-studio — processus principal (Electron)
+// Étapes du démarrage (ms depuis le lancement du processus), lues par l'auto-test : repèrent ce qui ralentit l'ouverture.
+const MARKS = global.__edupdfMarks = { chargement: Math.round(process.uptime() * 1000) }; const mark = (k) => { MARKS[k] = Math.round(process.uptime() * 1000); };
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 // Zero Trust : tout appel interne enregistré après cette ligne vérifie son appelant (voir src/zerotrust.js)
 const zt = require('./zerotrust'); zt.guardIpc(ipcMain);
@@ -286,7 +288,7 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   // Taille adaptée à l'écran (portables 1366×768, écrans 4K…) : plein écran utile si l'écran est petit
   fitWindowToScreen(win);
-  win.once('ready-to-show', () => { win.show(); codeupdate.confirmStart(); });
+  win.once('ready-to-show', () => { global.__edupdfReadyMs = Math.round(process.uptime() * 1000); mark('fenetreAffichee'); win.show(); codeupdate.confirmStart(); }); // temps de démarrage (mesuré par l'auto-test)
   let crashes = [];
   win.webContents.on('render-process-gone', (_e, d) => {
     if (d.reason === 'clean-exit') return;
@@ -311,6 +313,7 @@ function createWindow() {
     if (c === 1) e.preventDefault(); else recoveryClear();
   });
   win.on('closed', () => { if (!dirty) recoveryClear(); });
+  mark('fenetreCreee'); win.webContents.once('did-finish-load', () => mark('pageChargee'));
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   if (process.env.EDUPDF_SELFTEST) require('./selftest')(win, process.env.EDUPDF_SELFTEST);
   win.webContents.on('did-finish-load', () => {
@@ -369,6 +372,7 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
   app.whenReady().then(() => {
+    mark('electronPret');
     zt.init({ app, key: () => dataKey() }); zt.audit('demarrage', { systeme: process.platform, installe: app.isPackaged });
     admin.init({ app, Notification, Tray, Menu, nativeImage, BrowserWindow, ipcMain, dialog, shell, iconPath: ICON, openMain, preloadAdmin: path.join(__dirname, 'admin-preload.js') });
     license.init({ app, ipcMain, dialog });
@@ -387,6 +391,7 @@ if (!app.requestSingleInstanceLock()) {
     if (admin.effective().blocked) admin.logEvent('user_blocked', {});
     pendingOpen = app.isPackaged ? filesFromArgv(process.argv) : [];
     // --admin-tray : lancement discret au démarrage de Windows (surveillance et notifications seulement)
+    mark('modulesInitialises');
     if (!process.argv.includes('--admin-tray')) createWindow();
     setupAutoUpdate();
   });

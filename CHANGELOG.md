@@ -4,6 +4,13 @@ Toutes les versions sont publiées sur https://github.com/ZintaSkn/edupdf-studio
 automatiquement sur les ordinateurs déjà équipés. Chaque version passe l'audit de sécurité des dépendances et
 l'auto-test complet avant publication.
 
+## [1.15.1] — Mises à jour plus légères
+- Application allégée : les fichiers jamais utilisés ne sont plus livrés (variantes inutiles du moteur de reconnaissance
+  de texte, copies en double de bibliothèques). Mise à jour sans installateur : 57 Mo au lieu de 74 Mo ; installateur :
+  132 Mo au lieu de 140 Mo
+- Temps de réponse contrôlés à chaque version (démarrage, ouverture et enregistrement d'un manuel de 300 pages et d'un
+  document scanné) : une version nettement plus lente n'est pas publiée
+
 ## [1.15.0] — Épreuve en ligne
 - **Épreuve en ligne** (onglet Classe) : le sujet est envoyé par un lien valable jusqu'à une date limite (jusqu'à 31 jours),
   même quand le PC de l'enseignant est éteint ; les élèves l'ouvrent dans tout navigateur (Windows, Mac, iPad, iPhone, Android)

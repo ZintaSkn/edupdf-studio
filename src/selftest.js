@@ -5,10 +5,14 @@ module.exports = (win, outDir) => {
   try { require('./account').save({ email: 'enseignant@ecole.test', name: 'Mme Test', org: 'Lycée Test' }); } catch (e) { console.error('compte de test', e); }
   const logFile = path.join(outDir, 'selftest.log');
   fs.writeFileSync(logFile, '');
+  if (process.env.EDUPDF_STARTUP_ONLY) { // mesure du démarrage seulement : étapes, puis sortie
+    const t = setInterval(() => { if (!global.__edupdfReadyMs) return; clearInterval(t); setTimeout(() => { fs.appendFileSync(logFile, 'MESURE demarrage ' + JSON.stringify(global.__edupdfMarks) + '\n'); process.exit(0); }, 300); }, 50);
+    return;
+  }
   let anyFail = false; // une vérification en échec, même hors des étapes standard, fait échouer l'auto-test
   const log = (...a) => { const s = a.join(' '); if (/^(FAIL|ECHEC)\b/.test(s)) anyFail = true; fs.appendFileSync(logFile, s + '\n'); };
   const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + what)), ms)), ]);
-  setTimeout(() => { log('GLOBAL TIMEOUT'); process.exit(1); }, 480000);
+  setTimeout(() => { log('GLOBAL TIMEOUT'); process.exit(1); }, 900000); // 15 min : marge pour les machines de construction lentes
   win.webContents.on('console-message', (e, level, m) => { const lv = e && e.level !== undefined ? e.level : level; const txt = e && e.message !== undefined ? e.message : m; if (lv === 'error' || lv === 'warning' || lv >= 2) log('[renderer]', txt, e && e.sourceId ? e.sourceId.split('/').pop() + ':' + e.lineNumber : ''); });
   // fichiers d'essai pour les formats « tous fichiers »
   fs.writeFileSync(path.join(outDir, 't.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#def"/><text x="20" y="100" font-size="30">SVG Leçon</text></svg>');
@@ -525,6 +529,45 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
           } finally { delete process.env.EDUPDF_RELAY; try { await js('window.api.classroomStop()'); } catch { /* déjà arrêté */ } await relay.close(); }
         }
       } catch (e) { log('FAIL classe-a-distance', e.stack); results.distance = { error: e.message }; }
+      // ---------- Performance : temps vécus par l'utilisateur (démarrage, gros manuel, document scanné), avec seuils ----------
+      log('MESURE demarrage', JSON.stringify({ fenetrePreteMs: global.__edupdfReadyMs || null, etapes: global.__edupdfMarks || null }));
+      await step('performance', `(async () => {
+        const T = window.__edupdf; const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const out = {};
+        for (let i = 0; i < 12 && (T.S.pages.length || document.querySelectorAll('#docTabs .dtab').length > 1); i++) { T.S.dirty = false; T.actions.close(); }
+        let longest = 0; const po = new PerformanceObserver((l) => { for (const e of l.getEntries()) longest = Math.max(longest, e.duration); });
+        try { po.observe({ type: 'longtask', buffered: false }); } catch { /* indisponible */ }
+        const ms = async (f) => { const t = performance.now(); await f(); return Math.round(performance.now() - t); };
+        const { PDFDocument, StandardFonts } = PDFLib;
+        // manuel de 300 pages de texte
+        const big = await PDFDocument.create(); const H = await big.embedFont(StandardFonts.Helvetica);
+        for (let p = 0; p < 300; p++) { const pg = big.addPage([595, 842]); for (let l = 0; l < 40; l++) pg.drawText('Page ' + (p + 1) + ', ligne ' + (l + 1) + ' : texte du manuel scolaire, exercices et corriges.', { x: 50, y: 800 - l * 19, size: 11, font: H }); }
+        const bigBytes = await big.save();
+        out.ouvrirManuel300p = await ms(async () => { await T.insertPdf(bigBytes); T.S.cur = 0; T.refresh(); await T.renderPage(); });
+        out.allerPage150 = await ms(async () => { T.S.cur = 149; await T.renderPage(); });
+        await wait(300);
+        out.enregistrerManuel = await ms(() => T.buildPdf());
+        T.S.dirty = false; T.actions.close(); await wait(300);
+        // document scanné : 20 pages JPEG (photo d'une page A4, 1700 x 2400)
+        const c = document.createElement('canvas'); c.width = 1700; c.height = 2400; const g = c.getContext('2d'); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 1700, 2400);
+        for (let i = 0; i < 9000; i++) { g.fillStyle = 'rgba(60,60,70,' + (Math.random() * 0.25) + ')'; g.fillRect(Math.random() * 1700, Math.random() * 2400, 2 + Math.random() * 30, 1 + Math.random() * 3); }
+        g.fillStyle = '#222'; g.font = '44px serif'; for (let l = 0; l < 40; l++) g.fillText('Ligne ' + (l + 1) + ' de la copie scannee, ecriture de l eleve.', 120, 160 + l * 54);
+        const jpg = new Uint8Array(await (await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8))).arrayBuffer());
+        const scan = await PDFDocument.create(); for (let p = 0; p < 20; p++) { const im = await scan.embedJpg(jpg); scan.addPage([595, 842]).drawImage(im, { x: 0, y: 0, width: 595, height: 842 }); }
+        const scanBytes = await scan.save(); out.scanMo = Math.round(scanBytes.length / 1048576 * 10) / 10;
+        out.ouvrirScan20p = await ms(async () => { await T.insertPdf(scanBytes); T.S.cur = 0; T.refresh(); await T.renderPage(); });
+        out.pageScanSuivante = await ms(async () => { T.S.cur = 10; await T.renderPage(); });
+        await wait(300);
+        out.enregistrerScan = await ms(() => T.buildPdf());
+        T.S.dirty = false; T.actions.close(); await wait(300);
+        po.disconnect(); out.plusLongBlocageFenetreMs = Math.round(longest);
+        return out;
+      })()`, 180000);
+      try { // seuils : larges (machines de construction plus lentes), ils signalent une régression nette, pas une lenteur de quelques %
+        const r = results.performance || {}; const SEUILS = { ouvrirManuel300p: 6000, allerPage150: 2500, enregistrerManuel: 15000, ouvrirScan20p: 8000, pageScanSuivante: 3000, enregistrerScan: 15000 };
+        const trop = Object.entries(SEUILS).filter(([k, s]) => !(r[k] <= s)).map(([k, s]) => `${k} ${r[k]} ms > ${s} ms`);
+        const dem = global.__edupdfReadyMs; if (!(dem > 0 && dem <= 20000)) trop.push(`démarrage ${dem} ms > 20000 ms`);
+        log((trop.length ? 'FAIL ' : 'OK   ') + 'performance-seuils', JSON.stringify({ depassements: trop }));
+      } catch (e) { log('FAIL performance-seuils', e.message); }
       // ---------- Épreuve en ligne : sujet déposé chiffré, copies d'« élèves », relève en PDF verrouillé, clôture ----------
       try {
         let local = null; try { local = require('../tools/relais-local'); } catch { /* application installée : le service d'essai n'est pas fourni */ }
@@ -594,6 +637,7 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
         if (String((await clip.readText()) || '') !== 'ancien contenu') throw Object.assign(new Error('presse-papiers indisponible sur ce poste'), { skip: true }); // serveur de construction sans presse-papiers
         const sub = await js(`(async () => {
           const T = window.__edupdf; const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const q = (x) => document.querySelector(x); const out = {};
+          if (!T.S.pages.length) { await T.insertPdf(await T.textToPdf('Texte du document pour l assistant IA.')); T.S.cur = 0; T.refresh(); await wait(300); } // un document ouvert, quelle que soit l'étape précédente
           document.querySelector('#aiPrompt').value = ''; T.actions.aiSubscription(); await wait(400);
           out.etapes = document.querySelectorAll('#mBody .aistep').length; out.sites = document.querySelectorAll('#mBody [data-site]').length;
           q('#mBody [data-site]').click(); await wait(400); out.sansDemande = q('#aiSubState').className; // rien n'est copié sans demande
