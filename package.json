@@ -36,7 +36,7 @@
     "mammoth": "^1.13.0",
     "mathjax": "^3.2.2",
     "mupdf": "^1.28.1",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.4",
     "officecrypto-tool": "^0.0.19",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
