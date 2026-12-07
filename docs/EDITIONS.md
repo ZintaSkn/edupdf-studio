@@ -32,7 +32,7 @@ reste utilisable sans limite de durée ; les fonctions Premium demandent une lic
 | Établissement — 1 an, par poste (10 postes minimum) | 7 000 FCFA par poste |
 
 Paiement : **Wave** ou **MTN MoMo** au **+225 05 06 84 81 64** (ZintaServices), puis envoi de la demande et de la preuve
-de paiement par **WhatsApp** (+225 05 06 84 81 64) ou par **e-mail** (sknzinta@gmail.com).
+de paiement par **WhatsApp** (+225 05 06 84 81 64) ou par **e-mail** (contact@zintaservices.com).
 
 ## Obtenir une licence
 
@@ -51,4 +51,4 @@ Une licence est liée à l'adresse e-mail du compte et n'est **active que sur un
 - **deux licences au plus** peuvent être actives ensemble sur un poste : leurs jours **s'additionnent** ;
 - activation et désactivation demandent Internet ; ensuite, une vérification automatique au moins tous les 14 jours.
 
-Contact : ZintaServices (SEHI BI Kouahi Nestor) — WhatsApp +225 05 06 84 81 64 — sknzinta@gmail.com
+Contact : ZintaServices (SEHI BI Kouahi Nestor) — WhatsApp +225 05 06 84 81 64 — contact@zintaservices.com
