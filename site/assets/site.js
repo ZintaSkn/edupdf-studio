@@ -85,7 +85,7 @@
   }
 
   // ---------------------------------------------------------------- Demande de produits (fournitures, bio, électronique)
-  var WA_NUM = '2250506848164', MAIL = 'sknzinta@gmail.com';
+  var WA_NUM = '2250506848164', MAIL = 'contact@zintaservices.com';
   $$('.req-form').forEach(function (f) {
     var cat = f.getAttribute('data-cat'); var err = $('.error', f);
     var val = function (n) { var e = f.elements[n]; return e ? e.value.trim() : ''; };

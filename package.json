@@ -216,14 +216,14 @@
     "minimatch@>=7.0.0 <11.0.1": "^11.0.5"
   },
   "commercial": {
-    "buyUrl": "https://zintaservices.pages.dev/sknedu-studio/tarifs/",
+    "buyUrl": "https://zintaservices.com/sknedu-studio/tarifs/",
     "contact": "",
     "licenceServer": "https://sknedu-licences.ksehibi.workers.dev",
     "serverPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAAbc5P6OZlIqz/GIdztyqkficXQ3ASAQ6DbdQYnRL4x4=\n-----END PUBLIC KEY-----\n",
     "vendeur": "ZintaServices",
     "whatsapp": "+2250506848164",
-    "email": "sknzinta@gmail.com",
-    "page": "https://zintaservices.pages.dev/sknedu-studio/commander/",
+    "email": "contact@zintaservices.com",
+    "page": "https://zintaservices.com/sknedu-studio/commander/",
     "mobileMoney": [
       {
         "operateur": "Wave",
