@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'site');
 const C = require('../package.json').commercial;
-const BASE = 'https://zintaservices.pages.dev';
+const BASE = 'https://zintaservices.com';
 const RELEASES = 'https://github.com/ZintaSkn/edupdf-studio/releases/latest';
 const REPO = 'https://github.com/ZintaSkn/edupdf-studio';
 const WA = String(C.whatsapp).replace(/[^\d]/g, ''); // 2250506848164
@@ -20,6 +20,14 @@ const VENDEUR = C.vendeur || 'ZintaServices';
 const TITULAIRE = 'SEHI BI Kouahi Nestor';
 const YEAR = 2026;
 const INLINE_JS = "document.documentElement.classList.add('js')"; // seul script en ligne (empreinte dans la CSP)
+
+// ------------------------------------------------------------------ éléments de confiance
+// À remplir uniquement avec de VRAIES informations. Laissés vides, ils n'apparaissent nulle part sur le site.
+const ADRESSE = '';  // ex. 'Cocody, Abidjan' (pied de page, mentions légales, données structurées)
+const RCCM = '';     // ex. 'CI-ABJ-2026-A-12345' (mentions légales)
+// Témoignages réels, avec l'accord écrit de la personne. Ex. :
+// { nom: 'Prénom N.', role: 'Professeur de mathématiques', roleEn: 'Mathematics teacher', etab: 'Lycée …', fr: 'Citation…', en: 'Quote…' }
+const TEMOIGNAGES = [];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (n, lang) => Number(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
@@ -43,9 +51,12 @@ const PAGES = {
   privacy: { fr: '/confidentialite/', en: '/en/privacy/' },
   contact: { fr: '/contact/', en: '/en/contact/' },
   legal: { fr: '/mentions-legales/', en: '/en/legal-notice/' },
+  ecoles: { fr: '/etablissements/', en: '/en/schools/' },
 };
 const SOFT = ['logiciel', 'download', 'pricing', 'order'];
-const NAV = [['home', 'Accueil', 'Home'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['fournitures', 'Fournitures', 'Supplies'], ['bio', 'Bio & compléments', 'Organic & supplements'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
+// Le bio reste accessible (accueil, pied de page) mais ne figure plus dans le menu principal, tourné vers les écoles.
+const NAV = [['home', 'Accueil', 'Home'], ['ecoles', 'Établissements', 'Schools'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['fournitures', 'Fournitures', 'Supplies'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
+const SCOLAIRE = ['logiciel', 'fournitures', 'electronique']; // univers « équiper l'établissement »
 const SUBNAV = [['logiciel', 'Présentation', 'Overview'], ['download', 'Télécharger', 'Download'], ['pricing', 'Tarifs', 'Pricing'], ['order', 'Commander une licence', 'Order a licence']];
 
 const ICON = {
@@ -132,7 +143,7 @@ ${head}</head>
 <a class="skip" href="#contenu">${tr('Aller au contenu', 'Skip to content')}</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="${PAGES.home[lang]}" aria-label="${VENDEUR} — ${tr('accueil', 'home')}"><img src="/img/zinta.svg" width="42" height="42" alt=""><span><b>Zinta<i>Services</i></b><small>${tr('Logiciel · Fournitures · Bio · Électronique', 'Software · Supplies · Organic · Electronics')}</small></span></a>
+    <a class="brand" href="${PAGES.home[lang]}" aria-label="${VENDEUR} — ${tr('accueil', 'home')}"><img src="/img/zinta.svg" width="42" height="42" alt=""><span><b>Zinta<i>Services</i></b><small>${tr('Logiciel et équipement scolaire', 'Software and school equipment')}</small></span></a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"></span>Menu</button>
     <nav id="nav" aria-label="${tr('Navigation principale', 'Main navigation')}">${nav}<a class="lang" href="${p[other]}" hreflang="${other}" lang="${other}" title="${tr('English version', 'Version française')}">${tr('🌐 EN', '🌐 FR')}</a></nav>
   </div>
@@ -144,8 +155,8 @@ ${body}
 <footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <a class="brand" href="${PAGES.home[lang]}"><img src="/img/zinta.svg" width="42" height="42" alt="" loading="lazy"><span><b>Zinta<i>Services</i></b><small>Côte d'Ivoire</small></span></a>
-      <p>${tr('Le logiciel SknEDU-studio, des fournitures scolaires et de bureau, des compléments alimentaires et produits bio, des appareils et accessoires électroniques et informatiques.', 'The SknEDU-studio software, school and office supplies, food supplements and organic products, electronic and computer devices and accessories.')}</p>
+      <a class="brand" href="${PAGES.home[lang]}"><img src="/img/zinta.svg" width="42" height="42" alt="" loading="lazy"><span><b>Zinta<i>Services</i></b><small>${ADRESSE ? `${esc(ADRESSE)}, ` : ''}Côte d'Ivoire</small></span></a>
+      <p>${tr('Le logiciel SknEDU-studio pour les enseignants, les fournitures et le matériel informatique des établissements. Aussi : compléments alimentaires et produits bio.', 'The SknEDU-studio software for teachers, supplies and IT equipment for schools. Also: food supplements and organic products.')}</p>
     </div>
     <div>
       <h2>${tr('Nos produits', 'Our products')}</h2>
@@ -165,7 +176,7 @@ ${body}
     </div>
   </div>
   <div class="wrap foot-legal">
-    <p>© ${YEAR} ${VENDEUR} — ${TITULAIRE}. ${tr('« SknEDU-studio » et son logo sont des marques réservées ; le logiciel est libre (AGPL-3.0).', '“SknEDU-studio” and its logo are reserved trademarks; the software is free software (AGPL-3.0).')}</p>
+    <p>© ${YEAR} ${VENDEUR} — ${TITULAIRE}. ${tr(`« SknEDU-studio » et son logo sont des marques réservées. Le code source est libre (AGPL-3.0) ; les licences payantes donnent accès aux fonctions Premium, au support et à la formation — <a href="${PAGES.ecoles.fr}#licence">en savoir plus</a>.`, `“SknEDU-studio” and its logo are reserved trademarks. The source code is free software (AGPL-3.0); paid licences give access to Premium features, support and training — <a href="${PAGES.ecoles.en}#licence">learn more</a>.`)}</p>
   </div>
 </footer>
 <a class="wa-float" href="https://wa.me/${WA}" rel="noopener" aria-label="${tr('Écrire sur WhatsApp', 'Message us on WhatsApp')}">${ICON.wa}<span>WhatsApp</span></a>
@@ -189,58 +200,61 @@ function howToOrder(lang) {
 }
 
 // ------------------------------------------------------------------ Accueil ZintaServices
+/** Témoignages réels (TEMOIGNAGES) ; rien n'est affiché tant que la liste est vide. */
+function temoignages(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  if (!TEMOIGNAGES.length) return '';
+  const items = TEMOIGNAGES.map((t) => `<figure class="card quote"><blockquote><p>${esc(lang === 'fr' ? t.fr : t.en || t.fr)}</p></blockquote><figcaption><b>${esc(t.nom)}</b>${t.role ? ` — ${esc(lang === 'fr' ? t.role : t.roleEn || t.role)}` : ''}${t.etab ? `, ${esc(t.etab)}` : ''}</figcaption></figure>`).join('\n');
+  return `<section class="sec">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Ils l\'utilisent', 'They use it')}</h2>
+    <div class="quotes">
+${items}
+    </div>
+  </div>
+</section>`;
+}
+
 function home(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
-  const tiles = UNIVERS.map((u) => `<a class="tile ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span>${u[lang][0]}</span></a>`).join('\n');
-  const cards = UNIVERS.map((u) => `<article class="ucard ${u.cls}">
+  const SCO = UNIVERS.filter((u) => SCOLAIRE.includes(u.key));
+  const bio = UNIVERS.find((u) => u.key === 'bio');
+  const etab = OFFRES.find((o) => o.edition === 'etablissement');
+  const tiles = SCO.map((u) => `<a class="tile ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span>${u[lang][0]}</span></a>`).join('\n')
+    + `\n<a class="tile tile-etab" href="${PAGES.ecoles[lang]}"><span class="tile-ic" aria-hidden="true">🏫</span><span>${tr('Offre établissements', 'School offer')}</span></a>`;
+  const cards = SCO.map((u) => `<article class="ucard ${u.cls}">
       <span class="ucard-ic" aria-hidden="true">${u.ic}</span>
       <h3><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></h3>
       <p>${u[lang][1]}</p>
       <ul class="chips">${u[lang][2].map((c) => `<li>${c}</li>`).join('')}</ul>
       <span class="more" aria-hidden="true">${tr('Découvrir', 'Discover')} →</span>
     </article>`).join('\n');
+  const address = { '@type': 'PostalAddress', addressCountry: 'CI', ...(ADRESSE ? { streetAddress: ADRESSE } : {}) };
   const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: VENDEUR, url: BASE + PAGES.home[lang], logo: `${BASE}/img/zinta-180.png`, email: EMAIL, telephone: PHONE.replace(/ /g, ''),
-    founder: { '@type': 'Person', name: TITULAIRE }, address: { '@type': 'PostalAddress', addressCountry: 'CI' },
+    founder: { '@type': 'Person', name: TITULAIRE }, address,
     contactPoint: [{ '@type': 'ContactPoint', telephone: PHONE.replace(/ /g, ''), contactType: 'customer service', availableLanguage: ['fr', 'en'] }] };
   const body = `
 <section class="hero hero-home">
   <div class="wrap hero-grid">
     <div class="hero-txt">
       <p class="eyebrow">${VENDEUR} · Côte d'Ivoire</p>
-      <h1>${tr('Tout pour apprendre, travailler <em>et bien vivre</em>', 'Everything to learn, work <em>and live well</em>')}</h1>
-      <p class="lead">${tr('Le logiciel SknEDU-studio pour les enseignants, des fournitures scolaires et de bureau, des compléments alimentaires et produits bio, des appareils et accessoires électroniques et informatiques.', 'The SknEDU-studio software for teachers, school and office supplies, food supplements and organic products, electronic and computer devices and accessories.')}</p>
+      <h1>${tr('Corrigez vos copies plus vite. <em>Équipez votre école</em> sans complication.', 'Grade papers faster. <em>Equip your school</em> without the hassle.')}</h1>
+      <p class="lead">${tr('Le logiciel SknEDU-studio pour vos enseignants, les fournitures et le matériel informatique de l\'établissement : un seul interlocuteur, une réponse sur WhatsApp, un paiement en Mobile Money.', 'The SknEDU-studio software for your teachers, plus supplies and IT equipment for your school: one contact, answers on WhatsApp, payment by Mobile Money.')}</p>
       <div class="cta">
-        <a class="btn btn-gold btn-lg" href="#univers">${tr('Découvrir nos produits', 'Discover our products')}</a>
-        <a class="btn btn-ghost btn-lg" href="https://wa.me/${WA}" rel="noopener">${ICON.wa} WhatsApp</a>
+        <a class="btn btn-gold btn-lg" href="${PAGES.download[lang]}">${ICON.down} ${tr('Essai gratuit 30 jours', '30-day free trial')}</a>
+        <a class="btn btn-ghost btn-lg" href="${PAGES.ecoles[lang]}">🏫 ${tr('Devis pour mon établissement', 'Quote for my school')}</a>
       </div>
       <ul class="hero-points">
+        <li>${tr(`Licences établissement : ${price(etab.prix, 'fr')} par poste et par an`, `School licences: ${price(etab.prix, 'en')} per seat per year`)}</li>
+        <li>${tr('Paiement Wave ou MTN MoMo, facture sur demande', 'Pay with Wave or MTN MoMo, invoice on request')}</li>
         <li>${tr('Demande et réponse sur WhatsApp', 'Ask and get answers on WhatsApp')}</li>
-        <li>${tr('Paiement Wave ou MTN MoMo', 'Pay with Wave or MTN MoMo')}</li>
-        <li>${tr('Particuliers, écoles et entreprises', 'Individuals, schools and businesses')}</li>
       </ul>
     </div>
-    <nav class="tiles" aria-label="${tr('Nos univers', 'Our ranges')}">
+    <nav class="tiles" aria-label="${tr('Nos offres', 'Our offers')}">
 ${tiles}
     </nav>
   </div>
   ${WAVES}
-</section>
-
-<section class="sec" id="univers">
-  <div class="wrap">
-    <h2 class="h2c">${tr('Nos univers', 'Our ranges')}</h2>
-    <p class="intro">${tr('Quatre familles de produits, un seul interlocuteur : vous demandez, nous vous répondons avec la disponibilité et le prix.', 'Four product families, one contact: you ask, we reply with availability and price.')}</p>
-    <div class="ucards">
-${cards}
-    </div>
-  </div>
-</section>
-
-<section class="sec sec-alt">
-  <div class="wrap">
-    <h2 class="h2c">${tr('Commander, c\'est simple', 'Ordering is simple')}</h2>
-    ${howToOrder(lang)}
-  </div>
 </section>
 
 <section class="sec">
@@ -252,8 +266,9 @@ ${cards}
       <ul class="checks">
         <li>${tr('Modifier un PDF dans sa police d\'origine, OCR des scans', 'Edit a PDF in its original font, OCR for scans')}</li>
         <li>${tr('Tampons, notes et relevé des notes, évaluations différenciées', 'Stamps, marks and grade summary, differentiated tests')}</li>
-        <li>${tr('Conversions Word / Excel / PowerPoint, assistant IA', 'Word / Excel / PowerPoint conversions, AI assistant')}</li>
+        <li>${tr('Conversions Word / Excel / PowerPoint', 'Word / Excel / PowerPoint conversions')}</li>
         <li>${tr('Fonctionne sans Internet, en français et en anglais', 'Works without Internet, in French and English')}</li>
+        <li>${tr('Assistant IA : en ligne avec votre clé (Claude, ChatGPT, Gemini, Mistral), ou IA locale gratuite qui fonctionne <b>sans Internet</b>', 'AI assistant: online with your own key (Claude, ChatGPT, Gemini, Mistral), or a free local AI that works <b>without Internet</b>')}</li>
       </ul>
       <div class="cta">
         <a class="btn btn-gold" href="${PAGES.download[lang]}">${ICON.down} ${tr('Essai gratuit 30 jours', '30-day free trial')}</a>
@@ -263,14 +278,45 @@ ${cards}
   </div>
 </section>
 
+<section class="sec sec-alt" id="univers">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Équiper votre établissement', 'Equip your school')}</h2>
+    <p class="intro">${tr('Le logiciel, les fournitures et le matériel informatique, chez un seul interlocuteur : vous envoyez votre besoin, nous vous répondons avec la disponibilité, le prix et un devis.', 'Software, supplies and IT equipment from a single contact: send us what you need and we reply with availability, price and a quote.')}</p>
+    <div class="ucards">
+${cards}
+    </div>
+    <p class="cta cta-center"><a class="btn btn-navy" href="${PAGES.ecoles[lang]}">🏫 ${tr('Voir l\'offre établissements', 'See the school offer')}</a></p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Commander, c\'est simple', 'Ordering is simple')}</h2>
+    ${howToOrder(lang)}
+  </div>
+</section>
+
 <section class="sec sec-alt">
   <div class="wrap">
     <h2 class="h2c">${tr('Pourquoi ZintaServices ?', 'Why ZintaServices?')}</h2>
     <div class="why">
+      <div><span class="ic" aria-hidden="true">🧑‍🏫</span><h3>${tr('Conçu par un enseignant', 'Built by a teacher')}</h3><p>${tr('SknEDU-studio est développé par un enseignant en exercice, à partir des besoins réels de la classe : sujets, copies, évaluations.', 'SknEDU-studio is built by a practising teacher, from real classroom needs: worksheets, papers, tests.')}</p></div>
       <div><span class="ic" aria-hidden="true">💬</span><h3>${tr('Un contact direct', 'A direct contact')}</h3><p>${tr(`Une question, une liste, un devis : écrivez-nous sur WhatsApp au ${PHONE}.`, `A question, a list, a quote: message us on WhatsApp at ${PHONE}.`)}</p></div>
       <div><span class="ic" aria-hidden="true">📱</span><h3>${tr('Paiement Mobile Money', 'Mobile Money payment')}</h3><p>${tr('Wave ou MTN MoMo, sans carte bancaire, en francs CFA.', 'Wave or MTN MoMo, no bank card needed, in CFA francs.')}</p></div>
-      <div><span class="ic" aria-hidden="true">🏫</span><h3>${tr('Écoles et entreprises', 'Schools and businesses')}</h3><p>${tr('Fournitures en quantité, équipement informatique, licences SknEDU-studio pour tous les postes : demandez un devis.', 'Supplies in bulk, IT equipment, SknEDU-studio licences for every computer: ask for a quote.')}</p></div>
       <div><span class="ic" aria-hidden="true">🤝</span><h3>${tr('Des conseils honnêtes', 'Honest advice')}</h3><p>${tr('Nous vous indiquons ce qui est disponible et ce qui convient à votre besoin, avant toute commande.', 'We tell you what is available and what suits your needs, before you order.')}</p></div>
+    </div>
+  </div>
+</section>
+${temoignages(lang)}
+<section class="sec sec-tight">
+  <div class="wrap">
+    <div class="card also u-bio">
+      <span class="ucard-ic" aria-hidden="true">${bio.ic}</span>
+      <div>
+        <p class="kicker">${tr('Aussi chez ZintaServices', 'Also at ZintaServices')}</p>
+        <h2><a href="${PAGES.bio[lang]}">${bio[lang][0]}</a></h2>
+        <p>${bio[lang][1]}</p>
+      </div>
     </div>
   </div>
 </section>
@@ -282,9 +328,83 @@ ${cards}
   </div>
 </section>`;
   return layout({ lang, key: 'home', body,
-    title: tr('ZintaServices — logiciel SknEDU-studio, fournitures, bio et électronique', 'ZintaServices — SknEDU-studio software, supplies, organic and electronics'),
-    desc: tr('ZintaServices : le logiciel SknEDU-studio pour les enseignants, fournitures scolaires et de bureau, compléments alimentaires et produits bio, appareils et accessoires électroniques et informatiques. Commande par WhatsApp, paiement Wave ou MTN MoMo.', 'ZintaServices: the SknEDU-studio software for teachers, school and office supplies, food supplements and organic products, electronic and computer devices and accessories. Order by WhatsApp, pay with Wave or MTN MoMo.'),
+    title: tr('ZintaServices — SknEDU-studio et équipement des écoles en Côte d\'Ivoire', 'ZintaServices — SknEDU-studio and school equipment in Côte d\'Ivoire'),
+    desc: tr(`SknEDU-studio, l'éditeur PDF hors ligne des enseignants (essai gratuit 30 jours, licence établissement ${price(etab.prix, 'fr')} par poste et par an), fournitures et matériel informatique pour les écoles. Devis sur WhatsApp, paiement Wave ou MTN MoMo.`, `SknEDU-studio, the offline PDF editor for teachers (30-day free trial, school licence ${price(etab.prix, 'en')} per seat per year), supplies and IT equipment for schools. Quotes on WhatsApp, pay with Wave or MTN MoMo.`),
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
+}
+
+// ------------------------------------------------------------------ Offre établissements
+function ecoles(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const etab = OFFRES.find((o) => o.edition === 'etablissement');
+  const devisFr = 'Bonjour ZintaServices, je souhaite un devis pour mon établissement.\nÉtablissement : \nVille : \nNombre de postes SknEDU-studio : \nFournitures / matériel informatique : ';
+  const devisEn = 'Hello ZintaServices, I would like a quote for my school.\nSchool: \nTown: \nNumber of SknEDU-studio seats: \nSupplies / IT equipment: ';
+  const devis = tr(devisFr, devisEn);
+  const ex = [10, 25, 50].map((n) => `<li><span>${n} ${tr('postes', 'seats')}</span><b>${price(etab.prix * n, lang)}</b><small>${tr('par an', 'per year')}</small></li>`).join('');
+  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🏫</span> ${tr('Pour les établissements', 'For schools')}`, tr('Équipez vos enseignants avec SknEDU-studio et commandez fournitures et matériel informatique chez un seul interlocuteur, avec un devis clair et un paiement en Mobile Money.', 'Equip your teachers with SknEDU-studio and order supplies and IT equipment from a single contact, with a clear quote and Mobile Money payment.'))}
+<section class="sec">
+  <div class="wrap">
+    <h2 class="h2c">${tr('L\'offre en un coup d\'œil', 'The offer at a glance')}</h2>
+    <div class="ucards">
+      <article class="ucard u-soft">
+        <span class="ucard-ic" aria-hidden="true"><img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy"></span>
+        <h3><a href="${PAGES.pricing[lang]}">${tr('Licences SknEDU-studio', 'SknEDU-studio licences')}</a></h3>
+        <p>${tr(`<b>${price(etab.prix, 'fr')} par poste et par an</b>, ${etab.min} postes minimum. Toutes les fonctions Premium, l'administration des postes, le nom de l'établissement dans l'application, le support prioritaire et la formation.`, `<b>${price(etab.prix, 'en')} per seat per year</b>, ${etab.min} seats minimum. All Premium features, workstation administration, your school's name in the app, priority support and training.`)}</p>
+        <ul class="durations">${ex}</ul>
+      </article>
+      <article class="ucard u-four">
+        <span class="ucard-ic" aria-hidden="true">✏️</span>
+        <h3><a href="${PAGES.fournitures[lang]}">${tr('Fournitures en quantité', 'Supplies in bulk')}</a></h3>
+        <p>${tr('Fournitures de classe et de bureau pour l\'administration et les enseignants : envoyez la liste et les quantités, nous vous adressons un devis.', 'Classroom and office supplies for staff and teachers: send the list and quantities and we will send you a quote.')}</p>
+      </article>
+      <article class="ucard u-elec">
+        <span class="ucard-ic" aria-hidden="true">💻</span>
+        <h3><a href="${PAGES.electronique[lang]}">${tr('Matériel informatique', 'IT equipment')}</a></h3>
+        <p>${tr('Ordinateurs, accessoires, stockage, onduleurs, impression et réseau pour la salle informatique ou la classe connectée, selon disponibilité.', 'Computers, accessories, storage, UPS units, printing and networking for the computer room or connected classroom, subject to availability.')}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-alt">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Comment se passe un équipement', 'How it works')}</h2>
+    <ol class="steps steps4">
+      <li><h3>${tr('Essayez', 'Try')}</h3><p>${tr('Installez SknEDU-studio sur quelques postes : l\'essai gratuit de 30 jours donne accès à toutes les fonctions.', 'Install SknEDU-studio on a few computers: the 30-day free trial includes every feature.')}</p></li>
+      <li><h3>${tr('Recevez un devis', 'Get a quote')}</h3><p>${tr('Indiquez le nombre de postes et, si besoin, vos fournitures et votre matériel : vous recevez un devis détaillé.', 'Tell us how many seats you need and, if relevant, your supplies and equipment: you receive a detailed quote.')}</p></li>
+      <li><h3>${tr('Payez', 'Pay')}</h3><p>${tr('Par Wave ou MTN MoMo, en francs CFA. Facture sur demande.', 'By Wave or MTN MoMo, in CFA francs. Invoice on request.')}</p></li>
+      <li><h3>${tr('Démarrez', 'Get started')}</h3><p>${tr('Vous recevez les clés de licence ; nous vous accompagnons pour l\'activation et formons vos enseignants.', 'You receive the licence keys; we help you activate them and train your teachers.')}</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="licence">
+  <div class="wrap prose">
+    <h2>${tr('Un logiciel libre : que payez-vous ?', 'Free software: what are you paying for?')}</h2>
+    <p>${tr(`Le code source de SknEDU-studio est public et libre, sous licence <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">GNU AGPL-3.0</a> : chacun peut le consulter sur <a href="${REPO}" rel="noopener">GitHub</a>. C'est une garantie de transparence pour votre établissement.`, `SknEDU-studio's source code is public and free, under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">GNU AGPL-3.0</a> licence: anyone can read it on <a href="${REPO}" rel="noopener">GitHub</a>. That is a guarantee of transparency for your school.`)}</p>
+    <p>${tr('La version gratuite (lire, annoter, noter les copies, organiser les pages, diaporama) reste utilisable sans limite de durée. Une licence payante vous donne en plus :', 'The free version (read, annotate, mark papers, organise pages, slideshow) remains usable with no time limit. A paid licence adds:')}</p>
+    <ul class="checks">
+      <li>${tr('les fonctions Premium : modifier le texte d\'origine, OCR, conversions Office, assistant IA, correction de copies, évaluations différenciées, classe connectée…', 'Premium features: edit the original text, OCR, Office conversions, AI assistant, grading, differentiated tests, connected classroom…')}</li>
+      <li>${tr('des installateurs prêts à l\'emploi et les mises à jour, avec une clé de licence activée en un clic', 'ready-to-use installers and updates, with a licence key activated in one click')}</li>
+      <li>${tr('pour l\'édition Établissement : l\'administration des postes, le nom de l\'établissement dans l\'application, le support prioritaire et la formation', 'for the School edition: workstation administration, your school\'s name in the app, priority support and training')}</li>
+    </ul>
+    <p><a href="${PAGES.pricing[lang]}">${tr('Comparer les éditions et les tarifs', 'Compare editions and pricing')} →</a></p>
+  </div>
+</section>
+${temoignages(lang)}
+<section class="band">
+  <div class="wrap band-row">
+    <div><h2>${tr('Demander un devis', 'Request a quote')}</h2><p>${tr('Le message est prérempli : complétez le nom de l\'établissement, la ville et le nombre de postes.', 'The message is pre-filled: add your school\'s name, town and number of seats.')}</p></div>
+    <div class="cta">
+      <a class="btn btn-gold btn-lg" href="https://wa.me/${WA}?text=${encodeURIComponent(devis)}" rel="noopener">${ICON.wa} WhatsApp</a>
+      <a class="btn btn-ghost btn-lg" href="mailto:${EMAIL}?subject=${encodeURIComponent(tr('Devis établissement', 'School quote'))}&amp;body=${encodeURIComponent(devis)}">${ICON.mail} E-mail</a>
+      <a class="btn btn-ghost btn-lg" href="${PAGES.order[lang]}?offre=etab-1a">${tr('Commander directement', 'Order directly')}</a>
+    </div>
+  </div>
+</section>`;
+  return layout({ lang, key: 'ecoles', body,
+    title: tr('Offre établissements — SknEDU-studio, fournitures et matériel | ZintaServices', 'School offer — SknEDU-studio, supplies and equipment | ZintaServices'),
+    desc: tr(`Licence SknEDU-studio pour les établissements : ${price(etab.prix, 'fr')} par poste et par an (${etab.min} postes minimum), support prioritaire et formation. Fournitures et matériel informatique sur devis. Paiement Wave ou MTN MoMo.`, `SknEDU-studio licence for schools: ${price(etab.prix, 'en')} per seat per year (${etab.min} seats minimum), priority support and training. Supplies and IT equipment on quote. Pay with Wave or MTN MoMo.`) });
 }
 
 // ------------------------------------------------------------------ Pages produits
@@ -930,7 +1050,7 @@ function legal(lang) {
 <section class="sec">
   <div class="wrap prose">
     <h2>${tr('Éditeur du site', 'Website publisher')}</h2>
-    <p><b>${VENDEUR}</b><br>${tr('Titulaire', 'Owner')} : ${TITULAIRE}<br>Côte d'Ivoire<br>WhatsApp / ${tr('téléphone', 'phone')} : ${PHONE}<br>E-mail : <a href="mailto:${EMAIL}">${EMAIL}</a></p>
+    <p><b>${VENDEUR}</b><br>${tr('Titulaire', 'Owner')} : ${TITULAIRE}<br>${ADRESSE ? `${esc(ADRESSE)}, ` : ''}Côte d'Ivoire<br>${RCCM ? `RCCM : ${esc(RCCM)}<br>` : ''}WhatsApp / ${tr('téléphone', 'phone')} : ${PHONE}<br>E-mail : <a href="mailto:${EMAIL}">${EMAIL}</a></p>
     <p>${tr('Directeur de la publication', 'Publication director')} : ${TITULAIRE}.</p>
     <p>${tr('Activités : édition et vente du logiciel SknEDU-studio ; vente de fournitures scolaires et de bureau, de compléments alimentaires et produits bio, d\'appareils et accessoires électroniques et informatiques.', 'Activities: publishing and selling the SknEDU-studio software; selling school and office supplies, food supplements and organic products, electronic and computer devices and accessories.')}</p>
 
@@ -1000,7 +1120,7 @@ function build() {
   const css = fs.readFileSync(path.join(OUT, 'assets', 'site.css'));
   const js = fs.readFileSync(path.join(OUT, 'assets', 'site.js'));
   ASSET_V = crypto.createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
-  const builders = { home, logiciel, download, pricing, order, privacy, contact, legal };
+  const builders = { home, ecoles, logiciel, download, pricing, order, privacy, contact, legal };
   for (const [k, fn] of Object.entries(builders)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], fn(lang));
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
