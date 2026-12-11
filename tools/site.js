@@ -52,10 +52,11 @@ const PAGES = {
   contact: { fr: '/contact/', en: '/en/contact/' },
   legal: { fr: '/mentions-legales/', en: '/en/legal-notice/' },
   ecoles: { fr: '/etablissements/', en: '/en/schools/' },
+  sknia: { fr: '/sknia-detector/', en: '/en/sknia-detector/' },
 };
 const SOFT = ['logiciel', 'download', 'pricing', 'order'];
 // Le bio reste accessible (accueil, pied de page) mais ne figure plus dans le menu principal, tourné vers les écoles.
-const NAV = [['home', 'Accueil', 'Home'], ['ecoles', 'Établissements', 'Schools'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['fournitures', 'Fournitures', 'Supplies'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
+const NAV = [['home', 'Accueil', 'Home'], ['ecoles', 'Établissements', 'Schools'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['sknia', 'SknIADetector', 'SknIADetector'], ['fournitures', 'Fournitures', 'Supplies'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
 const SCOLAIRE = ['logiciel', 'fournitures', 'electronique']; // univers « équiper l'établissement »
 const SUBNAV = [['logiciel', 'Présentation', 'Overview'], ['download', 'Télécharger', 'Download'], ['pricing', 'Tarifs', 'Pricing'], ['order', 'Commander une licence', 'Order a licence']];
 
@@ -106,7 +107,7 @@ function layout({ lang, key, title, desc, body, head = '', og }) {
   const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   const prodLinks = UNIVERS.map((u) => `<li><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
-  const siteLinks = [['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
+  const siteLinks = [['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -405,6 +406,80 @@ ${temoignages(lang)}
   return layout({ lang, key: 'ecoles', body,
     title: tr('Offre établissements — SknEDU-studio, fournitures et matériel | ZintaServices', 'School offer — SknEDU-studio, supplies and equipment | ZintaServices'),
     desc: tr(`Licence SknEDU-studio pour les établissements : ${price(etab.prix, 'fr')} par poste et par an (${etab.min} postes minimum), support prioritaire et formation. Fournitures et matériel informatique sur devis. Paiement Wave ou MTN MoMo.`, `SknEDU-studio licence for schools: ${price(etab.prix, 'en')} per seat per year (${etab.min} seats minimum), priority support and training. Supplies and IT equipment on quote. Pay with Wave or MTN MoMo.`) });
+}
+
+// ------------------------------------------------------------------ SknIADetector (logiciel local, publié sur GitHub)
+const SKNIA = { v: '1.3.1', repo: 'https://github.com/ZintaSkn/SknIADetector' };
+SKNIA.rel = `${SKNIA.repo}/releases/download/v${SKNIA.v}`;
+function sknia(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const table = (head, rows) => `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const feats = [
+    ['📄', tr('Formats', 'Formats'), tr('Word (.docx), PDF, LaTeX (projet .zip compris), Google Docs partagé et texte. Jusqu\'à 1 500 pages.', 'Word (.docx), PDF, LaTeX (including a .zip project), shared Google Docs and plain text. Up to 1,500 pages.')],
+    ['🔎', tr('Similitude', 'Similarity'), tr('Comparaison avec vos documents de référence, Wikipédia (français et anglais), les résumés de HAL, d\'OpenAlex et de theses.fr. Copier-coller et reformulations légères.', 'Compared with your own reference documents, Wikipedia (French and English), and abstracts from HAL, OpenAlex and theses.fr. Finds copy-paste and light rewording.')],
+    ['🌍', tr('Traductions et paraphrases', 'Translations and paraphrases'), tr('Un modèle multilingue, qui tourne sur l\'ordinateur, compare les phrases par leur sens et repère une phrase traduite de l\'anglais.', 'A multilingual model, running on the computer, compares sentences by meaning and finds a sentence translated from English.')],
+    ['🤖', tr('Marques d\'écriture IA', 'Signs of AI writing'), tr('Un modèle de style désigne les passages à relire, chapitre par chapitre, et signale un chapitre dont l\'écriture tranche sur le reste.', 'A style model points to passages worth rereading, chapter by chapter, and flags a chapter whose writing stands out from the rest.')],
+    ['📚', tr('Références vérifiées', 'Checked references'), tr('Chaque référence est recherchée dans Crossref, HAL, OpenLibrary et doi.org. Références introuvables, DOI inexistants et citations absentes de la bibliographie sont signalés.', 'Each reference is looked up in Crossref, HAL, OpenLibrary and doi.org. Missing references, non-existent DOIs and citations absent from the bibliography are flagged.')],
+    ['🚦', tr('Bilan selon le CAMES', 'Report against the CAMES threshold'), tr('Le taux est comparé au seuil de 20 % du CAMES (cible 10 %). Le bilan passe au vert, au jaune ou au rouge, avec les passages à citer ou à reformuler en premier.', 'The rate is compared with the CAMES 20% threshold (10% target). The report turns green, yellow or red and lists the passages to cite or rephrase first.')],
+  ];
+  const cards = feats.map(([ic, h, p]) => `<article class="ucard u-soft"><span class="ucard-ic" aria-hidden="true">${ic}</span><h3>${h}</h3><p>${p}</p></article>`).join('\n      ');
+  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🔎</span> SknIADetector`, tr('Un logiciel gratuit à installer sur votre ordinateur pour mesurer le taux de similitude et repérer les marques d\'écriture IA dans un mémoire ou une thèse, avant le dépôt. Vos documents ne quittent pas votre machine.', 'A free program you install on your computer to measure the similarity rate and spot signs of AI writing in a dissertation or thesis before you submit it. Your documents never leave your machine.'))}
+<section class="sec">
+  <div class="wrap">
+    <div class="cta">
+      <a class="btn btn-gold btn-lg" href="${SKNIA.rel}/SknIADetector-${SKNIA.v}-windows.zip" rel="noopener">${ICON.down} ${tr('Télécharger pour Windows (184 Mo)', 'Download for Windows (184 MB)')}</a>
+      <a class="btn btn-line btn-lg" href="${SKNIA.rel}/SknIADetector-${SKNIA.v}.zip" rel="noopener">${tr('Version macOS / Linux (200 Ko)', 'macOS / Linux version (200 KB)')}</a>
+      <a class="btn btn-line btn-lg" href="${SKNIA.repo}" rel="noopener">${ICON.gh} ${tr('Code source', 'Source code')}</a>
+    </div>
+    <p>${tr(`Version ${SKNIA.v}. La version Windows ne demande aucune installation : décompressez l'archive puis double-cliquez sur « Lancer SknIADetector.cmd ». La version macOS / Linux nécessite Node.js 20 ou plus récent.`, `Version ${SKNIA.v}. The Windows version needs no installation: unzip the archive, then double-click “Lancer SknIADetector.cmd”. The macOS / Linux version needs Node.js 20 or later.`)}</p>
+    <h2 class="h2c">${tr('Ce qu\'il fait', 'What it does')}</h2>
+    <div class="ucards">
+      ${cards}
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-alt">
+  <div class="wrap prose">
+    <h2>${tr('Résultats mesurés', 'Measured results')}</h2>
+    <p>${tr('Mesures faites sur 166 résumés humains en français publiés sur HAL entre 2005 et 2019, 60 résumés rédigés par deux modèles d\'IA, 142 thèses bilingues de theses.fr et 60 références bibliographiques. Le détail et les scripts sont publiés avec le logiciel.', 'Measured on 166 human-written French abstracts published on HAL between 2005 and 2019, 60 abstracts written by two AI models, 142 bilingual theses from theses.fr and 60 bibliographic references. The details and scripts are published with the software.')}</p>
+    ${table([tr('Mesure', 'Measure'), tr('Résultat', 'Result')], [
+      row(tr('Copier-coller : mots copiés retrouvés', 'Copy-paste: copied words found'), tr('94,8 %', '94.8%')),
+      row(tr('Copie retouchée : mots copiés retrouvés', 'Reworded copy: copied words found'), tr('57 à 60 %', '57 to 60%')),
+      row(tr('Phrases traduites retrouvées (fausses alertes 0,15 %)', 'Translated sentences found (false alarms 0.15%)'), tr('66 %', '66%')),
+      row(tr('Références inventées signalées', 'Invented references flagged'), tr('30 sur 30', '30 of 30')),
+      row(tr('Vraies références confirmées', 'Real references confirmed'), tr('29 sur 30', '29 of 30')),
+      row(tr('Chapitres rédigés par IA repérés (humains signalés à tort 1,6 %)', 'AI-written chapters found (human chapters wrongly flagged 1.6%)'), tr('88 %', '88%')),
+      row(tr('Textes IA repérés (humains signalés à tort environ 5 %)', 'AI texts found (human texts wrongly flagged about 5%)'), tr('environ 35 %', 'about 35%')),
+    ])}
+    <h2>${tr('Limites', 'Limits')}</h2>
+    <ul class="checks">
+      <li>${tr('Le taux IA désigne des passages à relire ; il ne prouve rien. Aucune décision disciplinaire ne devrait reposer sur ce taux. Il n\'est calculé que pour un texte en français d\'au moins 150 mots.', 'The AI rate points to passages worth rereading; it proves nothing. No disciplinary decision should rest on it. It is only computed for French text of at least 150 words.')}</li>
+      <li>${tr('La similitude n\'est mesurée que sur les sources consultées. Les bases privées de Compilatio ou de Turnitin, les mémoires non publiés et les articles payants ne sont pas couverts : un taux bas ici ne garantit pas un taux bas sur la plateforme de votre établissement.', 'Similarity is only measured against the sources consulted. The private databases of Compilatio or Turnitin, unpublished dissertations and paywalled articles are not covered: a low rate here does not guarantee a low rate on your institution\'s platform.')}</li>
+      <li>${tr('Le seuil de 20 % vient du Guide d\'évaluation des enseignants-chercheurs et chercheurs (GEE-CC) 2024-2028 du CAMES. Le CAMES ne fixe aucun seuil pour le texte généré par IA.', 'The 20% threshold comes from the CAMES evaluation guide for teacher-researchers (GEE-CC) 2024-2028. CAMES sets no threshold for AI-generated text.')}</li>
+      <li>${tr('Le logiciel propose de citer ou de reformuler en gardant la référence. Il n\'aide pas à tromper un détecteur.', 'The software suggests citing or rephrasing while keeping the reference. It does not help anyone fool a detector.')}</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Installation sous Windows', 'Installing on Windows')}</h2>
+    <ol class="steps">
+      <li><h3>${tr('Téléchargez', 'Download')}</h3><p>${tr('Téléchargez la version Windows, puis décompressez-la (clic droit, « Extraire tout »).', 'Download the Windows version, then unzip it (right-click, “Extract All”).')}</p></li>
+      <li><h3>${tr('Lancez', 'Launch')}</h3><p>${tr('Double-cliquez sur « Lancer SknIADetector.cmd » : l\'interface s\'ouvre dans votre navigateur. Si SmartScreen s\'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».', 'Double-click “Lancer SknIADetector.cmd”: the interface opens in your browser. If SmartScreen appears, choose “More info”, then “Run anyway”.')}</p></li>
+      <li><h3>${tr('Analysez', 'Analyse')}</h3><p>${tr('Déposez votre document. Le bilan s\'affiche à la fin de l\'analyse, avec le rapport détaillé.', 'Drop in your document. The report appears when the analysis finishes, with the detailed results.')}</p></li>
+    </ol>
+    <div class="prose">
+      <h2>${tr('Confidentialité', 'Privacy')}</h2>
+      <p>${tr('L\'analyse se fait sur votre ordinateur. Si vous activez la recherche web, seuls des extraits de phrases sont envoyés à Wikipédia, HAL, OpenAlex et theses.fr, et les références de la bibliographie à Crossref, HAL, OpenLibrary et doi.org. Les rapports sont effacés au bout de 30 jours.', 'The analysis runs on your computer. If you turn on web search, only sentence extracts are sent to Wikipedia, HAL, OpenAlex and theses.fr, and bibliography references to Crossref, HAL, OpenLibrary and doi.org. Reports are deleted after 30 days.')}</p>
+    </div>
+  </div>
+</section>`;
+  return layout({ lang, key: 'sknia', body,
+    title: tr('SknIADetector : taux de similitude et marques d\'écriture IA | ZintaServices', 'SknIADetector: similarity rate and signs of AI writing | ZintaServices'),
+    desc: tr('Logiciel gratuit pour vérifier un mémoire ou une thèse avant le dépôt : taux de similitude, traductions, références, marques d\'écriture IA, bilan selon le seuil de 20 % du CAMES. Analyse sur votre ordinateur.', 'Free software to check a dissertation or thesis before submission: similarity rate, translations, references, signs of AI writing, report against the CAMES 20% threshold. Runs on your computer.') });
 }
 
 // ------------------------------------------------------------------ Pages produits
@@ -1120,7 +1195,7 @@ function build() {
   const css = fs.readFileSync(path.join(OUT, 'assets', 'site.css'));
   const js = fs.readFileSync(path.join(OUT, 'assets', 'site.js'));
   ASSET_V = crypto.createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
-  const builders = { home, ecoles, logiciel, download, pricing, order, privacy, contact, legal };
+  const builders = { home, ecoles, sknia,logiciel, download, pricing, order, privacy, contact, legal };
   for (const [k, fn] of Object.entries(builders)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], fn(lang));
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
