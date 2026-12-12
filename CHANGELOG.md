@@ -4,6 +4,11 @@ Toutes les versions sont publiées sur https://github.com/ZintaSkn/edupdf-studio
 automatiquement sur les ordinateurs déjà équipés. Chaque version passe l'audit de sécurité des dépendances et
 l'auto-test complet avant publication.
 
+## [1.15.3] — Nouvelle adresse du service de licences
+- Activation des licences, classe connectée et épreuve en ligne passent par licences.zintaservices.com, protégée par une
+  limite de 5 activations en 10 secondes par adresse IP ; l'ancienne adresse reste en service pour les versions 1.15.2 et
+  antérieures
+
 ## [1.15.2] — Correctifs de sécurité des bibliothèques
 - Bibliothèque de décompression utilisée par les conversions Excel remplacée par sa version corrigée (faille « Zip Slip » ;
   la partie concernée n'était pas utilisée par le logiciel)
