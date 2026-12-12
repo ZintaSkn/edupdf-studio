@@ -219,7 +219,7 @@
   "commercial": {
     "buyUrl": "https://zintaservices.com/sknedu-studio/tarifs/",
     "contact": "",
-    "licenceServer": "https://sknedu-licences.ksehibi.workers.dev",
+    "licenceServer": "https://licences.zintaservices.com",
     "serverPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAAbc5P6OZlIqz/GIdztyqkficXQ3ASAQ6DbdQYnRL4x4=\n-----END PUBLIC KEY-----\n",
     "vendeur": "ZintaServices",
     "whatsapp": "+2250506848164",

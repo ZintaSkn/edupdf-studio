@@ -5,6 +5,15 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Adresse officielle depuis la version 1.15.3 : licences.zintaservices.com (protégée par la règle de limitation de
+# débit de la zone zintaservices.com sur /v1/activate).
+routes = [{ pattern = "licences.zintaservices.com", custom_domain = true }]
+# L'adresse workers.dev reste ouverte tant que des postes en 1.15.2 ou antérieure l'appellent. À passer à false quand
+# les journaux du service ne montrent plus d'appels sur sknedu-licences.ksehibi.workers.dev.
+workers_dev = true
+# Pas d'adresses d'aperçu publiques par version.
+preview_urls = false
+
 # Stockage : un Durable Object unique (SQLite, offre gratuite). Toutes les demandes y sont traitées l'une après l'autre :
 # une licence ne peut jamais être activée sur deux postes en même temps, et un transfert est pris en compte immédiatement.
 [[durable_objects.bindings]]
@@ -37,6 +46,12 @@ new_sqlite_classes = ["Exam"]
 # Journaux et métriques du service (supervision continue) : tableau de bord Cloudflare › Workers › sknedu-licences › Observability
 [observability]
 enabled = true
+# Les paramètres d'URL ne sont jamais écrits dans les journaux conservés (valeur par défaut de wrangler : false).
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
 
 [vars]
 # Clé publique de l'éditeur (identique à PUBLIC_KEY dans src/license.js)

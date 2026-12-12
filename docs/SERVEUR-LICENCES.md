@@ -5,7 +5,8 @@ vers un autre poste pour ses jours restants, et qu'**au plus deux licences** s'a
 licences « en ligne » (émises avec `--jours`) ne peuvent pas être activées ; les anciennes licences hors ligne (`--fin`)
 continuent de fonctionner.
 
-**En service** : https://sknedu-licences.ksehibi.workers.dev (compte Cloudflare ksehibi@gmail.com, offre gratuite :
+**En service** : https://licences.zintaservices.com depuis la version 1.15.3 ; l'ancienne adresse
+https://sknedu-licences.ksehibi.workers.dev reste ouverte pour les postes en 1.15.2 ou antérieure (compte Cloudflare ksehibi@gmail.com, offre gratuite :
 100 000 requêtes par jour, largement suffisant). Les données sont dans un **Durable Object** unique : les demandes y
 sont traitées l'une après l'autre, donc une licence ne peut jamais être activée sur deux postes en même temps, et un
 transfert est pris en compte immédiatement (testé en ligne le 8 novembre 2026).
