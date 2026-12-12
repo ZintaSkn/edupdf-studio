@@ -9,6 +9,7 @@ l'auto-test complet avant publication.
   la partie concernée n'était pas utilisée par le logiciel)
 - Bibliothèque de signature des PDF avec un certificat mise à jour (défaut touchant certaines clés RSA rares)
 - 89 bibliothèques devenues inutiles ne sont plus livrées : mise à jour sans installateur de 52 Mo au lieu de 57 Mo
+- Achat et commande de licences sur le site officiel zintaservices.com ; adresse de contact : contact@zintaservices.com
 
 ## [1.15.1] — Mises à jour plus légères
 - Application allégée : les fichiers jamais utilisés ne sont plus livrés (variantes inutiles du moteur de reconnaissance
