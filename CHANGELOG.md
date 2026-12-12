@@ -4,6 +4,12 @@ Toutes les versions sont publiées sur https://github.com/ZintaSkn/edupdf-studio
 automatiquement sur les ordinateurs déjà équipés. Chaque version passe l'audit de sécurité des dépendances et
 l'auto-test complet avant publication.
 
+## [1.15.2] — Correctifs de sécurité des bibliothèques
+- Bibliothèque de décompression utilisée par les conversions Excel remplacée par sa version corrigée (faille « Zip Slip » ;
+  la partie concernée n'était pas utilisée par le logiciel)
+- Bibliothèque de signature des PDF avec un certificat mise à jour (défaut touchant certaines clés RSA rares)
+- 89 bibliothèques devenues inutiles ne sont plus livrées : mise à jour sans installateur de 52 Mo au lieu de 57 Mo
+
 ## [1.15.1] — Mises à jour plus légères
 - Application allégée : les fichiers jamais utilisés ne sont plus livrés (variantes inutiles du moteur de reconnaissance
   de texte, copies en double de bibliothèques). Mise à jour sans installateur : 57 Mo au lieu de 74 Mo ; installateur :

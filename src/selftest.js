@@ -251,9 +251,9 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
       } catch (e) { log('FAIL xlsx-content', e.message); results.xlsx = { error: e.message }; }
       await step('pptx-images', `(async () => {
         const T = window.__edupdf; window.confirm = () => true;
-        // sans LibreOffice : diapositives images
+        // diapositives images : export sans LibreOffice, testé que LibreOffice soit installé ou non sur le poste
         const office = await window.api.officeStatus();
-        if (!office) { const p = T.toOffice('pptx'); await new Promise((r) => setTimeout(r, 400)); document.querySelectorAll('#mBtns button')[1].click(); await p; } // 2e bouton, quel que soit la langue de l'interface // choix proposé : diapositives images
+        const p = T.toOffice('pptx'); await new Promise((r) => setTimeout(r, 400)); document.querySelectorAll('#mBtns button')[1].click(); await p; // 2e bouton, quelle que soit la langue de l'interface : diapositives images
         return { office, msg: document.querySelector('#msg').textContent };
       })()`);
       try { const z = fs.readFileSync(path.join(outDir, 'Document.pptx')); log('OK   pptx-file', z.length, z.slice(0, 2).toString()); } catch (e) { log('FAIL pptx-file', e.message); results.pptx = { error: e.message }; }
