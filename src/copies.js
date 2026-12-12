@@ -2,6 +2,8 @@
 // Commun à la classe connectée (réseau de la classe et lien à distance) et à l'épreuve en ligne.
 // Tout ce qui vient d'un élève est vérifié ici : type réel des fichiers, nom, réponses (placement, longueur, zones existantes).
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const mu = require('./mu');
 
 class UserError extends Error {}
@@ -90,4 +92,14 @@ async function lockedCopy({ base, files, notes, answers, photos = true, heic }) 
   return Buffer.from(await mu.sealPdf(pdf));
 }
 
-module.exports = { UserError, queued, kindOf, cleanStudent, cleanNotes, cleanAnswers, splitFiles, lockedCopy, MAX_FILES };
+/** Enregistre une copie sous « base.pdf », « base (2).pdf »… sans jamais remplacer un fichier existant,
+ *  même si deux copies du même élève arrivent à la même seconde (création exclusive du fichier). */
+function saveCopy(dir, base, buf) {
+  for (let i = 1; i <= 100; i++) {
+    const f = path.join(dir, i === 1 ? `${base}.pdf` : `${base} (${i}).pdf`);
+    try { fs.writeFileSync(f, buf, { flag: 'wx' }); return f; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  }
+  const f = path.join(dir, `${base} (${Date.now()}-${process.hrtime.bigint() % 100000n}).pdf`); fs.writeFileSync(f, buf, { flag: 'wx' }); return f;
+}
+
+module.exports = { UserError, queued, kindOf, cleanStudent, cleanNotes, cleanAnswers, splitFiles, lockedCopy, saveCopy, MAX_FILES };

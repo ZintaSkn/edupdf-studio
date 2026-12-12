@@ -225,8 +225,8 @@ function logEvent(type, detail = {}) {
   } catch { /* le journal ne doit jamais bloquer l'application */ }
 }
 function flushPending(f) {
-  if (!fs.existsSync(P.pending)) return;
-  const data = fs.readFileSync(P.pending, 'utf8'); if (!data) return;
+  let data = ''; try { data = fs.readFileSync(P.pending, 'utf8'); } catch { return; } // rien en attente
+  if (!data) return;
   fs.appendFileSync(f, data); fs.writeFileSync(P.pending, '');
 }
 function readAllEvents(limit = 2000) {
@@ -267,19 +267,20 @@ function pollEvents() {
   const cfg = adminCfg(); if (!cfg) return;
   const dir = path.join(cfg.folder, 'events'); const cursor = cfg.cursor || {}; let changed = false; const fresh = [];
   for (const f of safeReaddir(dir).filter((x) => x.endsWith('.jsonl'))) {
-    const full = path.join(dir, f); let size = 0;
-    try { size = fs.statSync(full).size; } catch { continue; }
-    const from = cursor[f] === undefined ? size : Math.min(cursor[f], size); // nouveau fichier : on ne rejoue pas l'historique
-    if (cursor[f] === undefined && size > 0) {
-      // nouveau poste : on reprend ses événements survenus depuis la dernière surveillance
-      const since = cfg.lastPoll || cfg.created;
-      const lines = fs.readFileSync(full, 'utf8').split('\n').filter(Boolean);
-      for (const l of lines.slice(-200)) { try { const e = JSON.parse(l); if (e.ts > since) fresh.push(e); } catch { /* */ } }
-    }
-    if (size > from) {
-      const fd = fs.openSync(full, 'r'); const buf = Buffer.alloc(size - from); fs.readSync(fd, buf, 0, buf.length, from); fs.closeSync(fd);
-      for (const l of buf.toString('utf8').split('\n').filter(Boolean)) { try { fresh.push(JSON.parse(l)); } catch { /* */ } }
-    }
+    const full = path.join(dir, f); let fd; try { fd = fs.openSync(full, 'r'); } catch { continue; }
+    const readAt = (pos, len) => { const b = Buffer.alloc(len); return b.subarray(0, fs.readSync(fd, b, 0, len, pos)).toString('utf8'); };
+    let size = 0;
+    try {
+      size = fs.fstatSync(fd).size;
+      const from = cursor[f] === undefined ? size : Math.min(cursor[f], size); // nouveau fichier : on ne rejoue pas l'historique
+      if (cursor[f] === undefined && size > 0) {
+        // nouveau poste : on reprend ses événements survenus depuis la dernière surveillance
+        const since = cfg.lastPoll || cfg.created;
+        const lines = readAt(0, size).split('\n').filter(Boolean);
+        for (const l of lines.slice(-200)) { try { const e = JSON.parse(l); if (e.ts > since) fresh.push(e); } catch { /* */ } }
+      }
+      if (size > from) for (const l of readAt(from, size - from).split('\n').filter(Boolean)) { try { fresh.push(JSON.parse(l)); } catch { /* */ } }
+    } catch { continue; } finally { fs.closeSync(fd); }
     if (cursor[f] !== size) { cursor[f] = size; changed = true; }
   }
   cfg.cursor = cursor; cfg.lastPoll = new Date().toISOString(); if (changed || fresh.length || !cfg.lastPollSaved || Date.now() - Date.parse(cfg.lastPollSaved) > 600000) { cfg.lastPollSaved = cfg.lastPoll; writeJson(P.admin, cfg); }

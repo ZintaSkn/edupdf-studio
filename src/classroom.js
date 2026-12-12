@@ -58,9 +58,7 @@ function parseMultipart(buf, boundary) {
 
 // ---------- Copie rendue : toujours un PDF figé et verrouillé (src/copies.js) ----------
 function store(s, eleve, buf, how) {
-  const base = `${eleve} - ${new Date().toISOString().slice(11, 19).replace(/:/g, 'h')}`; let file = path.join(s.dir, base + '.pdf');
-  for (let i = 2; fs.existsSync(file) && i < 50; i++) file = path.join(s.dir, `${base} (${i}).pdf`);
-  fs.writeFileSync(file, buf); s.received.push({ eleve, file, at: Date.now(), how }); notify();
+  const file = CP.saveCopy(s.dir, `${eleve} - ${new Date().toISOString().slice(11, 19).replace(/:/g, 'h')}`, buf); s.received.push({ eleve, file, at: Date.now(), how }); notify();
 }
 
 // ---------- Ce que l'élève peut demander (identique par le réseau local et par le relais) ----------
@@ -151,9 +149,9 @@ function handler(req, res) {
   }
   if (req.method === 'POST' && sub === '/rendre' && s.collect) {
     const fail = (code, t) => send(code, page('Erreur', `<div class="card err">${esc(t)}</div><p><a class="btn alt" href="${base}/">Retour</a></p>`));
-    const m = /boundary=(.+)$/.exec(req.headers['content-type'] || ''); if (!m) return send(400, 'Requête invalide', 'text/plain; charset=utf-8');
+    const m = /;\s*boundary=(?:"([^"]{1,70})"|([^;\s"]{1,70}))/i.exec(req.headers['content-type'] || ''); if (!m) return send(400, 'Requête invalide', 'text/plain; charset=utf-8');
     readBody(req, MAX_UPLOAD).then(async (buf) => {
-      const f = parseMultipart(buf, m[1].replace(/^"|"$/g, ''));
+      const f = parseMultipart(buf, m[1] || m[2]);
       const r = await submitFiles(s, f.eleve, f['copie[]'], false);
       if (r.code !== 200) return fail(r.code, r.error);
       send(200, page('Merci', `<div class="card ok"><h2>✅ Copie reçue</h2><p>Merci ${esc(r.eleve)}, votre copie a bien été transmise.</p><p>🔒 Elle est verrouillée : elle ne peut plus être modifiée.</p></div>`));

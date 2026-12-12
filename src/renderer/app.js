@@ -34,6 +34,8 @@ function done(t) { $('#busy').hidden = true; if (t) msg(t); }
 function setDirty(v) { S.dirty = v; window.api.setDirty(v || DOCS.some((d, i) => i !== curDoc && d.dirty)); updateTitle(); }
 function updateTitle() { if (typeof renderDocTabs === 'function' && DOCS.length) renderDocTabs(); document.title = `${S.dirty ? '● ' : ''}${S.protect ? '🔒 ' : ''}${S.fileName} — SknEDU-studio`; }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** Élément SVG créé attribut par attribut : aucune valeur n'est interprétée comme du code HTML. */
+const svgEl = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 function rgbHex(r, g, b) { return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''); }
 
 // ---------------- Boîte de dialogue ----------------
@@ -1095,13 +1097,13 @@ $('#overlayLayer').addEventListener('pointerdown', (e) => {
     drag = { mode: 'ink', pts: [pos] };
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none');
-    svg.innerHTML = `<polyline fill="none" stroke="${color()}" stroke-width="${+$('#width').value * S.scale}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    svg.appendChild(svgEl('polyline', { fill: 'none', stroke: color(), 'stroke-width': +$('#width').value * S.scale, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     layer.appendChild(svg); drag.svg = svg;
   } else {
     if (S.tool === 'line' || S.tool === 'arrow') {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none');
-      svg.innerHTML = `<line stroke="${color()}" stroke-width="${(+$('#width').value || 2) * S.scale}" stroke-linecap="round" x1="${pos[0]}" y1="${pos[1]}" x2="${pos[0]}" y2="${pos[1]}"/>`;
+      svg.appendChild(svgEl('line', { stroke: color(), 'stroke-width': (+$('#width').value || 2) * S.scale, 'stroke-linecap': 'round', x1: pos[0], y1: pos[1], x2: pos[0], y2: pos[1] }));
       layer.appendChild(svg); drag = { mode: 'line', start: pos, svg }; layer.setPointerCapture(e.pointerId); return;
     }
     if (S.tool === 'stamp') { e.preventDefault(); if (window.placeStamp) window.placeStamp(pos); return; }
@@ -2207,7 +2209,7 @@ async function aiSettings() {
     <label class="ck" id="aiPdfRow"><input type="checkbox" id="aiPdf" ${st.sendPdf ? 'checked' : ''}> Envoyer les pages en PDF (Claude lit aussi les images, schémas et pages scannées)</label>
     <p class="muted">La clé est chiffrée par Windows sur ce PC et n'est jamais affichée ni partagée. Le texte des pages choisies est envoyé au fournisseur à chaque demande (sauf Ollama, 100 % local).</p>
     <label class="ck"><input type="checkbox" id="aiTest" checked> Tester la connexion après l'enregistrement</label>
-    <p class="muted"><b>Important :</b> l'API est facturée à part, en crédit prépayé (Claude : console.anthropic.com › Billing). Un abonnement Claude Pro / Max ou ChatGPT Plus <b>ne donne pas de crédit API</b>.</p>
+    <p class="muted"><b>Important :</b> l'API est facturée à part, en crédit prépayé (Claude : platform.claude.com › Billing). Un abonnement Claude Pro / Max ou ChatGPT Plus <b>ne donne pas de crédit API</b>.</p>
     <p class="muted"><b>Abonnement ChatGPT Plus, Claude Pro, Gemini, Copilot…</b> : ces abonnements ne donnent pas de clé API. Utilisez le bouton « Mon abonnement » : SknEDU-studio prépare la demande et ouvre votre IA dans le navigateur.</p>`;
   const pr = modal('Réglages de l\'assistant IA', html, [['Annuler', null], ['Enregistrer', () => ({ provider: $('#aiProv').value, model: $('#aiModel').value, key: $('#aiKey').value, sendPdf: $('#aiPdf').checked, test: $('#aiTest').checked }), true]]);
   const upd = async () => {
@@ -2642,13 +2644,13 @@ let QAT = QAT_DEFAULT.slice();
 try { const q = JSON.parse(store.get('edupdf.qat') || 'null'); if (Array.isArray(q)) QAT = q; } catch { /* défaut */ }
 function qatSource(id) {
   const [kind, name] = id.startsWith('tool:') ? ['tool', id.slice(5)] : ['act', id];
-  return { kind, name, el: document.querySelector(`#ribbon [data-${kind}="${name}"]`) };
+  return { kind, name, el: /^[\w:-]+$/.test(name) ? document.querySelector(`#ribbon [data-${kind}="${name}"]`) : null };
 }
 function renderQat() {
   $('#qat').innerHTML = QAT.map((id) => {
     const { kind, name, el } = qatSource(id); if (!el) return '';
     const icon = (el.querySelector('i') || {}).textContent || '•'; const label = el.textContent.replace(icon, '').replace(/\s+/g, ' ').trim();
-    return `<button data-${kind}="${name}" data-qat="${id}" title="${esc(label)}">${icon}</button>`;
+    return `<button data-${kind}="${esc(name)}" data-qat="${esc(id)}" title="${esc(label)}">${esc(icon)}</button>`;
   }).join('') + '<button id="qatMore" title="Personnaliser la barre d\'accès rapide">▾</button>';
   store.set('edupdf.qat', JSON.stringify(QAT)); applyPolicy();
 }

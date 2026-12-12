@@ -51,16 +51,16 @@ async function signer(v) {
   if (CU.treeHashOf(entries) !== data.unpacked.empreinte) die('empreinte des modules incorrecte');
   const signed = CU.signManifest(data, crypto.createPrivateKey(fs.readFileSync(PRIV)));
   CU.verifyManifest(signed); // la clé publique intégrée au logiciel doit accepter cette signature
-  const file = path.join(os.tmpdir(), N.manifest); fs.writeFileSync(file, signed);
-  execFileSync('gh', ['release', 'upload', `v${v}`, file, '--clobber', '-R', REPO], { stdio: 'inherit' });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sknedu-maj-')); const file = path.join(tmpDir, N.manifest); fs.writeFileSync(file, signed);
+  try { execFileSync('gh', ['release', 'upload', `v${v}`, file, '--clobber', '-R', REPO], { stdio: 'inherit' }); } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
   console.log(`Mise à jour du contenu ${v} signée et publiée (${N.manifest}). Electron ${data.electron}.`);
 }
 
 function init() {
-  if (fs.existsSync(PRIV)) die(`une clé existe déjà : ${PRIV} (jamais écrasée)`);
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   fs.mkdirSync(KEY_DIR, { recursive: true });
-  fs.writeFileSync(PRIV, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+  try { fs.writeFileSync(PRIV, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600, flag: 'wx' }); } // création exclusive : jamais écrasée
+  catch (e) { if (e.code === 'EEXIST') die(`une clé existe déjà : ${PRIV} (jamais écrasée)`); throw e; }
   console.log(`Clé privée : ${PRIV}\nÀ sauvegarder hors-ligne (clé USB chiffrée), jamais dans le dépôt.\nClé publique à placer dans src/codeupdate.js (KEYS) :\n${publicKey.export({ type: 'spki', format: 'pem' })}`);
 }
 

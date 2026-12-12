@@ -204,7 +204,7 @@ async function diffEvalBuild(data, ab) {
   }
 }
 function toGift(data) {
-  const e = (s) => String(s).replace(/([~=#{}:])/g, '\\$1');
+  const e = (s) => String(s).replace(/([\\~=#{}:])/g, '\\$1');
   return (data.niveaux || []).flatMap((lv) => [`// ${lv.nom}`, `$CATEGORY: ${e(data.titre || 'Evaluation')}/${e(lv.nom)}`, '', ...lv.questions.map((q, i) => {
     const head = `::${e(lv.nom)} Q${i + 1}:: ${e(q.enonce)} `;
     if (q.type === 'qcm') return head + '{' + (q.choix || []).map((c) => (c === q.reponse ? `=${e(c)}` : `~${e(c)}`)).join(' ') + '}\n';
@@ -755,8 +755,14 @@ async function aiLocalDialog() {
 
 // ================================================================ 8. Équations (LaTeX) et formules
 async function texToPng(latex, color = '#000000') {
-  window.MathJax = window.MathJax || { startup: { typeset: false }, svg: { fontCache: 'none' }, options: { enableMenu: false } };
-  await loadScriptOnce('../../node_modules/mathjax/es5/tex-svg-full.js'); await window.MathJax.startup.promise;
+  // MathJax 4 : police New Computer Modern et extensions (chimie \ce, \cancel, \mathbb…) lues dans les fichiers du logiciel,
+  // jamais sur Internet. Lecture vocale et menu désactivés : la formule devient une image dans le PDF.
+  window.MathJax = window.MathJax || {
+    loader: { paths: { fonts: new URL('../../node_modules/@mathjax', location.href).href } },
+    startup: { typeset: false }, svg: { fontCache: 'none' },
+    options: { enableMenu: false, menuOptions: { settings: { enrich: false, speech: false, braille: false, collapsible: false, assistiveMml: false } } }
+  };
+  await loadScriptOnce('../../node_modules/mathjax/tex-svg.js'); await window.MathJax.startup.promise;
   const node = await window.MathJax.tex2svgPromise(latex, { display: true });
   const svg = node.querySelector('svg'); const holder = document.createElement('div'); Object.assign(holder.style, { position: 'fixed', left: '-9999px', fontSize: '32px', color });
   holder.appendChild(svg); document.body.appendChild(holder);

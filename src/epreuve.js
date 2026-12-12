@@ -109,9 +109,7 @@ async function fieldsOf(id) {
 function fileStamp(ms) { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}h${p(d.getMinutes())}`; }
 function storeCopy(id, eleve, at, buf) {
   const dir = path.join(dirOf(id), 'copies'); fs.mkdirSync(dir, { recursive: true });
-  const base = `${eleve} - ${fileStamp(at)}`; let f = path.join(dir, base + '.pdf');
-  for (let i = 2; fs.existsSync(f) && i < 100; i++) f = path.join(dir, `${base} (${i}).pdf`);
-  fs.writeFileSync(f, buf); return f;
+  return CP.saveCopy(dir, `${eleve} - ${fileStamp(at)}`, buf);
 }
 /** Transforme une copie reçue (déchiffrée) en PDF verrouillé. */
 async function makeCopy(id, rec, q) {

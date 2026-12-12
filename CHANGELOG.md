@@ -4,6 +4,27 @@ Toutes les versions sont publiées sur https://github.com/ZintaSkn/edupdf-studio
 automatiquement sur les ordinateurs déjà équipés. Chaque version passe l'audit de sécurité des dépendances et
 l'auto-test complet avant publication.
 
+## [1.16.0] — Assistant IA aux derniers modèles, équations et lecture des scans modernisées
+- **Assistant IA** : ChatGPT propose les modèles GPT-6 (GPT-5, arrêté par OpenAI le 11 décembre 2026, ne répondait plus)
+  et Gemini les modèles 3.8 Flash et 3.5 Flash-Lite (Gemini 2.5 arrêté par Google le 1er décembre) ; un modèle arrêté
+  choisi auparavant est remplacé tout seul par celui que le fournisseur recommande. Lien vers la console Claude mis à jour
+- **Équations** : nouveau moteur MathJax 4, police New Computer Modern plus complète, formules de chimie (`\ce{2H2 + O2 -> 2H2O}`),
+  ensembles (`\mathbb{R}`), ratures (`\cancel{x}`) ; tout fonctionne sans Internet
+- **Lecture du texte des scans (OCR)** : moteur tesseract.js 7, temps de lecture d'une page réduit d'environ 18 %, même précision
+- **Export Word** : bibliothèque docx 9 ; moteur PDF MuPDF 1.28.6 ; signature des PDF avec un certificat mise à jour
+- **Sécurité**
+  - moteur du logiciel Electron 45.7 : derniers correctifs de sécurité du navigateur intégré. Cette mise à jour automatique
+    télécharge donc l'installateur complet
+  - clés des assistants IA et clé de chiffrement des données protégées par la nouvelle méthode de chiffrement du système
+    (l'ancienne sera retirée d'Electron) ; les clés déjà enregistrées restent valables, rien n'est à ressaisir
+  - une copie d'élève reçue (classe connectée, épreuve en ligne) ne peut plus en remplacer une autre, même si deux copies
+    arrivent à la même seconde
+  - fichiers temporaires des conversions Word → PDF créés dans un dossier privé au nom imprévisible
+  - export des évaluations vers Moodle (GIFT) : la barre oblique inverse est correctement protégée
+  - surveillance d'administration : le journal de chaque poste est lu d'un seul tenant, sans décalage quand un poste
+    écrit au même moment
+  - aucune faille connue dans les bibliothèques livrées ; bibliothèques des outils de construction mises à jour
+
 ## [1.15.3] — Nouvelle adresse du service de licences
 - Activation des licences, classe connectée et épreuve en ligne passent par licences.zintaservices.com, protégée par une
   limite de 5 activations en 10 secondes par adresse IP ; l'ancienne adresse reste en service pour les versions 1.15.2 et

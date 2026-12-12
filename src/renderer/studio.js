@@ -266,8 +266,8 @@ window.addEventListener('keydown', (e) => {
 syncPageNav();
 
 // ================================================================ 8. Assistant IA : erreurs expliquées, solutions en un clic
-const BILLING = { anthropic: 'https://console.anthropic.com/settings/billing', openai: 'https://platform.openai.com/settings/organization/billing/overview', gemini: 'https://aistudio.google.com/', mistral: 'https://console.mistral.ai/billing' };
-const KEYS = { anthropic: 'https://console.anthropic.com/settings/keys', openai: 'https://platform.openai.com/api-keys', gemini: 'https://aistudio.google.com/apikey', mistral: 'https://console.mistral.ai/api-keys' };
+const BILLING = { anthropic: 'https://platform.claude.com/settings/billing', openai: 'https://platform.openai.com/settings/organization/billing/overview', gemini: 'https://aistudio.google.com/', mistral: 'https://console.mistral.ai/billing' };
+const KEYS = { anthropic: 'https://platform.claude.com/settings/keys', openai: 'https://platform.openai.com/api-keys', gemini: 'https://aistudio.google.com/apikey', mistral: 'https://console.mistral.ai/api-keys' };
 window.aiErrorHelp = (text) => {
   const m = /\[(credit|key|model|rate|overload|size|network|local)\]\s*/.exec(text);
   return m ? { code: m[1], text: text.slice(0, m.index) + text.slice(m.index + m[0].length) } : { code: null, text };

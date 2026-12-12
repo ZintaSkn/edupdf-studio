@@ -187,10 +187,10 @@ async function htmlToPdf(file) {
 async function docxToPdfApprox(file) {
   const mammoth = require('mammoth');
   const { value } = await mammoth.convertToHtml({ path: file });
-  const tmp = path.join(os.tmpdir(), `edupdf-${Date.now()}.html`);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edupdf-h-')); const tmp = path.join(tmpDir, 'document.html');
   fs.writeFileSync(tmp, `<!doctype html><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.35;margin:0}
 table{border-collapse:collapse}td,th{border:1px solid #999;padding:3px 6px}img{max-width:100%}</style>${value}`);
-  try { return await htmlToPdf(tmp); } finally { fs.rmSync(tmp, { force: true }); }
+  try { return await htmlToPdf(tmp); } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
 }
 
 const isOle = (buf) => buf.length > 8 && buf.readUInt32BE(0) === 0xd0cf11e0;
@@ -371,8 +371,9 @@ if (!app.requestSingleInstanceLock()) {
       if (files.length) { files.forEach(grantPath); win.webContents.send('open-paths', files); }
     }
   });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     mark('electronPret');
+    try { await loadDataKey(); } catch (e) { console.error('Clé de données', e); }
     zt.init({ app, key: () => dataKey() }); zt.audit('demarrage', { systeme: process.platform, installe: app.isPackaged });
     admin.init({ app, Notification, Tray, Menu, nativeImage, BrowserWindow, ipcMain, dialog, shell, iconPath: ICON, openMain, preloadAdmin: path.join(__dirname, 'admin-preload.js') });
     license.init({ app, ipcMain, dialog });
@@ -637,20 +638,34 @@ ipcMain.handle('update-pref', (_e, v) => { const s = readSettings(); if (typeof 
 const { safeStorage } = require('electron');
 const ENC_MAGIC = Buffer.from('SKNE1');
 let DATA_KEY = null;
-function dataKey() {
+/** Charge (ou crée) la clé de données une fois au démarrage, avec le chiffrement asynchrone du système (Electron 45.7 et suivants).
+ *  Les clés protégées par les versions précédentes se relisent telles quelles (même format « v10 »). */
+async function loadDataKey() {
   if (DATA_KEY) return DATA_KEY;
-  const f = path.join(app.getPath('userData'), 'cle-donnees.bin'); const prot = safeStorage.isEncryptionAvailable();
+  const f = path.join(app.getPath('userData'), 'cle-donnees.bin'); const prot = await safeStorage.isAsyncEncryptionAvailable();
+  const store = async (key) => { // écriture atomique : la clé en place n'est jamais à moitié remplacée
+    const data = prot ? Buffer.concat([Buffer.from('P'), await safeStorage.encryptStringAsync(key.toString('base64'))]) : Buffer.concat([Buffer.from('R'), key]);
+    fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', data, { mode: 0o600 }); fs.renameSync(f + '.tmp', f);
+  };
   let raw = null; try { raw = fs.readFileSync(f); } catch { /* première utilisation */ }
   if (raw) {
-    try { DATA_KEY = raw[0] === 0x50 ? Buffer.from(safeStorage.decryptString(raw.subarray(1)), 'base64') : raw.subarray(1); } catch { DATA_KEY = null; } // P = protégée, R = brute
-    if (DATA_KEY && DATA_KEY.length === 32) return DATA_KEY;
+    let key = null; let renew = false;
+    try {
+      if (raw[0] === 0x50) { const d = await safeStorage.decryptStringAsync(raw.subarray(1)); key = Buffer.from(d.result, 'base64'); renew = d.shouldReEncrypt; } // P = protégée
+      else key = raw.subarray(1); // R = brute (chiffrement du système indisponible à sa création)
+    } catch { key = null; }
+    if (key && key.length === 32) {
+      DATA_KEY = key;
+      if (renew && prot) try { await store(key); } catch { /* reste lisible telle quelle */ } // le système a changé de clé : protection renouvelée
+      return DATA_KEY;
+    }
     try { fs.renameSync(f, f + '.illisible'); } catch { /* */ } // profil Windows changé : l'ancienne clé est gardée de côté, jamais écrasée
   }
-  {
-    DATA_KEY = crypto.randomBytes(32);
-    fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, prot ? Buffer.concat([Buffer.from('P'), safeStorage.encryptString(DATA_KEY.toString('base64'))]) : Buffer.concat([Buffer.from('R'), DATA_KEY]), { mode: 0o600 });
-  }
+  const key = crypto.randomBytes(32); await store(key); DATA_KEY = key;
+  return DATA_KEY;
+}
+function dataKey() {
+  if (!DATA_KEY) throw new Error('Clé de données non chargée.');
   return DATA_KEY;
 }
 function encryptData(buf) {
@@ -986,6 +1001,14 @@ ipcMain.handle('ocr', async (_e, { dataUrl, langs }) => {
 // ---------- IPC : export Word (.docx) ----------
 // ---------- Mise en page identique : Word (et formats LibreOffice dérivés) et PowerPoint
 const LAYOUT = { ascent: 0.93, line: 1.22 }; // position de la ligne de base dans le cadre, hauteur de ligne (en taille de police)
+// Format d'une image d'après ses premiers octets : la bibliothèque Word (docx 9) l'exige pour chaque image insérée
+function imageType(bytes) {
+  const b = Buffer.from(bytes);
+  if (b[0] === 0xff && b[1] === 0xd8) return 'jpg';
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'gif';
+  if (b[0] === 0x42 && b[1] === 0x4d) return 'bmp';
+  return 'png';
+}
 function layoutDocx(pages) {
   const { Document, Paragraph, TextRun, ImageRun, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType, LineRuleType, SectionType, HeightRule } = require('docx');
   const tw = (pt) => Math.max(0, Math.round(pt * 20)); const px = (pt) => Math.round(pt * 96 / 72);
@@ -993,7 +1016,7 @@ function layoutDocx(pages) {
   const sections = pages.slice(0, 2000).map((p) => ({
     properties: { type: SectionType.NEXT_PAGE, page: { size: { width: tw(p.w), height: tw(p.h) }, margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0, gutter: 0 } } },
     children: [
-      new Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [new ImageRun({ data: Buffer.from(p.bg), transformation: { width: px(p.w), height: px(p.h) },
+      new Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [new ImageRun({ type: imageType(p.bg), data: Buffer.from(p.bg), transformation: { width: px(p.w), height: px(p.h) },
         floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true, lockAnchor: true, wrap: { type: TextWrappingType.NONE } } })] }),
       ...(p.lines || []).slice(0, 5000).map((l) => new Paragraph({
         frame: { type: 'absolute', position: { x: tw(l.x), y: tw(l.yb - LAYOUT.ascent * l.size) }, width: tw(l.w * 1.12 + 1.5 * l.size), height: tw(l.size * LAYOUT.line), rule: HeightRule.EXACT, anchor: { horizontal: 'page', vertical: 'page' } },
@@ -1038,7 +1061,7 @@ ipcMain.handle('export-docx', async (_e, { pages, defaultName }) => {
     paras.forEach((t) => {
       if (t.image) {
         const k = Math.min(1, 600 / t.w);
-        children.push(new Paragraph({ children: [new ImageRun({ data: Buffer.from(t.image), transformation: { width: Math.round(t.w * k), height: Math.round(t.h * k) } })] }));
+        children.push(new Paragraph({ children: [new ImageRun({ type: imageType(t.image), data: Buffer.from(t.image), transformation: { width: Math.round(t.w * k), height: Math.round(t.h * k) } })] }));
       } else {
         children.push(new Paragraph({ children: [new TextRun({ text: t.text, size: Math.round((t.size || 11) * 2), bold: !!t.bold, italics: !!t.italic, font: t.font || undefined, color: t.color ? t.color.replace('#', '') : undefined })] }));
       }
@@ -1085,7 +1108,7 @@ function setupAutoUpdate() {
   try { ({ autoUpdater } = require('electron-updater')); } catch { return; }
   // Journal des mises à jour (diagnostic) : %APPDATA%\SknEDU-studio\logs\mises-a-jour.log, limité à 1 Mo
   const logFile = path.join(app.getPath('userData'), 'logs', 'mises-a-jour.log');
-  const write = (lvl) => (m) => { try { fs.mkdirSync(path.dirname(logFile), { recursive: true }); if (fs.existsSync(logFile) && fs.statSync(logFile).size > 1048576) fs.renameSync(logFile, logFile + '.1'); fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${lvl} ${m}\n`); } catch { /* */ } };
+  const write = (lvl) => (m) => { try { fs.mkdirSync(path.dirname(logFile), { recursive: true }); const fd = fs.openSync(logFile, 'a'); let full = false; try { fs.writeSync(fd, `[${new Date().toISOString()}] ${lvl} ${m}\n`); full = fs.fstatSync(fd).size > 1048576; } finally { fs.closeSync(fd); } if (full) fs.renameSync(logFile, logFile + '.1'); } catch { /* */ } };
   autoUpdater.logger = { info: write('INFO'), warn: write('WARN'), error: write('ERREUR'), debug: () => {} };
   autoUpdater.allowDowngrade = false;
   autoUpdater.disableWebInstaller = true;

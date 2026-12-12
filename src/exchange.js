@@ -128,7 +128,7 @@ function create({ cloudPath, name, eleves }) {
   for (const e of final) {
     const d = path.join(dir, e); if (!inside(dir, d)) continue;
     for (const s of Object.values(SUB)) fs.mkdirSync(path.join(d, s), { recursive: true });
-    const help = path.join(d, 'Lisez-moi.txt'); if (!fs.existsSync(help)) fs.writeFileSync(help, '﻿' + HELP(e, cname));
+    try { fs.writeFileSync(path.join(d, 'Lisez-moi.txt'), '﻿' + HELP(e, cname), { flag: 'wx' }); } catch (err) { if (err.code !== 'EEXIST') throw err; }
   }
   const id = prev ? prev.id : crypto.randomBytes(6).toString('hex');
   saveClasses((l) => l.filter((c) => c && c.id !== id).concat([{ id, name: cname, dir, eleves: final, vues: (prev && prev.vues) || {} }]));

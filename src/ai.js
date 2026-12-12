@@ -11,32 +11,44 @@ const fs = require('fs');
 const path = require('path');
 
 const PROVIDERS = {
-  anthropic: { name: 'Claude (Anthropic)', keyUrl: 'https://console.anthropic.com/settings/keys', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'], pdf: true },
-  openai: { name: 'ChatGPT (OpenAI)', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', models: ['gpt-5', 'gpt-5-mini'] },
-  gemini: { name: 'Gemini (Google)', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keyUrl: 'https://aistudio.google.com/app/apikey', models: ['gemini-2.5-pro', 'gemini-2.5-flash'] },
+  anthropic: { name: 'Claude (Anthropic)', keyUrl: 'https://platform.claude.com/settings/keys', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'], pdf: true },
+  openai: { name: 'ChatGPT (OpenAI)', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', models: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-terra', 'gpt-6-luna'] },
+  gemini: { name: 'Gemini (Google)', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keyUrl: 'https://aistudio.google.com/app/apikey', models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite'] },
   mistral: { name: 'Mistral (Le Chat)', base: 'https://api.mistral.ai/v1', keyUrl: 'https://console.mistral.ai/api-keys', models: ['mistral-large-latest', 'mistral-small-latest'] },
   ollama: { name: 'Ollama (IA locale, gratuite, hors-ligne)', base: 'http://127.0.0.1:11434/v1', keyUrl: 'https://ollama.com/download', models: [], local: true }
 };
+// Modèles arrêtés par leur fournisseur : un choix enregistré passe tout seul au successeur que le fournisseur recommande
+const RETIRED = {
+  'gpt-5': 'gpt-6.2-sol', 'gpt-5-2025-08-07': 'gpt-6.2-sol', 'gpt-5-mini': 'gpt-6.1-terra', 'gpt-5-mini-2025-08-07': 'gpt-6.1-terra', // OpenAI, arrêt le 11/12/2026
+  'gemini-2.5-pro': 'gemini-3.8-flash', 'gemini-2.5-flash': 'gemini-3.5-flash-lite' // Google, arrêt le 01/12/2026
+};
+const upToDate = (m) => RETIRED[m] || m;
 
 let A = null; const running = new Map();
 const cfgFile = () => path.join(A.app.getPath('userData'), 'ai.json');
 const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return { provider: 'anthropic', models: {}, keys: {} }; } };
 const writeCfg = (c) => fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 2));
-function getKey(provider) {
+async function getKey(provider) {
   const enc = readCfg().keys[provider]; if (!enc) return '';
-  try { return A.safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return ''; }
+  try {
+    const d = await A.safeStorage.decryptStringAsync(Buffer.from(enc, 'base64'));
+    if (d.shouldReEncrypt) { // le système a changé de clé : la clé API est protégée à nouveau
+      try { const c = readCfg(); c.keys[provider] = (await A.safeStorage.encryptStringAsync(d.result)).toString('base64'); writeCfg(c); } catch { /* reste lisible telle quelle */ }
+    }
+    return d.result;
+  } catch { return ''; }
 }
 
 /** État visible par l'interface (jamais les clés elles-mêmes). */
-function status() {
+async function status() {
   const c = readCfg();
   return {
-    provider: c.provider || 'anthropic', models: c.models || {}, sendPdf: c.sendPdf !== false,
+    provider: c.provider || 'anthropic', models: Object.fromEntries(Object.entries(c.models || {}).map(([k, m]) => [k, upToDate(m)])), sendPdf: c.sendPdf !== false,
     providers: Object.fromEntries(Object.entries(PROVIDERS).map(([k, p]) => [k, { name: p.name, keyUrl: p.keyUrl, models: p.models, pdf: !!p.pdf, local: !!p.local, hasKey: !!c.keys[k] || !!p.local }])),
-    encryption: A.safeStorage.isEncryptionAvailable()
+    encryption: await A.safeStorage.isAsyncEncryptionAvailable()
   };
 }
-function saveSettings({ provider, model, key, sendPdf, clearKey }) {
+async function saveSettings({ provider, model, key, sendPdf, clearKey }) {
   if (!PROVIDERS[provider]) throw new Error('Fournisseur inconnu.');
   const c = readCfg(); c.keys = c.keys || {}; c.models = c.models || {};
   c.provider = provider;
@@ -44,8 +56,8 @@ function saveSettings({ provider, model, key, sendPdf, clearKey }) {
   if (typeof sendPdf === 'boolean') c.sendPdf = sendPdf;
   if (clearKey) delete c.keys[provider];
   if (key) {
-    if (!A.safeStorage.isEncryptionAvailable()) throw new Error('Chiffrement Windows indisponible : la clé ne peut pas être enregistrée en sécurité.');
-    c.keys[provider] = A.safeStorage.encryptString(String(key).trim()).toString('base64');
+    if (!(await A.safeStorage.isAsyncEncryptionAvailable())) throw new Error('Chiffrement Windows indisponible : la clé ne peut pas être enregistrée en sécurité.');
+    c.keys[provider] = (await A.safeStorage.encryptStringAsync(String(key).trim())).toString('base64');
   }
   writeCfg(c);
   return status();
@@ -82,7 +94,7 @@ async function runClaude({ id, model, key, system, prompt, pdfBase64, images, se
 /** Erreur compréhensible : « [code] explication ». Codes : credit, key, model, rate, overload, size, network. */
 function friendlyError(provider, status, raw) {
   const P = PROVIDERS[provider] || { name: provider }; const name = P.name.split(' (')[0]; const m = String(raw || '');
-  const cons = { anthropic: 'console Anthropic (console.anthropic.com)', openai: 'console OpenAI (platform.openai.com)', gemini: 'console Google AI Studio', mistral: 'console Mistral (console.mistral.ai)' }[provider] || `console ${name}`;
+  const cons = { anthropic: 'console Anthropic (platform.claude.com)', openai: 'console OpenAI (platform.openai.com)', gemini: 'console Google AI Studio', mistral: 'console Mistral (console.mistral.ai)' }[provider] || `console ${name}`;
   if (status === 402 || /credit balance|purchase credits|plans? & billing|insufficient_quota|billing|exceeded your current quota|quota exceeded|payment required/i.test(m))
     return `[credit] Votre compte ${name} n'a plus de crédit pour l'API. La clé est valide, mais l'API est facturée à part, en prépayé : un abonnement ${provider === 'anthropic' ? 'Claude Pro ou Max' : provider === 'openai' ? 'ChatGPT Plus' : 'grand public'} ne l'inclut pas. Ajoutez du crédit sur la ${cons}, ou utilisez votre abonnement par le navigateur, ou l'IA locale gratuite.`;
   if (status === 401 || /invalid x-api-key|invalid api key|incorrect api key|authentication|api key not valid/i.test(m))
@@ -137,8 +149,8 @@ async function runCompatible({ id, provider, model, key, system, prompt, images,
 async function chat(evt, { id, system, prompt, pdfBase64, images }) {
   require('./license').requirePremium('Assistant IA');
   const c = readCfg(); const provider = c.provider || 'anthropic'; const P = PROVIDERS[provider];
-  const model = (c.models && c.models[provider]) || P.models[0];
-  const key = getKey(provider);
+  const model = upToDate((c.models && c.models[provider]) || P.models[0]);
+  const key = await getKey(provider);
   if (!P.local && !key) throw new Error(`Aucune clé API ${P.name} : ajoutez-la dans les réglages de l'assistant.`);
   if (!model) throw new Error('Choisissez un modèle dans les réglages de l\'assistant.');
   const ctrl = new AbortController(); running.set(id, ctrl);
@@ -184,7 +196,7 @@ function init(deps) {
         try { const j = JSON.parse(line); if (j.error) throw new Error(j.error); if (j.total) send(`Téléchargement du modèle ${mdl} : ${Math.round((j.completed || 0) / j.total * 100)} %`); else if (j.status) send(j.status); } catch (err) { if (/error|Erreur/i.test(err.message)) throw err; }
       }
     }
-    saveSettings({ provider: 'ollama', model: mdl });
+    await saveSettings({ provider: 'ollama', model: mdl });
     return { ok: true, model: mdl };
   });  ip.handle('ai-cancel', (_e, { id }) => { const c = running.get(id); if (c) c.abort(); return true; });
 }

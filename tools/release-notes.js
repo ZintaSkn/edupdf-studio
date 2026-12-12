@@ -9,7 +9,8 @@ const path = require('path');
 const v = String(process.argv[2] || '').replace(/^v/, '');
 if (!v) { console.error('Usage : node tools/release-notes.js <version> [--title]'); process.exit(2); }
 const md = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
-const re = new RegExp(`^## \\[${v.replace(/\./g, '\\.')}\\] — (.+)$`, 'm');
+if (!/^\d+\.\d+\.\d+$/.test(v)) { console.error('Version invalide : ' + v); process.exit(2); }
+const re = new RegExp(`^## \\[${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\] — (.+)$`, 'm');
 const m = re.exec(md);
 if (!m) { // version absente du CHANGELOG : notes génériques, la publication continue
   process.stdout.write(process.argv.includes('--title') ? `SknEDU-studio ${v}` : 'Mise à jour automatique de SknEDU-studio.\n');

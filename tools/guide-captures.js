@@ -10,7 +10,8 @@ module.exports = async function captures(win, js, outDir) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const done = [];
   const shot = async (name, rect) => { await wait(450); const img = await win.webContents.capturePage(rect); fs.writeFileSync(path.join(dir, name + '.png'), img.toPNG()); done.push(name); };
-  const rectOf = async (sel, pad = 0) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: Math.max(0, Math.round(r.left) - ${pad}), y: Math.max(0, Math.round(r.top) - ${pad}), width: Math.round(r.width) + ${2 * pad}, height: Math.round(r.height) + ${2 * pad} }; })()`);
+  const lit = (v) => JSON.stringify(v).replace(/[<>/\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); // valeur sûre dans un script
+  const rectOf = async (sel, pad = 0) => js(`(() => { const r = document.querySelector(${lit(sel)}).getBoundingClientRect(); return { x: Math.max(0, Math.round(r.left) - ${pad}), y: Math.max(0, Math.round(r.top) - ${pad}), width: Math.round(r.width) + ${2 * pad}, height: Math.round(r.height) + ${2 * pad} }; })()`);
   const closeModal = () => js(`(async () => { for (let i = 0; i < 4 && !document.querySelector('#modal').hidden; i++) { const bs = [...document.querySelectorAll('#mBtns button')]; (bs.find((b) => /^(Annuler|Fermer|Plus tard|Non|Cancel|Close)/i.test(b.textContent.trim())) || bs[0]).click(); await new Promise((r) => setTimeout(r, 250)); } })()`);
   const modalShot = async (name, code) => { await js(`(() => { ${code}; return true; })()`); await wait(900); if (!(await js('!document.querySelector("#modal").hidden'))) return; await shot(name, await rectOf('#modal .mbox', 14)); await closeModal(); };
 

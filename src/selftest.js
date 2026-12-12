@@ -13,7 +13,7 @@ module.exports = (win, outDir) => {
   const log = (...a) => { const s = a.join(' '); if (/^(FAIL|ECHEC)\b/.test(s)) anyFail = true; fs.appendFileSync(logFile, s + '\n'); };
   const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + what)), ms)), ]);
   setTimeout(() => { log('GLOBAL TIMEOUT'); process.exit(1); }, 900000); // 15 min : marge pour les machines de construction lentes
-  win.webContents.on('console-message', (e, level, m) => { const lv = e && e.level !== undefined ? e.level : level; const txt = e && e.message !== undefined ? e.message : m; if (lv === 'error' || lv === 'warning' || lv >= 2) log('[renderer]', txt, e && e.sourceId ? e.sourceId.split('/').pop() + ':' + e.lineNumber : ''); });
+  win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') log('[renderer]', e.message, e.sourceId ? e.sourceId.split('/').pop() + ':' + e.lineNumber : ''); });
   // fichiers d'essai pour les formats « tous fichiers »
   fs.writeFileSync(path.join(outDir, 't.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#def"/><text x="20" y="100" font-size="30">SVG Leçon</text></svg>');
   fs.writeFileSync(path.join(outDir, 't.html'), '<!doctype html><meta charset="utf-8"><h1 style="color:#1f3b73">Fiche HTML</h1><p>Énoncé de l\'exercice.</p>');
@@ -133,12 +133,18 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
         pg.drawText('Texte original', { x: 40, y: 200, size: 20, font: await d.embedFont(PDFLib.StandardFonts.TimesRomanBold), color: PDFLib.rgb(0.8, 0, 0) });
         T.S.dirty = false; T.actions.close();
         await T.insertPdf(await d.save()); T.setTool('edit'); T.refresh();
-        for (let i = 0; i < 60 && !document.querySelector('#textLayer .tl'); i++) await new Promise(r => setTimeout(r, 50));
-        const sp = document.querySelector('#textLayer .tl'); sp.click();
-        sp.innerText = 'Texte corrigé'; sp.blur();
-        const items = T.S.pages[0].items;
-        const t = items.find(o => o.type === 'text'), w = items.find(o => o.kind === 'whiteout');
-        return { font: t && t.font, color: t && t.color, size: t && t.size, bg: w && w.color };
+        // la zone de texte du NOUVEAU document (pas une zone encore affichée du précédent), puis modification ; un essai de plus si besoin
+        const span = () => [...document.querySelectorAll('#textLayer .tl')].find((x) => x.isConnected && x.textContent.includes('Texte original'));
+        let t = null, w = null;
+        for (let essai = 0; essai < 2 && !(t && w); essai++) {
+          for (let i = 0; i < 100 && !span(); i++) await new Promise(r => setTimeout(r, 50));
+          const sp = span(); if (!sp) break;
+          sp.click(); sp.innerText = 'Texte corrigé'; sp.blur();
+          const items = T.S.pages[0].items; t = items.find(o => o.type === 'text'); w = items.find(o => o.kind === 'whiteout');
+          if (!(t && w)) { T.refresh(); await new Promise(r => setTimeout(r, 300)); } // page redessinée : la zone d'origine revient
+        }
+        if (!(t && w)) throw new Error('modification du texte non enregistrée : ' + JSON.stringify({ texte: !!t, cache: !!w }));
+        return { font: t.font, color: t.color, size: t.size, bg: w.color };
       })()`);
 
       await step('scan-copy+ocr', `(async () => {
@@ -273,7 +279,8 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
         out.claude = document.querySelector('#aiOut').textContent.slice(0, 160);
         await new Promise((r) => setTimeout(r, 300)); out.solutionsProposees = [...document.querySelectorAll('#aiFix button')].map((b) => b.textContent).join(' | ');
         const h = window.aiErrorHelp('[credit] Compte sans crédit API'); out.aideCredit = h.code + ' / ' + h.text.slice(0, 30);
-        await window.api.aiSave({ provider: 'openai', model: 'gpt-5', key: 'sk-test-invalide' });
+        await window.api.aiSave({ provider: 'openai', model: 'gpt-5', key: 'sk-test-invalide' }); out.modeleArreteRemplace = (await window.api.aiStatus()).models.openai;
+        if (out.modeleArreteRemplace !== 'gpt-6.2-sol') throw new Error('modèle arrêté non remplacé : ' + out.modeleArreteRemplace);
         await T.aiRun(); out.openai = document.querySelector('#aiOut').textContent.slice(0, 160);
         out.ollama = await window.api.aiOllamaModels();
         await window.api.aiSave({ provider: 'anthropic', clearKey: true });
@@ -438,6 +445,10 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
         out.dys = dd.numPages + ' p. ; ' + (await (await dd.getPage(1)).getTextContent()).items.map((i) => i.str).join(' ').slice(0, 40);
         // 6. équation LaTeX
         const eq = await F.texToPng('\\\\frac{a}{b}=\\\\sqrt{x^2+1}'); out.equation = eq.url.startsWith('data:image/png') && eq.w > 20;
+        // extensions et polices chargées à la demande (chimie, ensembles, barré) : présentes dans l'application livrée, sans Internet
+        const chem = await window.MathJax.tex2svgPromise('\\\\ce{2H2 + O2 -> 2H2O},\\\\ \\\\mathbb{R},\\\\ \\\\cancel{x},\\\\ \\\\mathcal{F}', { display: true });
+        out.equationExt = !chem.querySelector('[data-mjx-error], merror, [data-mml-node="merror"]') && chem.querySelectorAll('path').length > 15;
+        if (!out.equation || !out.equationExt) throw new Error('rendu des équations incomplet : ' + JSON.stringify({ equation: out.equation, extensions: out.equationExt }));
         // 7. version bilingue (traductions simulées)
         const bi = await F.bilingualPdf([['Bonjour à tous.', 'Hello everyone.'], ['La cellule est l\\'unité du vivant.', 'The cell is the unit of life.']], 'anglais');
         const bd = await pdfjsLib.getDocument({ data: bi }).promise; const bt = (await (await bd.getPage(1)).getTextContent()).items.map((i) => i.str).join(' ');
@@ -456,7 +467,7 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
 
       // ---------- Classe connectée : un « élève » télécharge le document et rend sa copie par le réseau ----------
       try {
-        const st = await js(`(async () => window.api.classroomStart({ bytes: new Uint8Array(await window.__edupdf.buildPdf()), title: 'Test', collect: true, fileName: 'fiche.pdf' }).then((s) => ({ url: s.url, qr: !!s.qr })))()`.replace('new Uint8Array(await', '(await').replace('buildPdf())', 'buildPdf())'));
+        const st = await js(`(async () => window.api.classroomStart({ bytes: new Uint8Array(await window.__edupdf.buildPdf()), title: 'Test', collect: true, fileName: 'fiche.pdf' }).then((s) => ({ url: s.url, qr: !!s.qr })))()`.replace('new Uint8Array(await', '(await'));
         const http = require('http'); const get = (u) => new Promise((res, rej) => http.get(u, (r) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => res({ code: r.statusCode, body: Buffer.concat(c) })); }).on('error', rej));
         const page = await get(st.url); const doc = await get(st.url + 'document.pdf');
         const boundary = '----edupdf' + Date.now(); const pdf = doc.body;
@@ -655,7 +666,7 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
           if (!q('#modal').hidden) q('#mBtns button').click(); q('#aiPanel').hidden = true; q('#aiOut').textContent = ''; q('#aiPrompt').value = ''; return out;
         })()`);
         const info = { ...sub, debutCopie: copied.slice(0, 50), demandeCopiee: /QCM de 10 questions/.test(copied) && /<document>/.test(copied) && copied.length, siteOuvert: opened, retour: back.fenetreFermee ? back.reponse : 'non collée : ' + back.etat.slice(0, 60) };
-        const ok = sub.etapes === 3 && sub.sites >= 4 && sub.sansDemande === 'err' && sub.demande && sub.etat === 'ok' && sub.fenetreOuverte && !!info.demandeCopiee && /^https:\/\/chatgpt\.com/.test(opened) && back.fenetreFermee && /QCM demandé/.test(back.reponse);
+        const ok = sub.etapes === 3 && sub.sites >= 4 && sub.sansDemande === 'err' && sub.demande && sub.etat === 'ok' && sub.fenetreOuverte && !!info.demandeCopiee && /^https:\/\/chatgpt\.com\//.test(opened) && back.fenetreFermee && /QCM demandé/.test(back.reponse);
         log((ok ? 'OK   ' : 'FAIL ') + 'abonnement-ia', JSON.stringify(info)); if (!ok) results.abonnement = { error: 'résultat inattendu' };
       } catch (e) { if (e.skip) log('SKIP abonnement-ia (' + e.message + ')'); else { log('FAIL abonnement-ia', e.stack); results.abonnement = { error: e.message }; } }
       // ---------- Dossier d'échange : un dossier cloud par élève (distribution, copies rendues, corrigés) ----------
@@ -1277,7 +1288,7 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
           if (moved || !okTest) results.intrusionEnv = { error: 'dossiers du poste déplaçables' };
         } catch (e) { log('FAIL intrusion-environnement', e.stack); results.intrusionEnv = { error: e.message }; }
         try { // contre-épreuve : un fichier réellement choisi par l'utilisateur (hors des dossiers du logiciel) s'ouvre toujours
-          const dropFile = path.join(require('os').tmpdir(), 'sknedu-depot-' + Date.now() + '.pdf');
+          const dropDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sknedu-depot-')); const dropFile = path.join(dropDir, 'depot.pdf');
           const { PDFDocument } = require('pdf-lib'); const d0 = await PDFDocument.create(); d0.addPage(); fs.writeFileSync(dropFile, await d0.save());
           await js("(() => { const i = document.createElement('input'); i.type = 'file'; i.id = '__depot'; i.hidden = true; document.body.appendChild(i); })()");
           const dbg = win.webContents.debugger; dbg.attach('1.3');
@@ -1286,7 +1297,7 @@ $x = New-Object System.Windows.Xps.Packaging.XpsDocument('${path.join(outDir, 't
           await dbg.sendCommand('DOM.setFileInputFiles', { nodeId, files: [dropFile] }); dbg.detach();
           const r = await js("(async () => { const i = document.getElementById('__depot'); const p = window.api.pathForFile(i.files[0]); const f = await window.api.loadPaths([p]); i.remove(); return { cheminObtenu: !!p, ouvert: f.length === 1 && !f[0].error ? f[0].kind : 'NON' }; })()");
           log((r.ouvert === 'pdf' ? 'OK   ' : 'FAIL ') + 'depot-utilisateur', JSON.stringify(r));
-          fs.rmSync(dropFile, { force: true });
+          fs.rmSync(dropDir, { recursive: true, force: true });
         } catch (e) { log('FAIL depot-utilisateur', e.stack); }
       }
 
