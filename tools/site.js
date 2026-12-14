@@ -1142,12 +1142,12 @@ function privacy(lang) {
   ];
   const H = [tr('Connexion', 'Connection'), tr('Quand', 'When'), tr('Données envoyées', 'Data sent'), tr('Comment la désactiver', 'How to turn it off')];
   const rows = R.map((r) => `<tr><th scope="row" data-label="${H[0]}">${tr(r[0], r[1])}</th><td data-label="${H[1]}">${tr(r[2], r[3])}</td><td data-label="${H[2]}">${tr(r[4], r[5])}</td><td data-label="${H[3]}">${tr(r[6], r[7])}</td></tr>`).join('\n');
-  const body = `${pageHead(tr('Confidentialité', 'Privacy'), tr('Ce site ne dépose aucun cookie et ne mesure pas l\'audience. Le logiciel SknEDU-studio fonctionne hors connexion, sans statistiques d\'utilisation.', 'This website sets no cookies and does not measure traffic. The SknEDU-studio software works offline, with no usage statistics.'))}
+  const body = `${pageHead(tr('Confidentialité', 'Privacy'), tr('Ce site ne dépose aucun cookie et ne mesure la fréquentation que de façon anonyme. Le logiciel SknEDU-studio fonctionne hors connexion, sans statistiques d\'utilisation.', 'This website sets no cookies and only measures traffic anonymously. The SknEDU-studio software works offline, with no usage statistics.'))}
 <section class="sec">
   <div class="wrap prose">
     <h2>${tr('Ce site', 'This website')}</h2>
     <ul>
-      <li>${tr('<b>Aucun cookie</b>, aucune mesure d\'audience, aucun traceur publicitaire.', '<b>No cookies</b>, no audience measurement, no advertising trackers.')}</li>
+      <li>${tr('<b>Aucun cookie</b> et aucun traceur publicitaire. La fréquentation est mesurée par Cloudflare Web Analytics, sans cookie ni identifiant personnel : nombre de visites, pages vues, pays et type d\'appareil, en chiffres globaux uniquement.', '<b>No cookies</b> and no advertising trackers. Traffic is measured by Cloudflare Web Analytics, without cookies or personal identifiers: number of visits, pages viewed, country and device type, as totals only.')}</li>
       <li>${tr('Les formulaires de demande et de commande fonctionnent <b>dans votre navigateur</b> : ils ne transmettent rien à notre serveur. Le message n\'est envoyé que si vous l\'envoyez vous-même, par WhatsApp ou par e-mail.', 'The request and order forms work <b>in your browser</b>: they send nothing to our server. The message is only sent if you send it yourself, by WhatsApp or e-mail.')}</li>
       <li>${tr('Le site est hébergé par Cloudflare (Cloudflare Pages), qui peut traiter des données techniques de connexion (adresse IP, navigateur) pour acheminer les pages et protéger le service.', 'The site is hosted by Cloudflare (Cloudflare Pages), which may process technical connection data (IP address, browser) to deliver pages and protect the service.')}</li>
       <li>${STUDIO_ZINTA ? tr('Les logiciels se téléchargent depuis telechargements.zintaservices.com, hébergé par Cloudflare (R2), qui reçoit les mêmes données techniques de connexion que pour ce site.', 'Software downloads come from telechargements.zintaservices.com, hosted by Cloudflare (R2), which receives the same technical connection data as for this site.') : tr('La page Télécharger demande à GitHub (api.github.com) le numéro et les fichiers de la dernière version, et les téléchargements se font depuis GitHub : GitHub reçoit alors les mêmes données techniques de connexion.', 'The Download page asks GitHub (api.github.com) for the number and files of the latest version, and downloads come from GitHub: GitHub then receives the same technical connection data.')}</li>
@@ -1304,7 +1304,7 @@ function build() {
   fs.writeFileSync(path.join(OUT, 'favicon.ico'), Buffer.concat([ico, png]));
   // Politique de sécurité du contenu : seul le petit script en ligne (classe « js ») est autorisé, par son empreinte
   const inlineHash = crypto.createHash('sha256').update(INLINE_JS).digest('base64');
-  const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}'; style-src 'self'; img-src 'self' data:; connect-src 'self'${STUDIO_ZINTA ? '' : ' https://api.github.com'} https://telechargements.zintaservices.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
+  const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'${STUDIO_ZINTA ? '' : ' https://api.github.com'} https://telechargements.zintaservices.com https://cloudflareinsights.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
   write('/_headers', `/*
   Content-Security-Policy: ${csp}
   Strict-Transport-Security: max-age=31536000

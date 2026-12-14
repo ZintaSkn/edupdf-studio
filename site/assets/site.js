@@ -53,6 +53,8 @@
 
   /** Liens directs vers les fichiers de la dernière version (API GitHub) ; sinon les boutons restent sur la page des versions. */
   function releaseLinks() {
+    // Fichiers déjà servis depuis zintaservices.com : liens fixes, rien à demander à GitHub.
+    if (!$$('a[data-asset]').length && !document.getElementById('release')) return;
     var API = 'https://api.github.com/repos/ZintaSkn/edupdf-studio/releases/latest', KEY = 'zinta.release';
     var RULES = { 'win-setup': /setup[^/]*\.exe$/i, 'win-zip': /-win\.zip$/i, 'mac-arm': /-arm64\.dmg$/i, 'mac-x64': /^(?!.*arm64).*\.dmg$/i, linux: /\.appimage$/i };
     function apply(r) {
