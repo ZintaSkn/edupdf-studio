@@ -1223,7 +1223,7 @@ function build() {
   fs.writeFileSync(path.join(OUT, 'favicon.ico'), Buffer.concat([ico, png]));
   // Politique de sécurité du contenu : seul le petit script en ligne (classe « js ») est autorisé, par son empreinte
   const inlineHash = crypto.createHash('sha256').update(INLINE_JS).digest('base64');
-  const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
+  const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://telechargements.zintaservices.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
   write('/_headers', `/*
   Content-Security-Policy: ${csp}
   Strict-Transport-Security: max-age=31536000
