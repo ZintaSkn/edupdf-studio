@@ -82,8 +82,8 @@ function shot(name, alt, lang, { eager = false, cls = '' } = {}) {
 // ------------------------------------------------------------------ univers (accueil, pied de page, pages produits)
 const UNIVERS = [
   { key: 'logiciel', cls: 'u-soft', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy">',
-    fr: ['Logiciel SknEDU-studio', 'L\'éditeur PDF hors ligne des enseignants : modifier les sujets, corriger les copies, OCR, conversions Office, assistant IA.', ['Essai gratuit 30 jours', 'Windows · macOS · Linux', `Dès ${price(OFFRES[0].prix, 'fr')}`]],
-    en: ['SknEDU-studio software', 'The offline PDF editor for teachers: edit worksheets, grade papers, OCR, Office conversions, AI assistant.', ['30-day free trial', 'Windows · macOS · Linux', `From ${price(OFFRES[0].prix, 'en')}`]] },
+    fr: ['Logiciel SknEDU-studio', 'L\'éditeur PDF hors ligne des enseignants : modifier les sujets, corriger les copies, OCR, conversions Office, assistant IA.', ['Essai gratuit 30 jours', 'Windows · macOS · Linux', `Établissements : ${price(offre('etab-1a').prix, 'fr')} par poste (un ordinateur) et par an`]],
+    en: ['SknEDU-studio software', 'The offline PDF editor for teachers: edit worksheets, grade papers, OCR, Office conversions, AI assistant.', ['30-day free trial', 'Windows · macOS · Linux', `Schools: ${price(offre('etab-1a').prix, 'en')} per seat (one computer) per year`]] },
   { key: 'fournitures', cls: 'u-four', ic: '✏️',
     fr: ['Fournitures scolaires et de bureau', 'Écriture, cahiers et papier, classement, matériel de classe et petit matériel de bureau, pour l\'école comme pour l\'entreprise.', ['Listes de rentrée', 'Écoles et entreprises', 'Commandes en quantité']],
     en: ['School and office supplies', 'Writing, notebooks and paper, filing, classroom supplies and office essentials, for school and for business.', ['Back-to-school lists', 'Schools and businesses', 'Bulk orders']] },
@@ -246,7 +246,7 @@ function home(lang) {
         <a class="btn btn-ghost btn-lg" href="${PAGES.ecoles[lang]}">🏫 ${tr('Devis pour mon établissement', 'Quote for my school')}</a>
       </div>
       <ul class="hero-points">
-        <li>${tr(`Licences établissement : ${price(etab.prix, 'fr')} par poste et par an`, `School licences: ${price(etab.prix, 'en')} per seat per year`)}</li>
+        <li>${tr(`Licences établissement : ${price(etab.prix, 'fr')} par poste (un ordinateur) et par an, ${etab.min} postes minimum`, `School licences: ${price(etab.prix, 'en')} per seat (one computer) per year, ${etab.min} seats minimum`)}</li>
         <li>${tr('Paiement Wave ou MTN MoMo, facture sur demande', 'Pay with Wave or MTN MoMo, invoice on request')}</li>
         <li>${tr('Demande et réponse sur WhatsApp', 'Ask and get answers on WhatsApp')}</li>
       </ul>
@@ -330,7 +330,7 @@ ${temoignages(lang)}
 </section>`;
   return layout({ lang, key: 'home', body,
     title: tr('ZintaServices — SknEDU-studio et équipement des écoles en Côte d\'Ivoire', 'ZintaServices — SknEDU-studio and school equipment in Côte d\'Ivoire'),
-    desc: tr(`SknEDU-studio, l'éditeur PDF hors ligne des enseignants (essai gratuit 30 jours, licence établissement ${price(etab.prix, 'fr')} par poste et par an), fournitures et matériel informatique pour les écoles. Devis sur WhatsApp, paiement Wave ou MTN MoMo.`, `SknEDU-studio, the offline PDF editor for teachers (30-day free trial, school licence ${price(etab.prix, 'en')} per seat per year), supplies and IT equipment for schools. Quotes on WhatsApp, pay with Wave or MTN MoMo.`),
+    desc: tr(`SknEDU-studio, l'éditeur PDF hors ligne des enseignants (essai gratuit 30 jours, licence établissement ${price(etab.prix, 'fr')} par ordinateur et par an), fournitures et matériel informatique pour les écoles. Devis sur WhatsApp, paiement Wave ou MTN MoMo.`, `SknEDU-studio, the offline PDF editor for teachers (30-day free trial, school licence ${price(etab.prix, 'en')} per computer per year), supplies and IT equipment for schools. Quotes on WhatsApp, pay with Wave or MTN MoMo.`),
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
 }
 
@@ -350,7 +350,7 @@ function ecoles(lang) {
       <article class="ucard u-soft">
         <span class="ucard-ic" aria-hidden="true"><img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy"></span>
         <h3><a href="${PAGES.pricing[lang]}">${tr('Licences SknEDU-studio', 'SknEDU-studio licences')}</a></h3>
-        <p>${tr(`<b>${price(etab.prix, 'fr')} par poste et par an</b>, ${etab.min} postes minimum. Toutes les fonctions Premium, l'administration des postes, le nom de l'établissement dans l'application, le support prioritaire et la formation.`, `<b>${price(etab.prix, 'en')} per seat per year</b>, ${etab.min} seats minimum. All Premium features, workstation administration, your school's name in the app, priority support and training.`)}</p>
+        <p>${tr(`<b>${price(etab.prix, 'fr')} par poste et par an</b>, ${etab.min} postes minimum. Un poste est un ordinateur sur lequel SknEDU-studio est activé. Toutes les fonctions Premium, l'administration des postes, le nom de l'établissement dans l'application, le support prioritaire et la formation.`, `<b>${price(etab.prix, 'en')} per seat per year</b>, ${etab.min} seats minimum. A seat is one computer on which SknEDU-studio is activated. All Premium features, workstation administration, your school's name in the app, priority support and training.`)}</p>
         <ul class="durations">${ex}</ul>
       </article>
       <article class="ucard u-four">
@@ -405,7 +405,7 @@ ${temoignages(lang)}
 </section>`;
   return layout({ lang, key: 'ecoles', body,
     title: tr('Offre établissements — SknEDU-studio, fournitures et matériel | ZintaServices', 'School offer — SknEDU-studio, supplies and equipment | ZintaServices'),
-    desc: tr(`Licence SknEDU-studio pour les établissements : ${price(etab.prix, 'fr')} par poste et par an (${etab.min} postes minimum), support prioritaire et formation. Fournitures et matériel informatique sur devis. Paiement Wave ou MTN MoMo.`, `SknEDU-studio licence for schools: ${price(etab.prix, 'en')} per seat per year (${etab.min} seats minimum), priority support and training. Supplies and IT equipment on quote. Pay with Wave or MTN MoMo.`) });
+    desc: tr(`Licence SknEDU-studio pour les établissements : ${price(etab.prix, 'fr')} par poste (un ordinateur) et par an, ${etab.min} postes minimum, support prioritaire et formation. Fournitures et matériel informatique sur devis. Paiement Wave ou MTN MoMo.`, `SknEDU-studio licence for schools: ${price(etab.prix, 'en')} per seat (one computer) per year, ${etab.min} seats minimum, priority support and training. Supplies and IT equipment on quote. Pay with Wave or MTN MoMo.`) });
 }
 
 // ------------------------------------------------------------------ SknIADetector (logiciel local, publié sur GitHub)
@@ -666,9 +666,22 @@ function pricingCards(lang, { compact = false } = {}) {
     <a class="btn btn-line" href="${PAGES.download[lang]}">${ICON.down} ${tr('Télécharger', 'Download')}</a>
   </article>
   <article class="plan plan-main">
-    <p class="ribbon">${tr('Pour chaque enseignant', 'For every teacher')}</p>
+    <p class="ribbon">${tr('Pour les établissements', 'For schools')}</p>
+    <h3>${tr('Établissement', 'School')}</h3>
+    <p class="price"><b>${num(etab.prix, lang)}</b> FCFA</p>
+    <p class="sub">${tr(`par poste et par an, ${etab.min} postes minimum, soit ${price(etab.prix * etab.min, lang)} / an. Un poste est un ordinateur sur lequel SknEDU-studio est activé.`, `per seat per year, ${etab.min} seats minimum, i.e. ${price(etab.prix * etab.min, lang)} / year. A seat is one computer on which SknEDU-studio is activated.`)}</p>
+    <ul class="checks">
+      <li>${tr('Tout ce que contient l\'édition Enseignant', 'Everything in the Teacher edition')}</li>
+      <li>${tr('Administration des postes : droits, journal, notifications', 'Workstation administration: permissions, log, notifications')}</li>
+      <li>${tr('Nom de l\'établissement dans l\'application et les modèles', 'School name in the app and templates')}</li>
+      <li>${tr('Support prioritaire et formation', 'Priority support and training')}</li>
+    </ul>
+    <a class="btn btn-gold" href="${PAGES.order[lang]}?offre=etab-1a">${tr('Commander pour l\'établissement', 'Order for your school')}</a>
+  </article>
+  <article class="plan">
     <h3>${tr('Enseignant', 'Teacher')}</h3>
     <p class="price">${tr('dès', 'from')} <b>${num(ens[0].prix, lang)}</b> FCFA</p>
+    <p class="sub">${tr('Licence individuelle, pour un enseignant', 'Individual licence, for one teacher')}</p>
     <ul class="durations">
       ${ens.map((o) => `<li><span>${dur(o)}</span><b>${price(o.prix, lang)}</b>${o.jours > 100 ? `<small>${tr('soit', 'i.e.')} ${price(perMonth(o), lang)} ${tr('/ mois', '/ month')}</small>` : ''}</li>`).join('')}
     </ul>${compact ? '' : `
@@ -677,19 +690,7 @@ function pricingCards(lang, { compact = false } = {}) {
       <li>${tr('Modifier le texte, OCR, conversions Office', 'Edit text, OCR, Office conversions')}</li>
       <li>${tr('Assistant IA, outils de la classe', 'AI assistant, classroom tools')}</li>
     </ul>`}
-    <a class="btn btn-gold" href="${PAGES.order[lang]}?offre=ens-1a">${tr('Commander', 'Order')}</a>
-  </article>
-  <article class="plan">
-    <h3>${tr('Établissement', 'School')}</h3>
-    <p class="price"><b>${num(etab.prix, lang)}</b> FCFA</p>
-    <p class="sub">${tr(`par poste et par an — ${etab.min} postes minimum, soit ${price(etab.prix * etab.min, lang)} / an`, `per seat per year — ${etab.min} seats minimum, i.e. ${price(etab.prix * etab.min, lang)} / year`)}</p>
-    <ul class="checks">
-      <li>${tr('Tout ce que contient l\'édition Enseignant', 'Everything in the Teacher edition')}</li>
-      <li>${tr('Administration des postes : droits, journal, notifications', 'Workstation administration: permissions, log, notifications')}</li>
-      <li>${tr('Nom de l\'établissement dans l\'application et les modèles', 'School name in the app and templates')}</li>
-      <li>${tr('Support prioritaire et formation', 'Priority support and training')}</li>
-    </ul>
-    <a class="btn btn-line" href="${PAGES.order[lang]}?offre=etab-1a">${tr('Commander pour l\'établissement', 'Order for your school')}</a>
+    <a class="btn btn-line" href="${PAGES.order[lang]}?offre=ens-1a">${tr('Commander', 'Order')}</a>
   </article>
 </div>`;
 }
@@ -953,7 +954,7 @@ ${rows}
 </section>`;
   return layout({ lang, key: 'pricing', body,
     title: tr('Éditions et tarifs — SknEDU-studio | ZintaServices', 'Editions and pricing — SknEDU-studio | ZintaServices'),
-    desc: tr(`Version gratuite, licence Enseignant dès ${price(OFFRES[0].prix, 'fr')} pour 3 mois, licence Établissement ${price(offre('etab-1a').prix, 'fr')} par poste et par an. Essai gratuit de 30 jours.`, `Free version, Teacher licence from ${price(OFFRES[0].prix, 'en')} for 3 months, School licence ${price(offre('etab-1a').prix, 'en')} per seat per year. 30-day free trial.`) });
+    desc: tr(`Licence Établissement ${price(offre('etab-1a').prix, 'fr')} par poste (un ordinateur) et par an, ${offre('etab-1a').min} postes minimum. Licence Enseignant dès ${price(OFFRES[0].prix, 'fr')} pour 3 mois, version gratuite, essai gratuit de 30 jours.`, `School licence ${price(offre('etab-1a').prix, 'en')} per seat (one computer) per year, ${offre('etab-1a').min} seats minimum. Teacher licence from ${price(OFFRES[0].prix, 'en')} for 3 months, free version, 30-day free trial.`) });
 }
 
 // ------------------------------------------------------------------ Commander une licence
@@ -980,7 +981,7 @@ function order(lang) {
           <fieldset id="o-manual">
             <legend>${tr('Ou remplissez le formulaire', 'Or fill in the form')}</legend>
             <label class="full">${tr('Offre', 'Offer')}<select id="o-offre">${opts}</select></label>
-            <label id="o-qte-row" hidden>${tr('Nombre de postes', 'Number of seats')}<input id="o-qte" type="number" inputmode="numeric" min="1" max="500" value="1"></label>
+            <label id="o-qte-row" hidden>${tr('Nombre de postes (ordinateurs)', 'Number of seats (computers)')}<input id="o-qte" type="number" inputmode="numeric" min="1" max="500" value="1"></label>
             <label><span>${tr('Adresse e-mail du compte SknEDU-studio', 'SknEDU-studio account e-mail address')} <span class="req">*</span></span><input id="o-email" type="email" autocomplete="email" inputmode="email" placeholder="prenom.nom@exemple.com"></label>
             <label>${tr('Nom et prénom', 'Full name')}<input type="text" id="o-nom" autocomplete="name"></label>
             <label>${tr('Établissement', 'School')}<input type="text" id="o-org" autocomplete="organization"></label>
@@ -1024,7 +1025,7 @@ ${mm}
     <aside class="order-side">
       <div class="card card-navy">
         <h2>${tr('Rappel des offres', 'Offers')}</h2>
-        <ul class="durations">${OFFRES.map((o) => `<li><span>${esc(offreLabel(o, lang).replace(/ \(.*\)$/, ''))}</span><b>${price(o.prix, lang)}</b>${o.parPoste ? `<small>${tr(`par poste, ${o.min} postes minimum`, `per seat, ${o.min} seats minimum`)}</small>` : ''}</li>`).join('')}</ul>
+        <ul class="durations">${OFFRES.map((o) => `<li><span>${esc(offreLabel(o, lang).replace(/ \(.*\)$/, ''))}</span><b>${price(o.prix, lang)}</b>${o.parPoste ? `<small>${tr(`par poste (un ordinateur), ${o.min} postes minimum`, `per seat (one computer), ${o.min} seats minimum`)}</small>` : ''}</li>`).join('')}</ul>
         <p><a href="${PAGES.pricing[lang]}">${tr('Détail des éditions', 'Edition details')} →</a></p>
       </div>
       <div class="card">
