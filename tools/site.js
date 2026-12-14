@@ -53,10 +53,11 @@ const PAGES = {
   legal: { fr: '/mentions-legales/', en: '/en/legal-notice/' },
   ecoles: { fr: '/etablissements/', en: '/en/schools/' },
   sknia: { fr: '/sknia-detector/', en: '/en/sknia-detector/' },
+  logiciels: { fr: '/logiciels/', en: '/en/software/' },
 };
 const SOFT = ['logiciel', 'download', 'pricing', 'order'];
 // Le bio reste accessible (accueil, pied de page) mais ne figure plus dans le menu principal, tourné vers les écoles.
-const NAV = [['home', 'Accueil', 'Home'], ['ecoles', 'Établissements', 'Schools'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['sknia', 'SknIADetector', 'SknIADetector'], ['fournitures', 'Fournitures', 'Supplies'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
+const NAV = [['home', 'Accueil', 'Home'], ['ecoles', 'Établissements', 'Schools'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['logiciels', 'Logiciels', 'Software'], ['fournitures', 'Fournitures', 'Supplies'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
 const SCOLAIRE = ['logiciel', 'fournitures', 'electronique']; // univers « équiper l'établissement »
 const SUBNAV = [['logiciel', 'Présentation', 'Overview'], ['download', 'Télécharger', 'Download'], ['pricing', 'Tarifs', 'Pricing'], ['order', 'Commander une licence', 'Order a licence']];
 
@@ -95,6 +96,19 @@ const UNIVERS = [
     en: ['Electronic and computer devices and accessories', 'Devices, computer accessories, storage, charging and power, printing and networking: to work, teach and stay connected.', ['Accessories', 'Storage', 'Charging and power']] },
 ];
 
+// ------------------------------------------------------------------ fichiers téléchargeables
+// Liste produite par tools/telechargements.js (versions, tailles, empreintes SHA-256, adresses GitHub ou zintaservices.com).
+const DL = require('./telechargements.json').logiciels;
+const dlFile = (id, cle) => {
+  const f = DL[id] && DL[id].fichiers.find((x) => x.cle === cle);
+  if (!f) throw new Error(`tools/telechargements.json : fichier « ${cle} » absent pour ${id} (lancez node tools/telechargements.js liste)`);
+  return f;
+};
+const onZinta = (f) => f.url.startsWith('https://telechargements.zintaservices.com/');
+const STUDIO_ZINTA = DL['sknedu-studio'].fichiers.every(onZinta); // plus besoin de l'API GitHub sur la page Télécharger
+const size = (n, lang) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} ${lang === 'fr' ? 'Ko' : 'KB'}` : `${Math.round(n / 1048576)} ${lang === 'fr' ? 'Mo' : 'MB'}`);
+const day = (iso, lang) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 // ------------------------------------------------------------------ gabarit commun
 let ASSET_V = '';
 function layout({ lang, key, title, desc, body, head = '', og }) {
@@ -103,11 +117,11 @@ function layout({ lang, key, title, desc, body, head = '', og }) {
   const url = BASE + p[lang];
   const inSoft = SOFT.includes(key);
   const ogImg = og || (inSoft ? `og-${lang}.jpg` : `og-zinta-${lang}.jpg`);
-  const cur = (k) => (k === key || (k === 'logiciel' && inSoft) ? ' aria-current="page"' : '');
+  const cur = (k) => (k === key || (k === 'logiciel' && inSoft) || (k === 'logiciels' && key === 'sknia') ? ' aria-current="page"' : '');
   const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   const prodLinks = UNIVERS.map((u) => `<li><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
-  const siteLinks = [['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
+  const siteLinks = [['logiciels', 'Tous nos logiciels', 'All our software'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -409,9 +423,9 @@ ${temoignages(lang)}
 }
 
 // ------------------------------------------------------------------ SknIADetector (logiciel local, publié sur GitHub)
-const SKNIA = { v: '1.3.1', repo: 'https://github.com/ZintaSkn/SknIADetector' };
-SKNIA.rel = `${SKNIA.repo}/releases/download/v${SKNIA.v}`;
+const SKNIA = { v: DL['sknia-detector'].version, repo: DL['sknia-detector'].depot };
 function sknia(lang) {
+  const win = dlFile('sknia-detector', 'win-zip'); const src = dlFile('sknia-detector', 'source');
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const table = (head, rows) => `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
@@ -428,8 +442,8 @@ function sknia(lang) {
 <section class="sec">
   <div class="wrap">
     <div class="cta">
-      <a class="btn btn-gold btn-lg" href="${SKNIA.rel}/SknIADetector-${SKNIA.v}-windows.zip" rel="noopener">${ICON.down} ${tr('Télécharger pour Windows (184 Mo)', 'Download for Windows (184 MB)')}</a>
-      <a class="btn btn-line btn-lg" href="${SKNIA.rel}/SknIADetector-${SKNIA.v}.zip" rel="noopener">${tr('Version macOS / Linux (200 Ko)', 'macOS / Linux version (200 KB)')}</a>
+      <a class="btn btn-gold btn-lg" href="${win.url}"${onZinta(win) ? '' : ' rel="noopener"'}>${ICON.down} ${tr(`Télécharger pour Windows (${size(win.taille, 'fr')})`, `Download for Windows (${size(win.taille, 'en')})`)}</a>
+      <a class="btn btn-line btn-lg" href="${src.url}"${onZinta(src) ? '' : ' rel="noopener"'}>${tr(`Version macOS / Linux (${size(src.taille, 'fr')})`, `macOS / Linux version (${size(src.taille, 'en')})`)}</a>
       <a class="btn btn-line btn-lg" href="${SKNIA.repo}" rel="noopener">${ICON.gh} ${tr('Code source', 'Source code')}</a>
     </div>
     <p>${tr(`Version ${SKNIA.v}. La version Windows ne demande aucune installation : décompressez l'archive puis double-cliquez sur « Lancer SknIADetector.cmd ». La version macOS / Linux nécessite Node.js 20 ou plus récent.`, `Version ${SKNIA.v}. The Windows version needs no installation: unzip the archive, then double-click “Lancer SknIADetector.cmd”. The macOS / Linux version needs Node.js 20 or later.`)}</p>
@@ -480,6 +494,71 @@ function sknia(lang) {
   return layout({ lang, key: 'sknia', body,
     title: tr('SknIADetector : taux de similitude et marques d\'écriture IA | ZintaServices', 'SknIADetector: similarity rate and signs of AI writing | ZintaServices'),
     desc: tr('Logiciel gratuit pour vérifier un mémoire ou une thèse avant le dépôt : taux de similitude, traductions, références, marques d\'écriture IA, bilan selon le seuil de 20 % du CAMES. Analyse sur votre ordinateur.', 'Free software to check a dissertation or thesis before submission: similarity rate, translations, references, signs of AI writing, report against the CAMES 20% threshold. Runs on your computer.') });
+}
+
+// ------------------------------------------------------------------ Logiciels (catalogue et téléchargements)
+const VACATIONS = 'https://vacations.zintaservices.com/';
+function logiciels(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const btn = (f, label, primary) => `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${f.url}"${onZinta(f) ? '' : ' rel="noopener"'}>${ICON.down} <span>${label}</span><small class="dl-meta">${esc(f.nom)} — ${size(f.taille, lang)}</small></a>`;
+  const meta = (id) => `<p class="sw-meta">${tr('Version', 'Version')} <b>${esc(DL[id].version)}</b> — ${tr('publiée le', 'released on')} ${day(DL[id].date, lang)}</p>`;
+  const card = ({ id, ic, name, tags, text, dls, links }) => `<article class="sw card" id="${id}">
+      <div class="sw-head"><span class="sw-ic" aria-hidden="true">${ic}</span><div><h2>${name}</h2><p class="sw-tags">${tags.map((t) => `<span class="tag tag-p">${t}</span>`).join(' ')}</p></div></div>
+      <p>${text}</p>
+      ${dls}
+      <p class="sw-links">${links.map(([href, label]) => `<a href="${href}">${label}</a>`).join(' · ')}</p>
+    </article>`;
+  const S = (cle) => dlFile('sknedu-studio', cle); const I = (cle) => dlFile('sknia-detector', cle);
+  const cards = [
+    card({ id: 'sknedu-studio', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="">', name: 'SknEDU-studio',
+      tags: [tr('Essai gratuit 30 jours', '30-day free trial'), 'Windows · macOS · Linux'],
+      text: tr('L\'éditeur PDF hors ligne des enseignants : modifier les sujets dans leur police d\'origine, corriger les copies, OCR, conversions Word / Excel / PowerPoint, assistant IA.', 'The offline PDF editor for teachers: edit worksheets in their original font, grade papers, OCR, Word / Excel / PowerPoint conversions, AI assistant.'),
+      dls: `${meta('sknedu-studio')}
+      <div class="sw-dls">${btn(S('win-setup'), tr('Windows — installateur', 'Windows — installer'), true)}${btn(S('win-zip'), tr('Windows — sans installation', 'Windows — no install'))}${btn(S('mac-arm'), 'macOS Apple Silicon')}${btn(S('mac-x64'), 'macOS Intel')}${btn(S('linux'), 'Linux AppImage')}</div>`,
+      links: [[PAGES.download[lang], tr('Guide d\'installation', 'Installation guide')], [PAGES.pricing[lang], tr('Tarifs', 'Pricing')], [PAGES.logiciel[lang], tr('Présentation', 'Overview')]] }),
+    card({ id: 'sknia-detector', ic: '🔎', name: 'SknIADetector',
+      tags: [tr('Gratuit', 'Free'), tr('Windows · macOS / Linux (Node.js 20)', 'Windows · macOS / Linux (Node.js 20)')],
+      text: tr('Mesure le taux de similitude et repère les marques d\'écriture IA dans un mémoire ou une thèse avant le dépôt, avec un bilan selon le seuil de 20 % du CAMES. L\'analyse se fait sur votre ordinateur.', 'Measures the similarity rate and spots signs of AI writing in a dissertation or thesis before submission, with a report against the CAMES 20% threshold. The analysis runs on your computer.'),
+      dls: `${meta('sknia-detector')}
+      <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}${btn(I('source'), 'macOS / Linux')}</div>`,
+      links: [[PAGES.sknia[lang], tr('Présentation et installation', 'Overview and installation')]] }),
+    card({ id: 'vacations', ic: '🧮', name: tr('Calculateur des vacations', 'Teaching hours calculator'),
+      tags: [tr('Application en ligne', 'Web app'), tr('Fonctionne hors connexion', 'Works offline')],
+      text: tr('Calcule automatiquement les vacations des enseignants d\'un établissement. Rien à télécharger : l\'application s\'ouvre dans le navigateur, et Chrome ou Edge proposent de l\'installer sur l\'ordinateur pour l\'utiliser hors connexion.', 'Automatically calculates the extra teaching hours paid to a school\'s teachers. Nothing to download: the app opens in the browser, and Chrome or Edge offer to install it on the computer to use it offline.'),
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a></div>`,
+      links: [[PAGES.contact[lang], tr('Mise en place pour votre établissement', 'Set-up for your school')]] }),
+    card({ id: 'suivi-financier', ic: '💰', name: tr('Suivi financier', 'Financial tracker'),
+      tags: [tr(`${num(5000, 'fr')} FCFA, paiement unique`, `${num(5000, 'en')} FCFA, one-time payment`), tr('Fonctionne dans le navigateur', 'Runs in the browser')],
+      text: tr('Suivez les recettes, les dépenses et la scolarité de votre établissement en FCFA : caisse, effectifs et tarif par classe, reste à encaisser, sauvegardes et export CSV. Un seul fichier, sans installation ; les données restent sur votre ordinateur.', 'Track your school\'s income, expenses and tuition in FCFA: cash book, enrolment and fees per class, amount still due, backups and CSV export. A single file, no installation; the data stays on your computer.'),
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite acheter le logiciel Suivi financier (5 000 FCFA).', 'Hello, I would like to buy the Financial tracker software (5,000 FCFA).'))}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a></div>
+      <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo ; le fichier vous est envoyé après le paiement.', 'Pay with Wave or MTN MoMo; the file is sent to you after payment.')}</p>`,
+      links: [[PAGES.contact[lang], tr('Une question ? Contactez-nous', 'A question? Contact us')]] }),
+    card({ id: 'sge', ic: '🏫', name: tr('SGE — gestion d\'établissement', 'SGE — school management'),
+      tags: [tr(`${num(50000, 'fr')} FCFA par établissement et par an`, `${num(50000, 'en')} FCFA per school per year`), tr('Installation et formation incluses', 'Set-up and training included')],
+      text: tr('Le logiciel de gestion complet d\'un établissement secondaire : inscriptions, scolarité et caisse (même hors connexion), notes et bulletins, fichiers AGFNE du ministère, vie scolaire, personnel et paie, comptabilité SYSCOHADA, espace parents. Il fonctionne sur un serveur : nous le mettons en service pour vous.', 'Complete management software for a secondary school: enrolment, tuition and cash desk (even offline), marks and report cards, ministry AGFNE files, school life, staff and payroll, SYSCOHADA accounting, parent portal. It runs on a server: we set it up for you.'),
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a></div>`,
+      links: [[PAGES.ecoles[lang], tr('Offre établissements', 'School offer')]] }),
+  ].join('\n    ');
+  const sums = Object.values(DL).flatMap((L) => L.fichiers.map((f) => `<tr><td>${esc(L.nom)} ${esc(L.version)}</td><td><code>${esc(f.nom)}</code></td><td><code class="sha">${f.sha256}</code></td></tr>`)).join('');
+  const body = `${pageHead(tr('Nos logiciels', 'Our software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version, sa taille et son empreinte, pour vérifier qu\'il n\'a pas été modifié.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version, size and fingerprint, so you can check it has not been altered.'))}
+<section class="sec">
+  <div class="wrap sw-list">
+    ${cards}
+  </div>
+</section>
+
+<section class="sec sec-alt">
+  <div class="wrap prose">
+    <h2>${tr('Vérifier un fichier téléchargé', 'Check a downloaded file')}</h2>
+    <p>${tr('Téléchargez nos logiciels uniquement depuis cette page. Pour vérifier un fichier sous Windows, ouvrez PowerShell dans le dossier Téléchargements et tapez :', 'Only download our software from this page. To check a file on Windows, open PowerShell in the Downloads folder and type:')}</p>
+    <pre><code>Get-FileHash .\\${tr('nom-du-fichier', 'file-name')} -Algorithm SHA256</code></pre>
+    <p>${tr('Le résultat doit être identique à l\'empreinte du tableau. Sinon, supprimez le fichier et écrivez-nous.', 'The result must match the fingerprint in the table. If not, delete the file and contact us.')}</p>
+    <div class="table-wrap"><table><thead><tr><th>${tr('Logiciel', 'Software')}</th><th>${tr('Fichier', 'File')}</th><th>${tr('Empreinte SHA-256', 'SHA-256 fingerprint')}</th></tr></thead><tbody>${sums}</tbody></table></div>
+  </div>
+</section>`;
+  return layout({ lang, key: 'logiciels', body,
+    title: tr('Logiciels ZintaServices — SknEDU-studio, SknIADetector, gestion et finances des écoles', 'ZintaServices software — SknEDU-studio, SknIADetector, school management and finance'),
+    desc: tr('Téléchargez les logiciels ZintaServices : SknEDU-studio (éditeur PDF des enseignants), SknIADetector (similitude et écriture IA), calculateur des vacations, suivi financier et SGE pour les établissements. Versions, tailles et empreintes SHA-256.', 'Download ZintaServices software: SknEDU-studio (PDF editor for teachers), SknIADetector (similarity and AI writing), teaching hours calculator, financial tracker and SGE for schools. Versions, sizes and SHA-256 fingerprints.') });
 }
 
 // ------------------------------------------------------------------ Pages produits
@@ -708,7 +787,7 @@ function logiciel(lang) {
     [tr('Windows refuse d\'installer le logiciel ?', 'Windows refuses to install the software?'), tr(`Sur certains PC Windows 11, le contrôle intelligent des applications bloque l'installateur, pas encore signé. Téléchargez la <a href="${PAGES.download.fr}#windows">version sans installation</a> (.zip), extrayez-la puis lancez SknEDU-studio.exe : elle fonctionne et se met à jour normalement.`, `On some Windows 11 PCs, Smart App Control blocks the installer, which is not signed yet. Download the <a href="${PAGES.download.en}#windows">no-install version</a> (.zip), extract it and run SknEDU-studio.exe: it works and updates normally.`)],
   ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n');
   const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'SknEDU-studio', applicationCategory: 'EducationalApplication', operatingSystem: 'Windows 10, Windows 11, macOS, Linux',
-    description: tr('Éditeur PDF hors ligne pour les enseignants.', 'Offline PDF editor for teachers.'), url: BASE + PAGES.logiciel[lang], image: `${BASE}/img/og-${lang}.jpg`, downloadUrl: RELEASES, inLanguage: ['fr', 'en'],
+    description: tr('Éditeur PDF hors ligne pour les enseignants.', 'Offline PDF editor for teachers.'), url: BASE + PAGES.logiciel[lang], image: `${BASE}/img/og-${lang}.jpg`, downloadUrl: BASE + PAGES.download[lang], inLanguage: ['fr', 'en'],
     publisher: { '@type': 'Organization', name: VENDEUR, email: EMAIL, telephone: PHONE.replace(/ /g, '') },
     offers: [{ '@type': 'Offer', name: tr('Version gratuite', 'Free version'), price: '0', priceCurrency: 'XOF' }, ...OFFRES.map((o) => ({ '@type': 'Offer', name: offreLabel(o, lang), price: String(o.prix), priceCurrency: 'XOF' }))] };
   const body = `
@@ -843,8 +922,10 @@ ${faq}
 // ------------------------------------------------------------------ Télécharger
 function download(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
-  // Chaque bouton mène à la page de la dernière version ; site.js le remplace par le lien direct du fichier (API GitHub).
-  const dl = (asset, label, file, primary) => `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${RELEASES}" rel="noopener" data-asset="${asset}">${ICON.down} <span>${label}</span><small class="dl-meta">${file}</small></a>`;
+  // Chaque bouton mène au fichier de tools/telechargements.json. Tant que ce fichier est sur GitHub, site.js le remplace
+  // par celui de la toute dernière version (API GitHub) ; une fois copié sur zintaservices.com, le lien reste fixe.
+  const S = DL['sknedu-studio']; const zinta = S.fichiers.every(onZinta);
+  const dl = (asset, label, file, primary) => { const f = dlFile('sknedu-studio', asset); return `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${f.url}"${onZinta(f) ? '' : ` rel="noopener" data-asset="${asset}"`}>${ICON.down} <span>${label}</span><small class="dl-meta">${esc(f.nom)} — ${size(f.taille, lang)}</small></a>`; };
   const os = [
     ['win', 'Windows', tr('Windows 10 et 11, 64 bits', 'Windows 10 and 11, 64-bit'),
       dl('win-setup', tr('Installateur', 'Installer'), '.exe', true) + dl('win-zip', tr('Version sans installation', 'No-install version'), '.zip')
@@ -866,11 +947,11 @@ function download(lang) {
         <button class="btn btn-line" type="button" data-share="${BASE + PAGES.download[lang]}" hidden>${tr('Partager…', 'Share…')}</button>
       </div>
     </div>
-    <p class="release" id="release" data-lang="${lang}">${tr('Dernière version publiée sur GitHub', 'Latest release published on GitHub')}</p>
+    <p class="release"${zinta ? '' : ` id="release" data-lang="${lang}"`}>${tr('Dernière version : ', 'Latest version: ')}<b>${esc(S.version)}</b>${tr(' — publiée le ', ' — released on ')}${day(S.date, lang)}</p>
     <div class="oses">
 ${os}
     </div>
-    <p class="center muted">${tr('Fichiers d\'environ 130 à 175 Mo : préférez une connexion Wi-Fi. Si un bouton ouvre la page GitHub, choisissez le fichier de votre système dans « Assets ».', 'Files are about 130 to 175 MB: a Wi-Fi connection is best. If a button opens the GitHub page, pick the file for your system under “Assets”.')}</p>
+    <p class="center muted">${tr('Fichiers d\'environ 130 à 175 Mo : préférez une connexion Wi-Fi.', 'Files are about 130 to 175 MB: a Wi-Fi connection is best.')}</p>
 
     <div class="notice" id="windows">
       <h2>⚠️ ${tr('Windows : avertissement au premier lancement', 'Windows: warning on first launch')}</h2>
@@ -1069,7 +1150,7 @@ function privacy(lang) {
       <li>${tr('<b>Aucun cookie</b>, aucune mesure d\'audience, aucun traceur publicitaire.', '<b>No cookies</b>, no audience measurement, no advertising trackers.')}</li>
       <li>${tr('Les formulaires de demande et de commande fonctionnent <b>dans votre navigateur</b> : ils ne transmettent rien à notre serveur. Le message n\'est envoyé que si vous l\'envoyez vous-même, par WhatsApp ou par e-mail.', 'The request and order forms work <b>in your browser</b>: they send nothing to our server. The message is only sent if you send it yourself, by WhatsApp or e-mail.')}</li>
       <li>${tr('Le site est hébergé par Cloudflare (Cloudflare Pages), qui peut traiter des données techniques de connexion (adresse IP, navigateur) pour acheminer les pages et protéger le service.', 'The site is hosted by Cloudflare (Cloudflare Pages), which may process technical connection data (IP address, browser) to deliver pages and protect the service.')}</li>
-      <li>${tr('La page Télécharger demande à GitHub (api.github.com) le numéro et les fichiers de la dernière version, et les téléchargements se font depuis GitHub : GitHub reçoit alors les mêmes données techniques de connexion.', 'The Download page asks GitHub (api.github.com) for the number and files of the latest version, and downloads come from GitHub: GitHub then receives the same technical connection data.')}</li>
+      <li>${STUDIO_ZINTA ? tr('Les logiciels se téléchargent depuis telechargements.zintaservices.com, hébergé par Cloudflare (R2), qui reçoit les mêmes données techniques de connexion que pour ce site.', 'Software downloads come from telechargements.zintaservices.com, hosted by Cloudflare (R2), which receives the same technical connection data as for this site.') : tr('La page Télécharger demande à GitHub (api.github.com) le numéro et les fichiers de la dernière version, et les téléchargements se font depuis GitHub : GitHub reçoit alors les mêmes données techniques de connexion.', 'The Download page asks GitHub (api.github.com) for the number and files of the latest version, and downloads come from GitHub: GitHub then receives the same technical connection data.')}</li>
     </ul>
     <h2>${tr('Vos demandes et commandes', 'Your requests and orders')}</h2>
     <p>${tr('Les informations que vous nous envoyez (nom, téléphone, adresse e-mail, ville ou adresse de livraison, articles demandés, preuve de paiement et, pour une licence, l\'adresse e-mail du compte et le code du poste) servent uniquement à vous répondre, à traiter et livrer votre commande et à émettre votre licence. Elles ne sont ni vendues ni cédées. Vous pouvez demander à les consulter ou à les supprimer en nous écrivant.', 'The information you send us (name, phone, e-mail address, town or delivery address, items requested, proof of payment and, for a licence, the account e-mail address and computer code) is used only to reply to you, process and deliver your order and issue your licence. It is never sold or passed on. You can ask to see or delete it by writing to us.')}</p>
@@ -1132,7 +1213,7 @@ function legal(lang) {
 
     <h2>${tr('Hébergement', 'Hosting')}</h2>
     <p>Cloudflare, Inc. (Cloudflare Pages), 101 Townsend St, San Francisco, CA 94107, ${tr('États-Unis', 'United States')} — <a href="https://www.cloudflare.com" rel="noopener">www.cloudflare.com</a>.</p>
-    <p>${tr('Les fichiers d\'installation du logiciel sont distribués par GitHub', 'The software installers are distributed via GitHub')} (<a href="${RELEASES}" rel="noopener">github.com/ZintaSkn/edupdf-studio</a>).</p>
+    <p>${STUDIO_ZINTA ? tr('Les fichiers d\'installation des logiciels sont distribués depuis telechargements.zintaservices.com (Cloudflare R2) ; le code source est publié sur', 'The software installers are distributed from telechargements.zintaservices.com (Cloudflare R2); the source code is published on') : tr('Les fichiers d\'installation du logiciel sont distribués par GitHub', 'The software installers are distributed via GitHub')} (<a href="${RELEASES}" rel="noopener">github.com/ZintaSkn/edupdf-studio</a>).</p>
 
     <h2>${tr('Vente de produits', 'Product sales')}</h2>
     <ul>
@@ -1196,7 +1277,7 @@ function build() {
   const css = fs.readFileSync(path.join(OUT, 'assets', 'site.css'));
   const js = fs.readFileSync(path.join(OUT, 'assets', 'site.js'));
   ASSET_V = crypto.createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
-  const builders = { home, ecoles, sknia,logiciel, download, pricing, order, privacy, contact, legal };
+  const builders = { home, ecoles, sknia, logiciels, logiciel, download, pricing, order, privacy, contact, legal };
   for (const [k, fn] of Object.entries(builders)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], fn(lang));
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
@@ -1223,7 +1304,7 @@ function build() {
   fs.writeFileSync(path.join(OUT, 'favicon.ico'), Buffer.concat([ico, png]));
   // Politique de sécurité du contenu : seul le petit script en ligne (classe « js ») est autorisé, par son empreinte
   const inlineHash = crypto.createHash('sha256').update(INLINE_JS).digest('base64');
-  const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://telechargements.zintaservices.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
+  const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}'; style-src 'self'; img-src 'self' data:; connect-src 'self'${STUDIO_ZINTA ? '' : ' https://api.github.com'} https://telechargements.zintaservices.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
   write('/_headers', `/*
   Content-Security-Policy: ${csp}
   Strict-Transport-Security: max-age=31536000
