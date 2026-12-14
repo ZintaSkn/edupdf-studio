@@ -55,7 +55,7 @@ const surR2 = (f) => f.url.startsWith(R2_BASE + '/');
 // ni écrire hors du dossier temporaire.
 const ADRESSES = [
   /^https:\/\/github\.com\/ZintaSkn\/[\w.-]+\/releases\/download\/v[\w.-]+\/[\w.-]+$/,
-  new RegExp(`^${R2_BASE.replace(/\./g, '\\.')}\\/[\\w-]+\\/[\\w.-]+\\/[\\w.-]+$`),
+  /^https:\/\/telechargements\.zintaservices\.com\/[\w-]+\/[\w.-]+\/[\w.-]+$/, // = R2_BASE, écrit en clair
 ];
 function adresseSure(u) {
   const s = String(u);
