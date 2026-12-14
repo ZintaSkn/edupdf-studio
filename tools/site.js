@@ -111,7 +111,12 @@ const day = (iso, lang) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang 
 
 // ------------------------------------------------------------------ gabarit commun
 let ASSET_V = '';
+// Google coupe un titre au-delà d'environ 60 caractères et une description au-delà d'environ 160 :
+// le suffixe « | ZintaServices » saute quand il ferait dépasser, et la génération signale les dépassements.
+const LONGUEURS = [];
 function layout({ lang, key, title, desc, body, head = '', og }) {
+  if (title.length > 60) title = title.replace(/ (\||—) ZintaServices$/, '');
+  if (title.length > 60 || desc.length > 160) LONGUEURS.push(`${PAGES[key][lang]} : titre ${title.length}, description ${desc.length}`);
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const p = PAGES[key]; const other = lang === 'fr' ? 'en' : 'fr';
   const url = BASE + p[lang];
@@ -343,8 +348,8 @@ ${temoignages(lang)}
   </div>
 </section>`;
   return layout({ lang, key: 'home', body,
-    title: tr('ZintaServices — SknEDU-studio et équipement des écoles en Côte d\'Ivoire', 'ZintaServices — SknEDU-studio and school equipment in Côte d\'Ivoire'),
-    desc: tr(`SknEDU-studio, l'éditeur PDF hors ligne des enseignants (essai gratuit 30 jours, licence établissement ${price(etab.prix, 'fr')} par ordinateur et par an), fournitures et matériel informatique pour les écoles. Devis sur WhatsApp, paiement Wave ou MTN MoMo.`, `SknEDU-studio, the offline PDF editor for teachers (30-day free trial, school licence ${price(etab.prix, 'en')} per computer per year), supplies and IT equipment for schools. Quotes on WhatsApp, pay with Wave or MTN MoMo.`),
+    title: tr('SknEDU-studio et équipement des écoles | ZintaServices', 'SknEDU-studio and school equipment | ZintaServices'),
+    desc: tr(`SknEDU-studio pour les enseignants (essai gratuit 30 jours, ${price(etab.prix, 'fr')} par poste et par an), fournitures et matériel pour les écoles. Wave ou MTN MoMo.`, `SknEDU-studio for teachers (30-day free trial, ${price(etab.prix, 'en')} per computer per year), supplies and IT equipment for schools. Wave or MTN MoMo.`),
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
 }
 
@@ -418,11 +423,22 @@ ${temoignages(lang)}
   </div>
 </section>`;
   return layout({ lang, key: 'ecoles', body,
-    title: tr('Offre établissements — SknEDU-studio, fournitures et matériel | ZintaServices', 'School offer — SknEDU-studio, supplies and equipment | ZintaServices'),
-    desc: tr(`Licence SknEDU-studio pour les établissements : ${price(etab.prix, 'fr')} par poste (un ordinateur) et par an, ${etab.min} postes minimum, support prioritaire et formation. Fournitures et matériel informatique sur devis. Paiement Wave ou MTN MoMo.`, `SknEDU-studio licence for schools: ${price(etab.prix, 'en')} per seat (one computer) per year, ${etab.min} seats minimum, priority support and training. Supplies and IT equipment on quote. Pay with Wave or MTN MoMo.`) });
+    title: tr('Offre établissements : logiciel, fournitures et matériel', 'School offer: software, supplies and equipment | ZintaServices'),
+    desc: tr(`SknEDU-studio pour votre école : ${price(etab.prix, 'fr')} par poste et par an (${etab.min} postes minimum), support et formation inclus. Fournitures et matériel sur devis.`, `SknEDU-studio for your school: ${price(etab.prix, 'en')} per seat per year (${etab.min} seats minimum), support and training included. Supplies and equipment on quote.`) });
 }
 
 // ------------------------------------------------------------------ SknIADetector (logiciel local, publié sur GitHub)
+/** Fiche Google (schema.org) d'un logiciel ; prix en FCFA (XOF). */
+function appLd(lang, { name, desc, cat = 'EducationalApplication', os, url, prix, version, download }) {
+  const ld = { '@type': 'SoftwareApplication', name, description: desc, applicationCategory: cat, url,
+    publisher: { '@type': 'Organization', name: VENDEUR, url: BASE + '/' } };
+  if (os) ld.operatingSystem = os;
+  if (version) ld.softwareVersion = version;
+  if (download) ld.downloadUrl = download;
+  if (prix != null) ld.offers = { '@type': 'Offer', price: String(prix), priceCurrency: 'XOF' };
+  return ld;
+}
+const ldScript = (o) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>\n`;
 const SKNIA = { v: DL['sknia-detector'].version, repo: DL['sknia-detector'].depot };
 function sknia(lang) {
   const win = dlFile('sknia-detector', 'win-zip'); const src = dlFile('sknia-detector', 'source');
@@ -491,9 +507,12 @@ function sknia(lang) {
     </div>
   </div>
 </section>`;
-  return layout({ lang, key: 'sknia', body,
+  const ldSknia = appLd(lang, { name: 'SknIADetector', os: 'Windows 10, Windows 11', prix: 0, version: SKNIA.v,
+    desc: tr('Vérifie un mémoire ou une thèse : taux de similitude et marques d\'écriture IA.', 'Checks a dissertation or thesis: similarity rate and signs of AI writing.'),
+    url: BASE + PAGES.sknia[lang], download: dlFile('sknia-detector', 'win-zip').url });
+  return layout({ lang, key: 'sknia', body, head: ldScript(ldSknia),
     title: tr('SknIADetector : taux de similitude et marques d\'écriture IA | ZintaServices', 'SknIADetector: similarity rate and signs of AI writing | ZintaServices'),
-    desc: tr('Logiciel gratuit pour vérifier un mémoire ou une thèse avant le dépôt : taux de similitude, traductions, références, marques d\'écriture IA, bilan selon le seuil de 20 % du CAMES. Analyse sur votre ordinateur.', 'Free software to check a dissertation or thesis before submission: similarity rate, translations, references, signs of AI writing, report against the CAMES 20% threshold. Runs on your computer.') });
+    desc: tr('Vérifiez un mémoire ou une thèse avant le dépôt : similitude, références, écriture IA, bilan selon le seuil de 20 % du CAMES. Gratuit, sur votre ordinateur.', 'Check a thesis before submission: similarity, references, signs of AI writing, report against the CAMES 20% threshold. Free, on your computer.') });
 }
 
 // ------------------------------------------------------------------ Logiciels (catalogue et téléchargements)
@@ -556,17 +575,30 @@ function logiciels(lang) {
     <div class="table-wrap"><table><thead><tr><th>${tr('Logiciel', 'Software')}</th><th>${tr('Fichier', 'File')}</th><th>${tr('Empreinte SHA-256', 'SHA-256 fingerprint')}</th></tr></thead><tbody>${sums}</tbody></table></div>
   </div>
 </section>`;
-  return layout({ lang, key: 'logiciels', body,
-    title: tr('Logiciels ZintaServices — SknEDU-studio, SknIADetector, gestion et finances des écoles', 'ZintaServices software — SknEDU-studio, SknIADetector, school management and finance'),
-    desc: tr('Téléchargez les logiciels ZintaServices : SknEDU-studio (éditeur PDF des enseignants), SknIADetector (similitude et écriture IA), calculateur des vacations, suivi financier et SGE pour les établissements. Versions, tailles et empreintes SHA-256.', 'Download ZintaServices software: SknEDU-studio (PDF editor for teachers), SknIADetector (similarity and AI writing), teaching hours calculator, financial tracker and SGE for schools. Versions, sizes and SHA-256 fingerprints.') });
+  const apps = [
+    appLd(lang, { name: 'SknEDU-studio', os: 'Windows 10, Windows 11, macOS, Linux', prix: 0, version: DL['sknedu-studio'].version, url: BASE + PAGES.logiciel[lang],
+      desc: tr('Éditeur PDF hors ligne pour les enseignants (version gratuite et licences payantes).', 'Offline PDF editor for teachers (free version and paid licences).'), download: BASE + PAGES.download[lang] }),
+    appLd(lang, { name: 'SknIADetector', os: 'Windows 10, Windows 11', prix: 0, version: SKNIA.v, url: BASE + PAGES.sknia[lang],
+      desc: tr('Taux de similitude et marques d\'écriture IA d\'un mémoire ou d\'une thèse.', 'Similarity rate and signs of AI writing in a thesis.') }),
+    appLd(lang, { name: tr('Calculateur des vacations', 'Teaching hours calculator'), cat: 'BusinessApplication', os: tr('Navigateur web', 'Web browser'), url: VACATIONS,
+      desc: tr('Calcul des heures de vacation des enseignants, utilisable dans le navigateur.', 'Computes teachers\' extra teaching hours, in the browser.') }),
+    appLd(lang, { name: tr('Suivi financier', 'Financial tracker'), cat: 'FinanceApplication', os: tr('Navigateur web', 'Web browser'), prix: 5000, url: BASE + PAGES.logiciels[lang] + '#suivi-financier',
+      desc: tr('Scolarités, versements et dépenses d\'un établissement, hors connexion. Paiement unique.', 'School fees, payments and expenses of a school, offline. One-time payment.') }),
+    appLd(lang, { name: tr('SGE — gestion d\'établissement', 'SGE — school management'), cat: 'BusinessApplication', prix: 50000, url: BASE + PAGES.logiciels[lang] + '#sge',
+      desc: tr('Gestion complète d\'un établissement, par établissement et par an, installation incluse.', 'Complete school management, per school per year, installation included.') }),
+  ];
+  const ldList = { '@type': 'ItemList', itemListElement: apps.map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })) };
+  return layout({ lang, key: 'logiciels', body, head: ldScript(ldList),
+    title: tr('Logiciels ZintaServices : téléchargements et outils', 'ZintaServices software: downloads and school tools'),
+    desc: tr('SknEDU-studio, SknIADetector, calculateur des vacations, suivi financier et SGE : téléchargez ou commandez les logiciels ZintaServices pour votre école.', 'SknEDU-studio, SknIADetector, teaching hours calculator, financial tracker and SGE: download or order ZintaServices software for your school.') });
 }
 
 // ------------------------------------------------------------------ Pages produits
 const CATS = {
   fournitures: {
     cls: 'u-four', ic: '✏️',
-    fr: { lead: 'Pour les élèves, les enseignants, les établissements et les entreprises : de quoi écrire, classer, s\'organiser et bien démarrer l\'année.', desc: 'Fournitures scolaires et de bureau chez ZintaServices : écriture, cahiers et papier, classement, matériel de classe, petit matériel de bureau. Demande par WhatsApp, paiement Wave ou MTN MoMo.', placeholder: 'Ex. : 10 cahiers de 200 pages, 1 boîte de stylos bleus, 2 ramettes de papier A4…' },
-    en: { lead: 'For students, teachers, schools and businesses: everything to write, file, get organised and start the year well.', desc: 'School and office supplies from ZintaServices: writing, notebooks and paper, filing, classroom supplies, office essentials. Request by WhatsApp, pay with Wave or MTN MoMo.', placeholder: 'E.g. 10 notebooks (200 pages), 1 box of blue pens, 2 reams of A4 paper…' },
+    fr: { lead: 'Pour les élèves, les enseignants, les établissements et les entreprises : de quoi écrire, classer, s\'organiser et bien démarrer l\'année.', desc: 'Fournitures scolaires et de bureau : écriture, cahiers, papier, classement, matériel de classe. Demande par WhatsApp, paiement Wave ou MTN MoMo.', placeholder: 'Ex. : 10 cahiers de 200 pages, 1 boîte de stylos bleus, 2 ramettes de papier A4…' },
+    en: { lead: 'For students, teachers, schools and businesses: everything to write, file, get organised and start the year well.', desc: 'School and office supplies: writing, notebooks, paper, filing, classroom supplies. Request by WhatsApp, pay with Wave or MTN MoMo.', placeholder: 'E.g. 10 notebooks (200 pages), 1 box of blue pens, 2 reams of A4 paper…' },
     fam: [
       ['🖊️', 'Écriture', 'Writing', 'Stylos, crayons, feutres, surligneurs, marqueurs.', 'Pens, pencils, felt-tips, highlighters, markers.'],
       ['📒', 'Cahiers et papier', 'Notebooks and paper', 'Cahiers, blocs, feuilles, ramettes de papier, enveloppes.', 'Notebooks, pads, loose sheets, reams of paper, envelopes.'],
@@ -582,8 +614,8 @@ const CATS = {
   },
   bio: {
     cls: 'u-bio', ic: '🌿',
-    fr: { lead: 'Une sélection de compléments alimentaires et de produits naturels et bio, pour accompagner une alimentation variée et un mode de vie sain.', desc: 'Compléments alimentaires et produits bio chez ZintaServices : compléments, alimentation bio et naturelle, bien-être et soins naturels. Demande par WhatsApp, paiement Wave ou MTN MoMo.', placeholder: 'Ex. : le nom du produit ou ce que vous cherchez (vitamines, infusion, soin…) et la quantité.' },
-    en: { lead: 'A selection of food supplements and natural and organic products, alongside a varied diet and a healthy lifestyle.', desc: 'Food supplements and organic products from ZintaServices: supplements, organic and natural food, wellbeing and natural care. Request by WhatsApp, pay with Wave or MTN MoMo.', placeholder: 'E.g. the product name or what you are looking for (vitamins, herbal tea, skin care…) and the quantity.' },
+    fr: { lead: 'Une sélection de compléments alimentaires et de produits naturels et bio, pour accompagner une alimentation variée et un mode de vie sain.', desc: 'Compléments alimentaires, alimentation bio et naturelle, bien-être et soins naturels. Demande par WhatsApp, paiement Wave ou MTN MoMo.', placeholder: 'Ex. : le nom du produit ou ce que vous cherchez (vitamines, infusion, soin…) et la quantité.' },
+    en: { lead: 'A selection of food supplements and natural and organic products, alongside a varied diet and a healthy lifestyle.', desc: 'Food supplements, organic and natural food, wellbeing and natural care. Request by WhatsApp, pay with Wave or MTN MoMo.', placeholder: 'E.g. the product name or what you are looking for (vitamins, herbal tea, skin care…) and the quantity.' },
     fam: [
       ['💊', 'Compléments alimentaires', 'Food supplements', 'Vitamines, minéraux et autres compléments, à choisir selon vos besoins.', 'Vitamins, minerals and other supplements, to choose according to your needs.'],
       ['🍯', 'Alimentation bio et naturelle', 'Organic and natural food', 'Produits d\'épicerie, infusions et boissons issus de l\'agriculture biologique ou d\'ingrédients naturels.', 'Groceries, herbal teas and drinks from organic farming or natural ingredients.'],
@@ -601,8 +633,8 @@ const CATS = {
   },
   electronique: {
     cls: 'u-elec', ic: '💻',
-    fr: { lead: 'Du matériel et des accessoires pour travailler, enseigner et rester connecté, à la maison, à l\'école ou au bureau.', desc: 'Appareils et accessoires électroniques et informatiques chez ZintaServices : accessoires, stockage, charge et énergie, impression, réseau. Demande par WhatsApp, paiement Wave ou MTN MoMo.', placeholder: 'Ex. : 1 souris sans fil, 1 clé USB 64 Go, 1 chargeur pour ordinateur (marque et modèle)…' },
-    en: { lead: 'Equipment and accessories to work, teach and stay connected, at home, at school or at the office.', desc: 'Electronic and computer devices and accessories from ZintaServices: accessories, storage, charging and power, printing, networking. Request by WhatsApp, pay with Wave or MTN MoMo.', placeholder: 'E.g. 1 wireless mouse, 1 64 GB USB stick, 1 laptop charger (brand and model)…' },
+    fr: { lead: 'Du matériel et des accessoires pour travailler, enseigner et rester connecté, à la maison, à l\'école ou au bureau.', desc: 'Accessoires informatiques, stockage, charge et énergie, impression, réseau. Demande par WhatsApp, paiement Wave ou MTN MoMo.', placeholder: 'Ex. : 1 souris sans fil, 1 clé USB 64 Go, 1 chargeur pour ordinateur (marque et modèle)…' },
+    en: { lead: 'Equipment and accessories to work, teach and stay connected, at home, at school or at the office.', desc: 'Computer accessories, storage, charging and power, printing, networking. Request by WhatsApp, pay with Wave or MTN MoMo.', placeholder: 'E.g. 1 wireless mouse, 1 64 GB USB stick, 1 laptop charger (brand and model)…' },
     fam: [
       ['💻', 'Appareils', 'Devices', 'Ordinateurs, tablettes, téléphones et autres appareils, selon disponibilité.', 'Computers, tablets, phones and other devices, subject to availability.'],
       ['🖱️', 'Accessoires informatiques', 'Computer accessories', 'Souris, claviers, casques, webcams, câbles et adaptateurs.', 'Mice, keyboards, headsets, webcams, cables and adapters.'],
@@ -915,7 +947,7 @@ ${faq}
 </section>`;
   return layout({ lang, key: 'logiciel', body,
     title: tr('SknEDU-studio — l\'éditeur PDF hors ligne des enseignants', 'SknEDU-studio — the offline PDF editor for teachers | ZintaServices'),
-    desc: tr('Modifier les PDF dans leur police d\'origine, OCR, conversions Word / Excel / PowerPoint, assistant IA, correction de copies, évaluations différenciées. Hors ligne, Windows, macOS, Linux. Essai gratuit 30 jours.', 'Edit PDFs in their original font, OCR, Word / Excel / PowerPoint conversions, AI assistant, grading, differentiated tests. Offline, Windows, macOS, Linux. 30-day free trial.'),
+    desc: tr('Modifiez vos PDF dans leur police d\'origine, OCR, conversions Office, IA, correction de copies. Hors ligne, Windows, macOS, Linux. Essai gratuit 30 jours.', 'Edit PDFs in their original font, OCR, Office conversions, AI assistant, grading. Offline on Windows, macOS and Linux. 30-day free trial.'),
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
 }
 
@@ -989,7 +1021,7 @@ ${os}
 </section>`;
   return layout({ lang, key: 'download', body,
     title: tr('Télécharger SknEDU-studio — Windows, macOS, Linux | ZintaServices', 'Download SknEDU-studio — Windows, macOS, Linux | ZintaServices'),
-    desc: tr('Téléchargez gratuitement SknEDU-studio pour Windows (installateur .exe ou version sans installation .zip), macOS (.dmg) ou Linux (AppImage). 30 jours d\'essai de toutes les fonctions.', 'Download SknEDU-studio for free for Windows (.exe installer or no-install .zip), macOS (.dmg) or Linux (AppImage). 30-day trial of every feature.') });
+    desc: tr('Téléchargez gratuitement SknEDU-studio pour Windows (.exe ou .zip), macOS (.dmg) ou Linux (AppImage). 30 jours d\'essai de toutes les fonctions.', 'Download SknEDU-studio for free for Windows (.exe or .zip), macOS (.dmg) or Linux (AppImage). 30-day trial of every feature.') });
 }
 
 // ------------------------------------------------------------------ Tarifs
@@ -1035,7 +1067,7 @@ ${rows}
 </section>`;
   return layout({ lang, key: 'pricing', body,
     title: tr('Éditions et tarifs — SknEDU-studio | ZintaServices', 'Editions and pricing — SknEDU-studio | ZintaServices'),
-    desc: tr(`Licence Établissement ${price(offre('etab-1a').prix, 'fr')} par poste (un ordinateur) et par an, ${offre('etab-1a').min} postes minimum. Licence Enseignant dès ${price(OFFRES[0].prix, 'fr')} pour 3 mois, version gratuite, essai gratuit de 30 jours.`, `School licence ${price(offre('etab-1a').prix, 'en')} per seat (one computer) per year, ${offre('etab-1a').min} seats minimum. Teacher licence from ${price(OFFRES[0].prix, 'en')} for 3 months, free version, 30-day free trial.`) });
+    desc: tr(`Établissement : ${price(offre('etab-1a').prix, 'fr')} par poste et par an (${offre('etab-1a').min} postes minimum). Enseignant : dès ${price(OFFRES[0].prix, 'fr')} pour 3 mois. Version gratuite, essai 30 jours.`, `School licence ${price(offre('etab-1a').prix, 'en')} per seat (one computer) per year, ${offre('etab-1a').min} seats minimum. Teacher licence from ${price(OFFRES[0].prix, 'en')} for 3 months, free version, 30-day free trial.`) });
 }
 
 // ------------------------------------------------------------------ Commander une licence
@@ -1284,6 +1316,7 @@ function build() {
   // pages HTML qui ne sont plus générées (à supprimer à la main avant publication)
   const made = new Set(['404.html', ...Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => (p[l].slice(1) + 'index.html')))]);
   const stale = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html') && !made.has(path.relative(OUT, p).split(path.sep).join('/'))) stale.push(p); } })(OUT);
+  if (LONGUEURS.length) console.warn('Titres > 60 ou descriptions > 160 caractères :\n  ' + LONGUEURS.join('\n  '));
   if (stale.length) console.warn('Pages obsolètes (plus générées) :\n  ' + stale.join('\n  '));
   const urls = Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => `  <url><loc>${BASE + p[l]}</loc>${['fr', 'en'].map((h) => `<xhtml:link rel="alternate" hreflang="${h}" href="${BASE + p[h]}"/>`).join('')}</url>`));
   write('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
