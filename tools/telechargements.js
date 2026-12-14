@@ -50,6 +50,30 @@ const ecrire = (l) => fs.writeFileSync(LISTE, JSON.stringify(l, null, 2) + '\n')
 const mo = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${Math.round(n / 1048576)} Mo`);
 const surR2 = (f) => f.url.startsWith(R2_BASE + '/');
 
+// La liste est un fichier : on n'accepte que des adresses attendues (fichiers publiés dans les dépôts ZintaSkn sur GitHub,
+// ou le domaine R2) et des noms de fichier simples, pour qu'une liste modifiée ne puisse ni viser un autre serveur
+// ni écrire hors du dossier temporaire.
+const ADRESSES = [
+  /^https:\/\/github\.com\/ZintaSkn\/[\w.-]+\/releases\/download\/v[\w.-]+\/[\w.-]+$/,
+  new RegExp(`^${R2_BASE.replace(/\./g, '\\.')}\\/[\\w-]+\\/[\\w.-]+\\/[\\w.-]+$`),
+];
+function adresseSure(u) {
+  const s = String(u);
+  if (!ADRESSES.some((re) => re.test(s))) throw new Error(`Adresse refusée (ni GitHub ZintaSkn ni ${R2_BASE}) : ${s}`);
+  return new URL(s).href;
+}
+function nomSur(n) {
+  if (!/^[\w][\w.-]*$/.test(String(n))) throw new Error(`Nom de fichier refusé : ${n}`);
+  return String(n);
+}
+// npx lancé directement avec Node, sans interpréteur de commandes : aucun argument n'est réinterprété.
+function npx(args) {
+  const dir = path.dirname(process.execPath);
+  const cli = [path.join(dir, 'node_modules', 'npm', 'bin', 'npx-cli.js'), path.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js')].find((p) => fs.existsSync(p));
+  if (!cli) throw new Error('npx introuvable à côté de Node.js');
+  return spawnSync(process.execPath, [cli, ...args], { stdio: 'inherit' });
+}
+
 async function github(depot) {
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'zintaservices-telechargements' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
@@ -85,7 +109,7 @@ async function liste() {
 
 async function telecharger(f, dest) {
   if (fs.existsSync(dest) && fs.statSync(dest).size === f.taille && await empreinte(dest) === f.sha256) return;
-  const r = await fetch(f.url, { redirect: 'follow' });
+  const r = await fetch(adresseSure(f.url), { redirect: 'follow' });
   if (!r.ok) throw new Error(`${f.nom} : HTTP ${r.status}`);
   await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(dest));
   const h = await empreinte(dest);
@@ -95,7 +119,7 @@ function empreinte(fichier) {
   return new Promise((ok, ko) => { const h = crypto.createHash('sha256'); fs.createReadStream(fichier).on('data', (d) => h.update(d)).on('end', () => ok(h.digest('hex'))).on('error', ko); });
 }
 async function enLigne(url, taille) {
-  const r = await fetch(url, { method: 'HEAD', redirect: 'follow' });
+  const r = await fetch(adresseSure(url), { method: 'HEAD', redirect: 'follow' });
   return r.ok && Number(r.headers.get('content-length')) === taille;
 }
 
@@ -112,7 +136,7 @@ async function envoyer(ids, oui) {
 
   fs.mkdirSync(TMP, { recursive: true });
   for (const x of aFaire) {
-    const local = path.join(TMP, x.f.nom);
+    const local = path.join(TMP, nomSur(x.f.nom));
     process.stdout.write(`\n${x.f.nom} : téléchargement et vérification… `);
     await telecharger(x.f, local);
     console.log('empreinte conforme.');
@@ -121,7 +145,7 @@ async function envoyer(ids, oui) {
       '--content-type', TYPES[ext] || 'application/octet-stream',
       '--content-disposition', `attachment; filename="${x.f.nom}"`,
       '--cache-control', 'public, max-age=31536000, immutable'];
-    const r = spawnSync('npx', args.map((a) => (/[\s;"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)), { stdio: 'inherit', shell: true });
+    const r = npx(args);
     if (r.status !== 0) throw new Error(`${x.f.nom} : wrangler a échoué (code ${r.status}). La liste n'a pas été modifiée pour ce fichier.`);
     const url = `${R2_BASE}/${x.cle}`;
     if (!(await enLigne(url, x.f.taille))) throw new Error(`${url} ne répond pas avec la bonne taille : vérifiez le domaine personnalisé du compartiment R2.`);
