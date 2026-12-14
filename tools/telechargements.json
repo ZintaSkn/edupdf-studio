@@ -1,0 +1,70 @@
+{
+  "note": "Fichier produit par tools/telechargements.js : ne pas modifier à la main.",
+  "logiciels": {
+    "sknedu-studio": {
+      "nom": "SknEDU-studio",
+      "version": "1.16.0",
+      "date": "2026-12-12",
+      "depot": "https://github.com/ZintaSkn/edupdf-studio",
+      "fichiers": [
+        {
+          "cle": "win-setup",
+          "nom": "SknEDU-studio-Setup-1.16.0.exe",
+          "taille": 141591851,
+          "sha256": "5d1ee254709d4237a261663e00a4473e5d44f7d1fa2a32265f9ea5b5a91ee96a",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-Setup-1.16.0.exe"
+        },
+        {
+          "cle": "win-zip",
+          "nom": "SknEDU-studio-1.16.0-win.zip",
+          "taille": 175546443,
+          "sha256": "70db38e94834f88a691bd876159af145c19cfa6e10572b76eed03406c8e00cd6",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0-win.zip"
+        },
+        {
+          "cle": "mac-arm",
+          "nom": "SknEDU-studio-1.16.0-arm64.dmg",
+          "taille": 148969552,
+          "sha256": "27eb8984a7b627ebbc1d6b9871001ee42c156eedb0d77f2e2cba85a3b4d78db2",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0-arm64.dmg"
+        },
+        {
+          "cle": "mac-x64",
+          "nom": "SknEDU-studio-1.16.0.dmg",
+          "taille": 151987779,
+          "sha256": "b23234c0ffb62a623b3912474265915be9cfe0e380650c6940dc713f9994ddf9",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0.dmg"
+        },
+        {
+          "cle": "linux",
+          "nom": "SknEDU-studio-1.16.0.AppImage",
+          "taille": 129897147,
+          "sha256": "a75d6c69c6fa0ca8f12715207406f02cd2e360e1d8da41bb9dd645e58baedece",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0.AppImage"
+        }
+      ]
+    },
+    "sknia-detector": {
+      "nom": "SknIADetector",
+      "version": "1.3.1",
+      "date": "2026-12-11",
+      "depot": "https://github.com/ZintaSkn/SknIADetector",
+      "fichiers": [
+        {
+          "cle": "win-zip",
+          "nom": "SknIADetector-1.3.1-windows.zip",
+          "taille": 192686610,
+          "sha256": "b350ef31bb4dedf54a9ea7a107ecaeeb1ddcf80472f9f7a8e3971cb041ab4ea0",
+          "url": "https://telechargements.zintaservices.com/sknia-detector/1.3.1/SknIADetector-1.3.1-windows.zip"
+        },
+        {
+          "cle": "source",
+          "nom": "SknIADetector-1.3.1.zip",
+          "taille": 205169,
+          "sha256": "0eaaba278d0c1b7774787d5c2506238c134feda47a2c5101625b6b913294cf65",
+          "url": "https://telechargements.zintaservices.com/sknia-detector/1.3.1/SknIADetector-1.3.1.zip"
+        }
+      ]
+    }
+  }
+}

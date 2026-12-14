@@ -467,3 +467,16 @@ input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198, 40, 40
 .quote blockquote p::before { content: "« "; }
 .quote blockquote p::after { content: " »"; }
 .quote figcaption { color: var(--muted); font-size: .92rem; }
+
+/* ---------- page Logiciels */
+.sw-list { display: grid; gap: 22px; }
+.sw { scroll-margin-top: 90px; }
+.sw-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.sw-head h2 { margin: 0; }
+.sw-ic { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: #eef3ff; font-size: 1.8rem; }
+.sw-tags { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.sw-meta { color: var(--muted, #5b6478); font-size: .92rem; margin: 6px 0 12px; }
+.sw-dls { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw-dls .dl { width: auto; flex: 1 1 230px; }
+.sw-links { margin: 14px 0 0; font-weight: 600; }
+.sha { word-break: break-all; font-size: .78rem; }
