@@ -357,7 +357,8 @@ input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198, 40, 40
 @media (min-width: 1000px) { .foot-grid { grid-template-columns: 1.3fr 1fr 1fr 1.1fr; } }
 .foot h2 { color: #fff; font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
 .foot ul { list-style: none; margin: 0; padding: 0; }
-.foot li { margin-bottom: 8px; }
+.foot li { margin-bottom: 2px; }
+.foot li a { display: inline-block; padding: 7px 0; }
 .foot a { color: rgba(255, 255, 255, .88); text-decoration: none; }
 .foot a:hover { color: var(--gold); text-decoration: underline; }
 .foot .brand { margin-bottom: 12px; }
