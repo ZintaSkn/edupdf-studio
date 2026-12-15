@@ -519,8 +519,8 @@ function sknia(lang) {
 const VACATIONS = 'https://vacations.zintaservices.com/';
 // Démonstration du Suivi financier : fichier statique produit par tools/suivi-financier-demo.js (CSP propre dans _headers)
 const SUIVI_DEMO = '/logiciels/suivi-financier/demo/';
-// Application en un seul fichier (scripts et styles en ligne) : aucune connexion, aucun envoi de formulaire, pas d'intégration ailleurs
-const SUIVI_DEMO_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
+// Application en un seul fichier (scripts et styles en ligne) : aucune connexion sauf les statistiques de visites Cloudflare (comme le reste du site), aucun envoi de formulaire, pas d'intégration ailleurs
+const SUIVI_DEMO_CSP = "default-src 'none'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src https://cloudflareinsights.com; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
 function logiciels(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const btn = (f, label, primary) => `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${f.url}"${onZinta(f) ? '' : ' rel="noopener"'}>${ICON.down} <span>${label}</span><small class="dl-meta">${esc(f.nom)} — ${size(f.taille, lang)}</small></a>`;
