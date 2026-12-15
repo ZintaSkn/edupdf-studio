@@ -512,3 +512,16 @@ input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198, 40, 40
 .maj .btn { min-height: 40px; padding: 8px 14px; }
 .maj-x { background: none; border: 0; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 4px 8px; min-width: 40px; min-height: 40px; }
 @media print { .maj { display: none; } }
+
+/* Liste en photo (Fournitures) et assistant Zinta (Contact) */
+.photo-liste { background: #fff8e6; border: 1px solid #f3dc9d; border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; }
+.photo-liste h3 { margin: 0 0 6px; }
+.photo-btn { display: inline-flex; cursor: pointer; }
+.photo-apercu { display: grid; gap: 10px; margin-top: 12px; justify-items: start; }
+.photo-apercu img { max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid var(--line); }
+.zinta { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 12px; }
+.zinta-list { display: grid; gap: 8px; }
+.zinta details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.zinta summary { cursor: pointer; font-weight: 700; color: var(--navy-ink); min-height: 28px; }
+.zinta details p { margin: 8px 0 0; }
+.zinta-vide { margin: 0; font-weight: 600; }

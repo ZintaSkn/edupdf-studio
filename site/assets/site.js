@@ -285,3 +285,50 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (!recharge && document.querySelector('.maj')) { recharge = true; location.reload(); } });
   });
 })();
+
+// Liste de fournitures en photo (page Fournitures) : la photo reste sur l'appareil jusqu'au partage vers WhatsApp.
+(function () {
+  'use strict';
+  var root = document.querySelector('[data-photo]'); if (!root) return;
+  var EN = document.documentElement.lang === 'en';
+  var t = function (fr, en) { return EN ? en : fr; };
+  var input = root.querySelector('input[type=file]'), apercu = root.querySelector('.photo-apercu'), img = apercu.querySelector('img');
+  var aide = root.querySelector('[data-photo-aide]'), fichier = null;
+  input.addEventListener('change', function () {
+    fichier = input.files && input.files[0]; if (!fichier || !/^image\//.test(fichier.type)) return;
+    var r = new FileReader(); r.onload = function () { img.src = r.result; apercu.hidden = false; }; r.readAsDataURL(fichier);
+  });
+  root.querySelector('[data-photo-send]').addEventListener('click', function () {
+    var data = { files: [fichier], text: t('Bonjour ZintaServices, voici ma liste de fournitures pour un devis.', 'Hello ZintaServices, here is my supplies list for a quote.') };
+    if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) navigator.share(data).catch(function () {});
+    else aide.hidden = false;
+  });
+})();
+
+// Assistant Zinta (page Contact) : filtre les réponses toutes prêtes ; la question n'est envoyée qu'en cliquant sur WhatsApp.
+(function () {
+  'use strict';
+  var root = document.querySelector('[data-zinta]'); if (!root) return;
+  var EN = document.documentElement.lang === 'en';
+  var t = function (fr, en) { return EN ? en : fr; };
+  var q = root.querySelector('input'), items = Array.prototype.slice.call(root.querySelectorAll('details')), vide = root.querySelector('.zinta-vide');
+  var norm = function (x) { return x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  var VIDES = ['avec', 'pour', 'dans', 'comment', 'est', 'une', 'des', 'les', 'que', 'qui', 'the', 'and', 'with', 'how', 'can', 'does', 'what'];
+  function filtre() {
+    var mots = norm(q.value).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && VIDES.indexOf(m) < 0; });
+    var meilleur = null, max = 0, n = 0;
+    items.forEach(function (d) {
+      var txt = norm(d.getAttribute('data-k') + ' ' + d.querySelector('summary').textContent);
+      var score = mots.filter(function (m) { return txt.indexOf(m) >= 0; }).length;
+      var ok = !mots.length || score > 0; d.hidden = !ok; d.open = false; if (ok) n++;
+      if (score > max) { max = score; meilleur = d; }
+    });
+    if (meilleur && mots.length) { meilleur.open = true; meilleur.parentNode.insertBefore(meilleur, meilleur.parentNode.firstChild); }
+    vide.hidden = n > 0;
+  }
+  q.addEventListener('input', filtre);
+  root.querySelector('[data-zinta-humain]').addEventListener('click', function () {
+    var msg = t('Bonjour ZintaServices, j\'ai une question : ', 'Hello ZintaServices, I have a question: ') + (q.value.trim() || '');
+    window.location.href = 'https://wa.me/2250506848164?text=' + encodeURIComponent(msg);
+  });
+})();

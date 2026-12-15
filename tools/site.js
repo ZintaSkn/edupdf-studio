@@ -719,6 +719,14 @@ ${fams}
     <div class="order-grid">
       <div class="card">
         <h2>${tr('Votre demande', 'Your request')}</h2>
+        ${key === 'fournitures' ? `<div class="photo-liste" data-photo>
+          <h3>${tr('Vous avez la liste sur papier ?', 'Got the list on paper?')}</h3>
+          <p>${tr('Prenez-la en photo et envoyez-la sur WhatsApp : nous vous répondons avec un devis chiffré. Ou remplissez le formulaire ci-dessous.', 'Take a photo and send it on WhatsApp: we reply with a priced quote. Or fill in the form below.')}</p>
+          <label class="btn btn-gold photo-btn">${tr('📷 Photographier la liste', '📷 Photograph the list')}<input type="file" accept="image/*" capture="environment" hidden></label>
+          <div class="photo-apercu" hidden><img alt="${tr('Photo de la liste', 'Photo of the list')}"><button type="button" class="btn btn-wa" data-photo-send>${ICON.wa} ${tr('Envoyer la photo sur WhatsApp', 'Send the photo on WhatsApp')}</button></div>
+          <p class="muted small" data-photo-aide hidden>${tr(`Votre appareil ne permet pas l'envoi direct : ouvrez WhatsApp et envoyez la photo au ${PHONE}.`, `Your device cannot send it directly: open WhatsApp and send the photo to ${PHONE}.`)} <a href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je vous envoie la photo de ma liste de fournitures pour un devis.', 'Hello, I am sending the photo of my supplies list for a quote.'))}" rel="noopener">${tr('Ouvrir WhatsApp', 'Open WhatsApp')}</a></p>
+          <p class="muted small">${tr('La photo ne passe pas par notre site : c\'est vous qui l\'envoyez depuis WhatsApp.', 'The photo does not go through our site: you send it yourself from WhatsApp.')}</p>
+        </div>` : ''}
         <form class="form req-form" data-cat="${esc(u[lang][0])}" novalidate>
           <label class="full"><span>${tr('Articles et quantités', 'Items and quantities')} <span class="req">*</span></span><textarea name="items" rows="5" placeholder="${esc(L.placeholder)}"></textarea></label>
           <fieldset>
@@ -1259,6 +1267,39 @@ ${rows}
 // ------------------------------------------------------------------ Contact
 function contact(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const etab = OFFRES.find((o) => o.edition === 'etablissement');
+  const L = (href, txt) => `<a href="${href}">${txt}</a>`;
+  const QR = [
+    ['prix tarif coût combien licence enseignant établissement poste price cost licence', tr('Combien coûte SknEDU-studio ?', 'How much is SknEDU-studio?'),
+      tr(`Licence Enseignant dès ${price(OFFRES[0].prix, 'fr')} pour 3 mois ; licence Établissement ${price(etab.prix, 'fr')} par poste et par an, ${etab.min} postes minimum. Version gratuite et essai de 30 jours. ${L(PAGES.pricing.fr, 'Voir les tarifs')} ou ${L(PAGES.ecoles.fr + '#simulateur', 'calculer un devis')}.`,
+        `Teacher licence from ${price(OFFRES[0].prix, 'en')} for 3 months; School licence ${price(etab.prix, 'en')} per seat per year, ${etab.min} seats minimum. Free version and 30-day trial. ${L(PAGES.pricing.en, 'See prices')} or ${L(PAGES.ecoles.en + '#simulateur', 'calculate a quote')}.`)],
+    ['télécharger installer installation download install windows mac linux', tr('Comment installer SknEDU-studio ?', 'How do I install SknEDU-studio?'),
+      tr(`Téléchargez la version pour votre système sur la ${L(PAGES.download.fr, 'page Télécharger')}, puis lancez l'installateur. Windows 10 ou 11, macOS et Linux.`, `Download the version for your system from the ${L(PAGES.download.en, 'Download page')}, then run the installer. Windows 10 or 11, macOS and Linux.`)],
+    ['bloqué refuse smartscreen windows protège blocked refuses protected', tr('Windows bloque l\'installation', 'Windows blocks the installation'),
+      tr(`L'installateur n'est pas encore signé. Prenez la ${L(PAGES.download.fr + '#windows', 'version sans installation')} (.zip), extrayez-la puis lancez SknEDU-studio.exe : elle fonctionne et se met à jour normalement.`, `The installer is not signed yet. Take the ${L(PAGES.download.en + '#windows', 'no-install version')} (.zip), extract it and run SknEDU-studio.exe: it works and updates normally.`)],
+    ['payer paiement wave mtn momo mobile money pay payment', tr('Comment payer ?', 'How do I pay?'),
+      tr(`Par Wave ou MTN Mobile Money, au nom de ${VENDEUR}, puis envoyez le numéro de transaction sur WhatsApp ou par e-mail. ${L(PAGES.order.fr, 'Commander une licence')}.`, `With Wave or MTN Mobile Money, in the name of ${VENDEUR}, then send the transaction number on WhatsApp or by e-mail. ${L(PAGES.order.en, 'Order a licence')}.`)],
+    ['ordinateur changer pc transférer nouveau computer move transfer new', tr('Puis-je changer d\'ordinateur ?', 'Can I move to another computer?'),
+      tr('Oui. Désactivez la licence sur l\'ancien PC (Aide › Licence et édition), puis activez la même clé sur le nouveau : elle garde ses jours restants.', 'Yes. Deactivate the licence on the old PC (Help › Licence and edition), then activate the same key on the new one: it keeps its remaining days.')],
+    ['mémoire thèse plagiat similitude ia sknia detector thesis plagiarism similarity ai', tr('Vérifier un mémoire ou une thèse', 'Check a dissertation or thesis'),
+      tr(`SknIADetector mesure le taux de similitude et repère les marques d'écriture IA. 3 000 FCFA par an, 15 jours d'essai gratuit. ${L(PAGES.sknia.fr, 'En savoir plus')}.`, `SknIADetector measures the similarity rate and spots signs of AI writing. 3,000 FCFA per year, 15-day free trial. ${L(PAGES.sknia.en, 'Learn more')}.`)],
+    ['école gestion finances scolarité vacations sge suivi school management finance fees', tr('Logiciels de gestion pour les écoles', 'School management software'),
+      tr(`Calculateur des vacations (5 000 FCFA par école et par an), Suivi financier (5 000 FCFA, paiement unique) et SGE (50 000 FCFA par établissement et par an). ${L(PAGES.logiciels.fr, 'Voir tous les logiciels')}.`, `Teaching hours calculator (5,000 FCFA per school per year), Financial tracker (5,000 FCFA, one-time) and SGE (50,000 FCFA per school per year). ${L(PAGES.logiciels.en, 'See all software')}.`)],
+    ['fournitures cahiers liste rentrée matériel ordinateur supplies notebooks list equipment', tr('Fournitures et matériel', 'Supplies and equipment'),
+      tr(`Envoyez votre liste, ou sa photo, depuis la ${L(PAGES.fournitures.fr + '#demande', 'page Fournitures')} : nous répondons avec un devis.`, `Send your list, or a photo of it, from the ${L(PAGES.fournitures.en + '#demande', 'Supplies page')}: we reply with a quote.`)],
+  ];
+  const assistant = `<section class="sec sec-alt" id="assistant">
+  <div class="wrap narrow">
+    <h2 class="h2c">${tr('Assistant Zinta : réponses immédiates', 'Zinta assistant: instant answers')}</h2>
+    <div class="zinta" data-zinta data-wa="${WA}">
+      <label>${tr('Votre question', 'Your question')}<input type="search" placeholder="${tr('Ex. : prix, installation, paiement…', 'E.g. price, installation, payment…')}" autocomplete="off" maxlength="200"></label>
+      <div class="zinta-list">${QR.map(([k, q, a]) => `<details data-k="${esc(k)}"><summary>${q}</summary><p>${a}</p></details>`).join('\n')}</div>
+      <p class="zinta-vide" hidden>${tr('Pas de réponse toute prête à cette question.', 'No ready answer to this question.')}</p>
+      <p><button type="button" class="btn btn-wa" data-zinta-humain>${ICON.wa} ${tr('Poser la question à un conseiller', 'Ask an adviser')}</button></p>
+      <p class="muted small">${tr('Les réponses sont tirées des informations de ce site. Votre question n\'est envoyée que si vous cliquez sur le bouton WhatsApp.', 'Answers come from the information on this site. Your question is only sent if you click the WhatsApp button.')}</p>
+    </div>
+  </div>
+</section>`;
   const body = `${pageHead(tr('Contact', 'Contact'), tr('Une question, une liste de produits, un devis pour votre école ou votre entreprise, une licence SknEDU-studio ? Écrivez-nous.', 'A question, a list of products, a quote for your school or business, a SknEDU-studio licence? Get in touch.'))}
 <section class="sec">
   <div class="wrap contact-grid">
@@ -1270,7 +1311,8 @@ function contact(lang) {
   <div class="wrap narrow">
     <p class="center muted">${tr('Pour une question de licence, indiquez l\'adresse e-mail de votre compte SknEDU-studio.', 'For a licence question, please give the e-mail address of your SknEDU-studio account.')}<br>${VENDEUR} — ${TITULAIRE} — Côte d'Ivoire</p>
   </div>
-</section>`;
+</section>
+${assistant}`;
   return layout({ lang, key: 'contact', body,
     title: tr('Contact — ZintaServices', 'Contact — ZintaServices'),
     desc: tr(`Contactez ZintaServices : WhatsApp ${PHONE}, e-mail ${EMAIL}. Logiciel SknEDU-studio, fournitures, produits bio, électronique.`, `Contact ZintaServices: WhatsApp ${PHONE}, e-mail ${EMAIL}. SknEDU-studio software, supplies, organic products, electronics.`) });
