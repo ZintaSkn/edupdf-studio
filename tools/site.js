@@ -168,9 +168,11 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const inSoft = SOFT.includes(key);
   const ogImg = og || (inSoft ? `og-${lang}.jpg` : `og-zinta-${lang}.jpg`);
   const cur = (k) => (k === key || (k === 'logiciels' && (inSoft || key === 'sknia')) ? ' aria-current="page"' : '');
-  const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
+  const secCls = (k) => ({ logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' })[k] || '';
+  const pageSec = SOFT.includes(key) || key === 'sknia' || key === 'logiciels' ? 'u-soft' : secCls(key);
+  const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${secCls(k) ? ` class="${secCls(k)}"` : ''}${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
-  const prodLinks = UNIVERS.map((u) => `<li><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
+  const prodLinks = UNIVERS.map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
   const siteLinks = [['ecoles', 'Offre établissements', 'School offer'], ['panier', 'Votre panier', 'Your cart'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   return `<!DOCTYPE html>
@@ -206,7 +208,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="manifest"
 <script>${INLINE_JS}</script>
 <script src="/assets/site.js?v=${ASSET_V}" defer></script>
 ${head}</head>
-<body>
+<body${pageSec ? ` class="${pageSec}"` : ''}>
 <a class="skip" href="#contenu">${tr('Aller au contenu', 'Skip to content')}</a>
 <header class="top">
   <div class="wrap bar">
