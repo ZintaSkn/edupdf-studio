@@ -84,8 +84,8 @@ function shot(name, alt, lang, { eager = false, cls = '' } = {}) {
 // ------------------------------------------------------------------ univers (accueil, pied de page, pages produits)
 const UNIVERS = [
   { key: 'logiciels', cls: 'u-soft', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy">',
-    fr: ['Logiciels pédagogiques', 'SknEDU-studio, l\'éditeur PDF hors ligne des enseignants (modifier les sujets, corriger les copies, OCR, assistant IA), SknIADetector et les logiciels de gestion des écoles.', ['Essai gratuit 30 jours', 'Windows · macOS · Linux', `Établissements : ${price(offre('etab-1a').prix, 'fr')} par poste (un ordinateur) et par an`]],
-    en: ['Teaching software', 'SknEDU-studio, the offline PDF editor for teachers (edit worksheets, grade papers, OCR, AI assistant), SknIADetector and school management software.', ['30-day free trial', 'Windows · macOS · Linux', `Schools: ${price(offre('etab-1a').prix, 'en')} per seat (one computer) per year`]] },
+    fr: ['Logiciels pédagogiques', 'SknEDU-studio, l\'éditeur PDF hors ligne des enseignants (modifier les sujets, corriger les copies, OCR, assistant IA), SknIADetector et les logiciels de gestion des écoles.', ['SknEDU-studio : essai gratuit 30 jours', 'SknIADetector', 'Gestion des écoles : SGE, vacations, suivi financier']],
+    en: ['Teaching software', 'SknEDU-studio, the offline PDF editor for teachers (edit worksheets, grade papers, OCR, AI assistant), SknIADetector and school management software.', ['SknEDU-studio: 30-day free trial', 'SknIADetector', 'School management: SGE, teaching hours, finances']] },
   { key: 'fournitures', cls: 'u-four', ic: '✏️',
     fr: ['Fournitures scolaires et de bureau', 'Écriture, cahiers et papier, classement, matériel de classe et petit matériel de bureau, pour l\'école comme pour l\'entreprise.', ['Listes de rentrée', 'Écoles et entreprises', 'Commandes en quantité']],
     en: ['School and office supplies', 'Writing, notebooks and paper, filing, classroom supplies and office essentials, for school and for business.', ['Back-to-school lists', 'Schools and businesses', 'Bulk orders']] },
@@ -171,7 +171,7 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   const prodLinks = UNIVERS.map((u) => `<li><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
-  const siteLinks = [['logiciels', 'Tous nos logiciels', 'All our software'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
+  const siteLinks = [['ecoles', 'Offre établissements', 'School offer'], ['panier', 'Votre panier', 'Your cart'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -381,8 +381,8 @@ ${temoignages(lang)}
   </div>
 </section>`;
   return layout({ lang, key: 'home', body,
-    title: tr('SknEDU-studio et équipement des écoles | ZintaServices', 'SknEDU-studio and school equipment | ZintaServices'),
-    desc: tr(`SknEDU-studio pour les enseignants (essai gratuit 30 jours, ${price(etab.prix, 'fr')} par poste et par an), fournitures et matériel pour les écoles. Wave ou MTN MoMo.`, `SknEDU-studio for teachers (30-day free trial, ${price(etab.prix, 'en')} per computer per year), supplies and IT equipment for schools. Wave or MTN MoMo.`),
+    title: tr('Logiciels, fournitures, électronique, bio | ZintaServices', 'Software, supplies, electronics, organic | ZintaServices'),
+    desc: tr(`Logiciels pédagogiques (SknEDU-studio : essai gratuit 30 jours), fournitures scolaires, électronique, bio et compléments. Un panier, Wave ou MTN MoMo.`, `Teaching software (SknEDU-studio: 30-day free trial), school supplies, electronics, organic products and supplements. One cart, Wave or MTN MoMo.`),
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
 }
 
@@ -642,7 +642,7 @@ function logiciels(lang) {
       dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a>${ajout('sge', tr('SGE — 1 an, par établissement', 'SGE — 1 year, per school'), 50000)}</div>`,
       links: [[PAGES.ecoles[lang], tr('Offre établissements', 'School offer')]] }),
   ].join('\n    ');
-  const body = `${pageHead(tr('Nos logiciels', 'Our software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'))}
+  const body = `${pageHead(tr('Logiciels pédagogiques', 'Teaching software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'))}
 <section class="sec">
   <div class="wrap sw-list">
     ${cards}
@@ -1364,7 +1364,7 @@ function contact(lang) {
 </section>
 ${assistant}`;
   return layout({ lang, key: 'contact', body,
-    title: tr('Contact — ZintaServices', 'Contact — ZintaServices'),
+    title: tr('Contact — ZintaServices', 'Contact us — ZintaServices'),
     desc: tr(`Contactez ZintaServices : WhatsApp ${PHONE}, e-mail ${EMAIL}. Logiciel SknEDU-studio, fournitures, produits bio, électronique.`, `Contact ZintaServices: WhatsApp ${PHONE}, e-mail ${EMAIL}. SknEDU-studio software, supplies, organic products, electronics.`) });
 }
 
@@ -1427,7 +1427,7 @@ function notFound() {
   <a href="/"><img src="/img/zinta.svg" width="96" height="96" alt="ZintaServices"></a>
   <h1>Page introuvable</h1>
   <p>Cette page n'existe pas ou a été déplacée.</p>
-  <p class="cta"><a class="btn btn-gold" href="/">Accueil</a> <a class="btn btn-line" href="/sknedu-studio/">SknEDU-studio</a> <a class="btn btn-line" href="/contact/">Contact</a></p>
+  <p class="cta"><a class="btn btn-gold" href="/">Accueil</a> ${SECTIONS.map((k) => `<a class="btn btn-line" href="${PAGES[k].fr}">${NAV.find((n) => n[0] === k)[1]}</a>`).join(' ')} <a class="btn btn-line" href="/contact/">Contact</a></p>
   <p lang="en" class="muted">Page not found — <a href="/en/">English home page</a></p>
 </main>
 </body>
@@ -1508,14 +1508,14 @@ function build() {
   write('/manifest.webmanifest', JSON.stringify({
     name: 'ZintaServices', short_name: 'Zinta', lang: 'fr', dir: 'ltr', start_url: '/?source=app', scope: '/', id: '/',
     display: 'standalone', background_color: '#001871', theme_color: '#001871',
-    description: 'SknEDU-studio, logiciels et équipement des écoles en Côte d\'Ivoire.',
+    description: 'Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments en Côte d\'Ivoire.',
     icons: [{ src: '/img/zinta-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/img/zinta-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/img/zinta.svg', sizes: 'any', type: 'image/svg+xml' }],
-    shortcuts: [{ name: 'Logiciels', url: '/logiciels/' }, { name: 'Télécharger SknEDU-studio', url: PAGES.download.fr }, { name: 'Simulateur de devis', url: PAGES.ecoles.fr + '#simulateur' }],
+    shortcuts: [{ name: 'Logiciels pédagogiques', url: PAGES.logiciels.fr }, { name: 'Fournitures scolaires', url: PAGES.fournitures.fr }, { name: 'Votre panier', url: PAGES.panier.fr }, { name: 'Simulateur de devis', url: PAGES.ecoles.fr + '#simulateur' }],
   }, null, 2) + '\n');
   write('/sw.js', `// ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
 'use strict';
 const CACHE = 'zinta-${ASSET_V}';
-const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.panier.fr}', '${PAGES.panier.en}', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
 self.addEventListener('message', (e) => { if (e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
