@@ -7,7 +7,12 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
+  Speculation-Rules: "/speculation.json"
   ! Access-Control-Allow-Origin
+
+/speculation.json
+  Content-Type: application/speculationrules+json
+  Cache-Control: public, max-age=3600
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

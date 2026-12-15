@@ -63,6 +63,11 @@ const SECTIONS = ['logiciels', 'fournitures', 'electronique', 'bio']; // les 4 g
 const SUBNAV = [['logiciel', 'Présentation', 'Overview'], ['download', 'Télécharger', 'Download'], ['pricing', 'Tarifs', 'Pricing'], ['order', 'Commander une licence', 'Order a licence']];
 
 const ICON = {
+  home: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>',
+  close: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   wa: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>',
   mail: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm9 7.2L4 7.3V17h16V7.3l-8 4.9ZM5.3 7 12 11.1 18.7 7H5.3Z"/></svg>',
   down: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM4 18h16v2H4v-2Z"/></svg>',
@@ -82,6 +87,12 @@ function shot(name, alt, lang, { eager = false, cls = '' } = {}) {
 }
 
 // ------------------------------------------------------------------ univers (accueil, pied de page, pages produits)
+const UNIVERS_COURT = {
+  logiciels: ['SknEDU-studio, SknIADetector, gestion des écoles', 'SknEDU-studio, SknIADetector, school management'],
+  fournitures: ['Écriture, cahiers, classement, listes de rentrée', 'Writing, notebooks, filing, back-to-school lists'],
+  electronique: ['Accessoires, stockage, charge et énergie', 'Accessories, storage, charging and power'],
+  bio: ['Compléments, alimentation bio, soins naturels', 'Supplements, organic food, natural care'],
+};
 const UNIVERS = [
   { key: 'logiciels', cls: 'u-soft', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy">',
     fr: ['Logiciels pédagogiques', 'SknEDU-studio, l\'éditeur PDF hors ligne des enseignants (modifier les sujets, corriger les copies, OCR, assistant IA), SknIADetector et les logiciels de gestion des écoles.', ['SknEDU-studio : essai gratuit 30 jours', 'SknIADetector', 'Gestion des écoles : SGE, vacations, suivi financier']],
@@ -159,7 +170,9 @@ let ASSET_V = '';
 const LONGUEURS = [];
 // Versions publiées, lues par le navigateur pour signaler une nouvelle version (comparées à la dernière visite, sur l'appareil).
 const VERSIONS_META = Object.entries(DL).map(([id, L]) => `${id}=${L.version}`).join(',');
+const INDEX = { fr: [], en: [] };
 function layout({ lang, key, title, desc, body, head = '', og, noindex = false }) {
+  if (!noindex && PAGES[key]) INDEX[lang].push({ t: title.replace(/ (\||—) ZintaServices$/, '').replace(/ — .*$/, ''), d: desc, u: PAGES[key][lang] });
   if (title.length > 60) title = title.replace(/ (\||—) ZintaServices$/, '');
   if (title.length > 60 || desc.length > 160) LONGUEURS.push(`${PAGES[key][lang]} : titre ${title.length}, description ${desc.length}`);
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
@@ -170,7 +183,11 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const cur = (k) => (k === key || (k === 'logiciels' && (inSoft || key === 'sknia')) ? ' aria-current="page"' : '');
   const secCls = (k) => ({ logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' })[k] || '';
   const pageSec = SOFT.includes(key) || key === 'sknia' || key === 'logiciels' ? 'u-soft' : secCls(key);
-  const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${secCls(k) ? ` class="${secCls(k)}"` : ''}${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
+  const label = (k) => { const n = NAV.find((x) => x[0] === k); return tr(n[1], n[2]); };
+  const enSection = !!pageSec;
+  const mega = SECTIONS.map((k) => { const u = UNIVERS.find((x) => x.key === k); return `<a class="mega-item ${u.cls}" href="${PAGES[k][lang]}"${cur(k)}><span class="mega-ic" aria-hidden="true">${u.ic}</span><span><b>${label(k)}</b><small>${tr(...UNIVERS_COURT[k])}</small></span></a>`; }).join('');
+  const nav = `<div class="univers"><button class="univers-btn" type="button" aria-expanded="false" aria-controls="mega"${enSection ? ' data-courant' : ''}>${tr('Nos univers', 'Our sections')}<span class="chev" aria-hidden="true"></span></button><div class="mega" id="mega"><div class="wrap mega-grid">${mega}</div></div></div><a href="${PAGES.ecoles[lang]}"${cur('ecoles')}>${label('ecoles')}</a><a href="${PAGES.contact[lang]}"${cur('contact')}>${label('contact')}</a>`;
+  const nbPanier = `<b class="panier-nb" data-panier-nb hidden>0</b>`;
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   const prodLinks = UNIVERS.map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
   const siteLinks = [['ecoles', 'Offre établissements', 'School offer'], ['panier', 'Votre panier', 'Your cart'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
@@ -213,8 +230,12 @@ ${head}</head>
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="${PAGES.home[lang]}" aria-label="${VENDEUR} — ${tr('accueil', 'home')}"><img src="/img/zinta.svg" width="42" height="42" alt=""><span><b>Zinta<i>Services</i></b><small>${tr('Logiciel et équipement scolaire', 'Software and school equipment')}</small></span></a>
-    <button class="menu" type="button" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"></span>Menu</button>
-    <nav id="nav" aria-label="${tr('Navigation principale', 'Main navigation')}">${nav}<a class="lang" href="${p[other]}" hreflang="${other}" lang="${other}" title="${tr('English version', 'Version française')}">${tr('🌐 EN', '🌐 FR')}</a></nav>
+    <nav id="nav" aria-label="${tr('Navigation principale', 'Main navigation')}">${nav}</nav>
+    <div class="outils">
+      <button class="outil" type="button" data-recherche aria-label="${tr('Rechercher sur le site', 'Search the site')}">${ICON.search}<span class="outil-txt">${tr('Rechercher', 'Search')}</span><kbd>Ctrl K</kbd></button>
+      <a class="outil" href="${PAGES.panier[lang]}" data-panier-lien aria-label="${tr('Votre panier', 'Your cart')}">${ICON.cart}${nbPanier}</a>
+      <a class="lang" href="${p[other]}" hreflang="${other}" lang="${other}" title="${tr('English version', 'Version française')}">${tr('EN', 'FR')}</a>
+    </div>
   </div>
 </header>
 ${sub}
@@ -248,7 +269,24 @@ ${body}
     <p>© ${YEAR} ${VENDEUR} — ${TITULAIRE}. ${tr(`« SknEDU-studio » et son logo sont des marques réservées. Le code source est libre (AGPL-3.0) ; les licences payantes donnent accès aux fonctions Premium, au support et à la formation — <a href="${PAGES.ecoles.fr}#licence">en savoir plus</a>.`, `“SknEDU-studio” and its logo are reserved trademarks. The source code is free software (AGPL-3.0); paid licences give access to Premium features, support and training — <a href="${PAGES.ecoles.en}#licence">learn more</a>.`)}</p>
   </div>
 </footer>
-<a class="panier-float" href="${PAGES.panier[lang]}" data-panier-lien hidden>🛒 <span>${tr('Panier', 'Cart')}</span> <b data-panier-nb>0</b></a>
+<nav class="dock" aria-label="${tr('Raccourcis', 'Shortcuts')}">
+  <a href="${PAGES.home[lang]}"${key === 'home' ? ' aria-current="page"' : ''}>${ICON.home}<span>${tr('Accueil', 'Home')}</span></a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="nav">${ICON.grid}<span>Menu</span></button>
+  <button type="button" data-recherche>${ICON.search}<span>${tr('Rechercher', 'Search')}</span></button>
+  <a href="${PAGES.panier[lang]}" data-panier-lien${key === 'panier' ? ' aria-current="page"' : ''}>${ICON.cart}<span>${tr('Panier', 'Cart')}</span>${nbPanier}</a>
+  <a href="https://wa.me/${WA}" rel="noopener">${ICON.wa}<span>WhatsApp</span></a>
+</nav>
+<dialog class="recherche" id="recherche" aria-label="${tr('Rechercher sur le site', 'Search the site')}" data-index="/recherche-${lang}.json?v=${ASSET_V}">
+  <form method="dialog" class="recherche-barre" role="search">${ICON.search}<input type="search" name="q" autocomplete="off" placeholder="${tr('Un produit, un logiciel, une question…', 'A product, software, a question…')}" aria-label="${tr('Votre recherche', 'Your search')}"><button class="outil" value="fermer" aria-label="${tr('Fermer', 'Close')}">${ICON.close}</button></form>
+  <ul class="recherche-res" aria-live="polite"></ul>
+  <p class="recherche-vide" hidden>${tr('Aucun résultat. Écrivez-nous sur', 'No results. Message us on')} <a href="https://wa.me/${WA}" rel="noopener">WhatsApp</a>${tr(' : nous vous répondons.', ' and we will answer.')}</p>
+</dialog>
+<dialog class="tiroir" id="tiroir" aria-labelledby="tiroir-titre">
+  <div class="tiroir-tete"><h2 id="tiroir-titre">${tr('Votre panier', 'Your cart')}</h2><form method="dialog"><button class="outil" aria-label="${tr('Fermer', 'Close')}">${ICON.close}</button></form></div>
+  <ul class="tiroir-lignes" data-tiroir-lignes></ul>
+  <p class="tiroir-vide" data-tiroir-vide>${tr('Votre panier est vide.', 'Your cart is empty.')}</p>
+  <div class="tiroir-pied" data-tiroir-pied><p class="tiroir-total">${tr('Total indicatif', 'Estimated total')} <b data-tiroir-total></b></p><a class="btn btn-gold btn-block" href="${PAGES.panier[lang]}">${tr('Passer la commande', 'Place the order')}</a></div>
+</dialog>
 <a class="wa-float" href="https://wa.me/${WA}" rel="noopener" aria-label="${tr('Écrire sur WhatsApp', 'Message us on WhatsApp')}">${ICON.wa}<span>WhatsApp</span></a>
 </body>
 </html>
@@ -256,7 +294,7 @@ ${body}
 }
 
 function pageHead(title, lead, { cls = '' } = {}) {
-  return `<section class="pagehead ${cls}"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>${WAVES}</section>`;
+  return `<section class="pagehead ${cls}"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div></section>`;
 }
 
 /** Commande en 3 étapes (produits). */
@@ -289,14 +327,10 @@ function home(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const SCO = UNIVERS;
   const etab = OFFRES.find((o) => o.edition === 'etablissement');
-  const tiles = SCO.map((u) => `<a class="tile ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span>${u[lang][0]}</span></a>`).join('\n');
-  const cards = SCO.map((u) => `<article class="ucard ${u.cls}">
-      <span class="ucard-ic" aria-hidden="true">${u.ic}</span>
-      <h3><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></h3>
-      <p>${u[lang][1]}</p>
-      <ul class="chips">${u[lang][2].map((c) => `<li>${c}</li>`).join('')}</ul>
-      <span class="more" aria-hidden="true">${tr('Découvrir', 'Discover')} →</span>
-    </article>`).join('\n');
+  const nom = (k) => { const n = NAV.find((x) => x[0] === k); return tr(n[1], n[2]); };
+  const tiles = SCO.map((u) => u.key === 'logiciels'
+    ? `<a class="tile tile-large ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span class="tile-txt"><b>${nom(u.key)}</b><small>${tr(...UNIVERS_COURT[u.key])}</small></span><img class="apercu" src="/img/correction-${lang}-800.webp" width="800" height="432" alt="" loading="lazy"></a>`
+    : `<a class="tile ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span><b>${nom(u.key)}</b><small>${tr(...UNIVERS_COURT[u.key])}</small></span></a>`).join('\n');
   const address = { '@type': 'PostalAddress', addressCountry: 'CI', ...(ADRESSE ? { streetAddress: ADRESSE } : {}) };
   const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: VENDEUR, url: BASE + PAGES.home[lang], logo: `${BASE}/img/zinta-180.png`, email: EMAIL, telephone: PHONE.replace(/ /g, ''),
     founder: { '@type': 'Person', name: TITULAIRE }, address,
@@ -305,7 +339,7 @@ function home(lang) {
 <section class="hero hero-home">
   <div class="wrap hero-grid">
     <div class="hero-txt">
-      <p class="eyebrow">${VENDEUR} · Côte d'Ivoire</p>
+      <p class="eyebrow">${tr(`${VENDEUR}, en Côte d'Ivoire`, `${VENDEUR}, in Côte d'Ivoire`)}</p>
       <h1>${tr('Corrigez vos copies plus vite. <em>Équipez votre école</em> sans complication.', 'Grade papers faster. <em>Equip your school</em> without the hassle.')}</h1>
       <p class="lead">${tr('Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments : un seul interlocuteur, un seul panier, une réponse sur WhatsApp et un paiement en Mobile Money.', 'Teaching software, school supplies, electronics, organic products and supplements: one contact, one cart, answers on WhatsApp and Mobile Money payment.')}</p>
       <div class="cta">
@@ -318,7 +352,7 @@ function home(lang) {
         <li>${tr('Demande et réponse sur WhatsApp', 'Ask and get answers on WhatsApp')}</li>
       </ul>
     </div>
-    <nav class="tiles" aria-label="${tr('Nos offres', 'Our offers')}">
+    <nav class="bento" id="univers" aria-label="${tr('Nos univers', 'Our sections')}">
 ${tiles}
     </nav>
   </div>
@@ -346,25 +380,14 @@ ${tiles}
   </div>
 </section>
 
-<section class="sec sec-alt" id="univers">
-  <div class="wrap">
-    <h2 class="h2c">${tr('Nos 4 univers', 'Our 4 sections')}</h2>
-    <p class="intro">${tr('Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments, chez un seul interlocuteur : vous envoyez votre besoin, nous vous répondons avec la disponibilité, le prix et un devis.', 'Teaching software, school supplies, electronics, organic products and supplements from a single contact: send us what you need and we reply with availability, price and a quote.')}</p>
-    <div class="ucards">
-${cards}
-    </div>
-    <p class="cta cta-center"><a class="btn btn-navy" href="${PAGES.ecoles[lang]}">🏫 ${tr('Voir l\'offre établissements', 'See the school offer')}</a></p>
-  </div>
-</section>
-
-<section class="sec">
+<section class="sec sec-alt">
   <div class="wrap">
     <h2 class="h2c">${tr('Commander, c\'est simple', 'Ordering is simple')}</h2>
     ${howToOrder(lang)}
   </div>
 </section>
 
-<section class="sec sec-alt">
+<section class="sec">
   <div class="wrap">
     <h2 class="h2c">${tr('Pourquoi ZintaServices ?', 'Why ZintaServices?')}</h2>
     <div class="why">
@@ -1517,7 +1540,7 @@ function build() {
   write('/sw.js', `// ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
 'use strict';
 const CACHE = 'zinta-${ASSET_V}';
-const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.panier.fr}', '${PAGES.panier.en}', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.panier.fr}', '${PAGES.panier.en}', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/recherche-fr.json?v=${ASSET_V}', '/recherche-en.json?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
 self.addEventListener('message', (e) => { if (e.origin === self.location.origin && e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -1537,6 +1560,15 @@ self.addEventListener('fetch', (e) => {
   }
 });
 `);
+  // index de la recherche (pages et produits du tableur), lu par le navigateur à l'ouverture de la recherche
+  const secDe = (u, lang) => (SECTIONS.find((k) => u === PAGES[k][lang] || u.startsWith(PAGES[k][lang])) || (Object.keys(PAGES).some((k) => SOFT.includes(k) && u.startsWith(PAGES[k][lang])) || u === PAGES.sknia[lang] ? 'logiciels' : ''));
+  for (const lang of ['fr', 'en']) {
+    const items = INDEX[lang].map((x) => ({ ...x, s: secDe(x.u, lang) }));
+    for (const p of CATALOGUE) items.push({ t: (lang === 'en' && p.nom_en) || p.nom, d: [price(p.prix, lang), (lang === 'en' && p.description_en) || p.description || ''].filter(Boolean).join(' — '), u: PAGES[p.section][lang] + '#catalogue', s: p.section });
+    write('/recherche-' + lang + '.json', JSON.stringify(items));
+  }
+  // préchargement des pages au survol d'un lien (navigateurs qui le prennent en charge) : pages plus rapides
+  write('/speculation.json', JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: SUIVI_DEMO + '*' } }, { not: { selector_matches: '[rel~=nofollow], [target=_blank]' } }] }, eagerness: 'moderate' }] }));
   write('/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n`);
   // adresses courtes faciles à partager
   write('/_redirects', `/telecharger /sknedu-studio/telecharger/ 301
@@ -1562,7 +1594,12 @@ self.addEventListener('fetch', (e) => {
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
+  Speculation-Rules: "/speculation.json"
   ! Access-Control-Allow-Origin
+
+/speculation.json
+  Content-Type: application/speculationrules+json
+  Cache-Control: public, max-age=3600
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
