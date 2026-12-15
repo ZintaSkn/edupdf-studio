@@ -241,7 +241,7 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const mega = SECTIONS.map((k) => { const u = UNIVERS.find((x) => x.key === k); return `<a class="mega-item ${u.cls}" href="${PAGES[k][lang]}"${cur(k)}><span class="pastille" aria-hidden="true"></span>${label(k)}</a>`; }).join('');
   const nav = `<div class="univers"><button class="univers-btn" type="button" aria-expanded="false" aria-controls="mega"${enSection ? ' data-courant' : ''}>${tr('Nos univers', 'Our sections')}<span class="chev" aria-hidden="true"></span></button><div class="mega" id="mega"><div class="mega-grid">${mega}</div></div></div><a href="${PAGES.ecoles[lang]}"${cur('ecoles')}>${label('ecoles')}</a><a href="${PAGES.contact[lang]}"${cur('contact')}>${label('contact')}</a>`;
   const nbPanier = `<b class="panier-nb" data-panier-nb hidden>0</b>`;
-  const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
+  const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.webp" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   const prodLinks = UNIVERS.map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${label(u.key)}</a></li>`).join('') + `<li><a href="${PAGES.ecoles[lang]}">${tr('Offre établissements', 'School offer')}</a></li>`;
   const siteLinks = [['contact', 'Page contact', 'Contact page'], ['legal', 'Mentions légales', 'Legal notice'], ['privacy', 'Confidentialité', 'Privacy']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
@@ -329,7 +329,8 @@ ${iconifier(body)}
 </nav>
 <dialog class="recherche" id="recherche" aria-label="${tr('Rechercher sur le site', 'Search the site')}" data-index="/recherche-${lang}.json?v=${ASSET_V}">
   <form method="dialog" class="recherche-barre" role="search">${ICON.search}<input type="text" name="q" enterkeyhint="search" autocomplete="off" placeholder="${tr('Un produit, un logiciel, une question…', 'A product, software, a question…')}" aria-label="${tr('Votre recherche', 'Your search')}"><button class="outil" value="fermer" aria-label="${tr('Fermer', 'Close')}">${ICON.close}</button></form>
-  <ul class="recherche-res" aria-live="polite"></ul>
+  <ul class="recherche-res" id="recherche-res" aria-label="${tr('Résultats', 'Results')}"></ul>
+  <p class="sr" role="status" data-recherche-annonce></p>
   <p class="recherche-vide" hidden>${tr('Aucun résultat. Écrivez-nous sur', 'No results. Message us on')} <a href="https://wa.me/${WA}" rel="noopener">WhatsApp</a>${tr(' : nous vous répondons.', ' and we will answer.')}</p>
 </dialog>
 <dialog class="tiroir" id="tiroir" aria-labelledby="tiroir-titre">
@@ -475,7 +476,7 @@ function ecoles(lang) {
     <h2 class="h2c">${tr('L\'offre en un coup d\'œil', 'The offer at a glance')}</h2>
     <div class="ucards">
       <article class="ucard u-soft">
-        <span class="ucard-ic" aria-hidden="true"><img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy"></span>
+        <span class="ucard-ic" aria-hidden="true"><img src="/img/logo-96.webp" width="48" height="48" alt="" loading="lazy"></span>
         <h3><a href="${PAGES.pricing[lang]}">${tr('Licences SknEDU-studio', 'SknEDU-studio licences')}</a></h3>
         <p>${tr(`<b>${price(etab.prix, 'fr')} par poste et par an</b>, ${etab.min} postes minimum. Un poste est un ordinateur sur lequel SknEDU-studio est activé. Toutes les fonctions Premium, l'administration des postes, le nom de l'établissement dans l'application, le support prioritaire et la formation.`, `<b>${price(etab.prix, 'en')} per seat per year</b>, ${etab.min} seats minimum. A seat is one computer on which SknEDU-studio is activated. All Premium features, workstation administration, your school's name in the app, priority support and training.`)}</p>
         <ul class="durations">${ex}</ul>
@@ -692,7 +693,7 @@ function logiciels(lang) {
     </article>`;
   const S = (cle) => dlFile('sknedu-studio', cle); const I = (cle) => dlFile('sknia-detector', cle);
   const cards = [
-    card({ id: 'sknedu-studio', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="">', name: 'SknEDU-studio',
+    card({ id: 'sknedu-studio', ic: '<img src="/img/logo-96.webp" width="48" height="48" alt="">', name: 'SknEDU-studio',
       tags: [tr(`Essai 30 jours, puis dès ${price(offre('ens-3m').prix, 'fr')}`, `30-day trial, then from ${price(offre('ens-3m').prix, 'en')}`), 'Windows · macOS · Linux'],
       text: tr('L\'éditeur PDF hors ligne des enseignants : modifier les sujets dans leur police d\'origine, corriger les copies, OCR, conversions Word / Excel / PowerPoint, assistant IA.', 'The offline PDF editor for teachers: edit worksheets in their original font, grade papers, OCR, Word / Excel / PowerPoint conversions, AI assistant.'),
       dls: `${meta('sknedu-studio')}

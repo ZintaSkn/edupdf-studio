@@ -1,7 +1,7 @@
 // ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
 'use strict';
-const CACHE = 'zinta-d14d84ab8e';
-const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=d14d84ab8e', '/recherche-fr.json?v=d14d84ab8e', '/recherche-en.json?v=d14d84ab8e', '/assets/site.js?v=d14d84ab8e', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+const CACHE = 'zinta-62bf0ace98';
+const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=62bf0ace98', '/recherche-fr.json?v=62bf0ace98', '/recherche-en.json?v=62bf0ace98', '/assets/site.js?v=62bf0ace98', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
 self.addEventListener('message', (e) => { if (e.origin === self.location.origin && e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

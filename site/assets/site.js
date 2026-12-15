@@ -487,7 +487,10 @@
   'use strict';
   var dlg = document.getElementById('recherche'); if (!dlg || typeof dlg.showModal !== 'function') return;
   var EN = document.documentElement.lang === 'en', t = function (fr, en) { return EN ? en : fr; };
-  var champ = dlg.querySelector('input'), ul = dlg.querySelector('.recherche-res'), vide = dlg.querySelector('.recherche-vide'), index = null;
+  var champ = dlg.querySelector('input'), ul = dlg.querySelector('.recherche-res'), vide = dlg.querySelector('.recherche-vide'), annonce = dlg.querySelector('[data-recherche-annonce]'), index = null, minuterie = 0;
+  champ.setAttribute('aria-controls', 'recherche-res');
+  function dire(txt) { if (!annonce) return; clearTimeout(minuterie); minuterie = setTimeout(function () { annonce.textContent = txt; }, 350); }
+  function libelle(a) { var b = a.querySelector('b'); return b ? b.textContent : a.textContent; }
   var CLS = { logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' };
   var norm = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   function charger() {
@@ -499,7 +502,7 @@
   function chercher() {
     var mots = norm(champ.value).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 1; });
     ul.textContent = ''; vide.hidden = true;
-    if (!mots.length || !index) return;
+    if (!mots.length || !index) { dire(''); return; }
     var res = index.map(function (x) {
       var sc = 0;
       for (var i = 0; i < mots.length; i++) { var m = mots[i], st = x.nt.indexOf(m) >= 0, sd = x.nd.indexOf(m) >= 0; if (!st && !sd) return null; sc += (st ? 3 : 0) + (sd ? 1 : 0) + (x.nt.indexOf(m) === 0 ? 3 : 0); }
@@ -507,8 +510,9 @@
       return { x: x, sc: sc };
     }).filter(Boolean).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 8);
     vide.hidden = res.length > 0;
+    dire(!res.length ? t('Aucun résultat.', 'No results.') : res.length === 1 ? t('1 résultat : ', '1 result: ') + res[0].x.t + t('. Entrée pour l\'ouvrir.', '. Press Enter to open it.') : res.length + t(' résultats. Flèches haut et bas pour choisir, Entrée pour ouvrir.', ' results. Use the up and down arrows to choose, Enter to open.'));
     res.forEach(function (r, n) {
-      var li = document.createElement('li'), a = document.createElement('a'); a.href = r.x.u; if (!n) a.className = 'actif';
+      var li = document.createElement('li'), a = document.createElement('a'); a.href = r.x.u; if (!n) { a.className = 'actif'; a.setAttribute('aria-current', 'true'); }
       var p = document.createElement('span'); p.className = 'pastille ' + (CLS[r.x.s] || ''); p.setAttribute('aria-hidden', 'true');
       var d = document.createElement('span'), b = document.createElement('b'), sm = document.createElement('small');
       b.textContent = r.x.t; sm.textContent = r.x.d; d.appendChild(b); d.appendChild(sm);
@@ -531,12 +535,13 @@
   var croix = dlg.querySelector('button[value="fermer"]');
   function etiquette() { if (croix) croix.setAttribute('aria-label', champ.value ? t('Effacer la recherche', 'Clear the search') : t('Fermer', 'Close')); }
   champ.addEventListener('input', function () { chercher(); etiquette(); });
-  dlg.addEventListener('close', function () { champ.value = ''; ul.textContent = ''; vide.hidden = true; etiquette(); });
+  dlg.addEventListener('close', function () { champ.value = ''; ul.textContent = ''; vide.hidden = true; clearTimeout(minuterie); if (annonce) annonce.textContent = ''; etiquette(); });
   champ.addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     var l = Array.prototype.slice.call(ul.querySelectorAll('a')); if (!l.length) return;
     e.preventDefault(); var i = l.indexOf(ul.querySelector('a.actif'));
-    if (i >= 0) l[i].classList.remove('actif'); i = (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; l[i].classList.add('actif'); l[i].scrollIntoView({ block: 'nearest' });
+    if (i >= 0) { l[i].classList.remove('actif'); l[i].removeAttribute('aria-current'); } i = (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; l[i].classList.add('actif'); l[i].setAttribute('aria-current', 'true'); l[i].scrollIntoView({ block: 'nearest' });
+    clearTimeout(minuterie); if (annonce) annonce.textContent = (i + 1) + t(' sur ', ' of ') + l.length + ' : ' + libelle(l[i]);
   });
   dlg.querySelector('form').addEventListener('submit', function (e) {
     if (e.submitter && e.submitter.value === 'fermer') { if (champ.value) { e.preventDefault(); champ.value = ''; chercher(); etiquette(); champ.focus(); } return; }
