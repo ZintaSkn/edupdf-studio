@@ -14,6 +14,8 @@
 <link rel="icon" href="/img/zinta.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/zinta-32.png">
 <link rel="apple-touch-icon" href="/img/zinta-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="zinta-versions" content="sknedu-studio=1.16.0,sknia-detector=1.3.1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ZintaServices">
 <meta property="og:title" content="Offre établissements : logiciel, fournitures et matériel">
@@ -25,9 +27,9 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/assets/site.css?v=6636247b8e">
+<link rel="stylesheet" href="/assets/site.css?v=4366921ce7">
 <script>document.documentElement.classList.add('js')</script>
-<script src="/assets/site.js?v=6636247b8e" defer></script>
+<script src="/assets/site.js?v=4366921ce7" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -88,6 +90,46 @@
       <li>pour l'édition Établissement : l'administration des postes, le nom de l'établissement dans l'application, le support prioritaire et la formation</li>
     </ul>
     <p><a href="/sknedu-studio/tarifs/">Comparer les éditions et les tarifs →</a></p>
+  </div>
+</section>
+<section class="sec sec-alt" id="simulateur">
+  <div class="wrap">
+    <h2 class="h2c">Simulateur et devis</h2>
+    <p class="lead-c">Indiquez le nombre de postes et d'enseignants : le prix et le temps gagné s'affichent aussitôt, et le devis est prêt à imprimer ou à enregistrer en PDF.</p>
+    <div class="simu" data-simu data-prix="7000" data-min="10" data-wa="2250506848164" data-vendeur="ZintaServices" data-email="contact@zintaservices.com" data-tel="+225 05 06 84 81 64">
+      <form class="form simu-form" novalidate>
+        <fieldset>
+          <legend>Votre établissement</legend>
+          <label>Nom de l'établissement<input name="nom" autocomplete="organization" maxlength="120"></label>
+          <label>Ville<input name="ville" autocomplete="address-level2" maxlength="80"></label>
+          <label>Postes équipés (ordinateurs, 10 minimum)<input name="postes" type="number" inputmode="numeric" min="1" max="5000" value="10"></label>
+          <label>Enseignants qui l'utiliseront<input name="ens" type="number" inputmode="numeric" min="1" max="5000" value="20"></label>
+          <label class="full">Heures gagnées par enseignant et par semaine (votre estimation)<input name="heures" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="1"></label>
+        </fieldset>
+      </form>
+      <div class="simu-out" aria-live="polite">
+        <div class="simu-kpis">
+          <div><span>Total par an</span><b data-out="total">—</b></div>
+          <div><span>Par enseignant et par mois</span><b data-out="mois">—</b></div>
+          <div><span>Heures gagnées par an</span><b data-out="heures">—</b></div>
+        </div>
+        <p class="simu-note" data-out="note"></p>
+        <div class="cta">
+          <button type="button" class="btn btn-gold" data-simu-print>Imprimer ou enregistrer le devis en PDF</button>
+          <button type="button" class="btn btn-line" data-simu-wa><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg> Envoyer sur WhatsApp</button>
+        </div>
+        <p class="sw-meta">Les heures gagnées sont votre propre estimation, sur 32 semaines de cours par an. Rien n'est envoyé tant que vous ne cliquez pas sur WhatsApp.</p>
+      </div>
+      <article class="devis" id="devis" hidden>
+        <header class="devis-head"><div><b>ZintaServices</b><br>+225 05 06 84 81 64 · contact@zintaservices.com<br>zintaservices.com</div><div class="devis-ref"><b>DEVIS ESTIMATIF</b><br><span data-out="ref"></span><br><span data-out="date"></span></div></header>
+        <p><b>Client :</b> <span data-out="client"></span></p>
+        <table><thead><tr><th>Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr></thead>
+        <tbody><tr><td>Licence SknEDU-studio Établissement — 1 an par poste (mises à jour, support prioritaire et formation inclus)</td><td data-out="qte"></td><td data-out="pu"></td><td data-out="montant"></td></tr></tbody>
+        <tfoot><tr><th colspan="3">Total (FCFA)</th><th data-out="total2"></th></tr></tfoot></table>
+        <p>Devis valable 30 jours. Paiement par Wave ou MTN Mobile Money ; la licence est émise après réception du paiement.</p>
+        <div class="devis-sign"><div>Pour ZintaServices</div><div>Bon pour accord — date, nom, signature et cachet du client</div></div>
+      </article>
+    </div>
   </div>
 </section>
 
