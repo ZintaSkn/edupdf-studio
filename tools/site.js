@@ -439,6 +439,8 @@ function appLd(lang, { name, desc, cat = 'EducationalApplication', os, url, prix
   return ld;
 }
 const ldScript = (o) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>\n`;
+const PRIX_SKNIA = 3000, ESSAI_SKNIA = 15, PRIX_VACATIONS = 5000;
+const waCommande = (lang, fr, en) => `https://wa.me/${WA}?text=${encodeURIComponent(lang === 'fr' ? fr : en)}`;
 const SKNIA = { v: DL['sknia-detector'].version, repo: DL['sknia-detector'].depot };
 function sknia(lang) {
   const win = dlFile('sknia-detector', 'win-zip'); const src = dlFile('sknia-detector', 'source');
@@ -454,14 +456,16 @@ function sknia(lang) {
     ['🚦', tr('Bilan selon le CAMES', 'Report against the CAMES threshold'), tr('Le taux est comparé au seuil de 20 % du CAMES (cible 10 %). Le bilan passe au vert, au jaune ou au rouge, avec les passages à citer ou à reformuler en premier.', 'The rate is compared with the CAMES 20% threshold (10% target). The report turns green, yellow or red and lists the passages to cite or rephrase first.')],
   ];
   const cards = feats.map(([ic, h, p]) => `<article class="ucard u-soft"><span class="ucard-ic" aria-hidden="true">${ic}</span><h3>${h}</h3><p>${p}</p></article>`).join('\n      ');
-  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🔎</span> SknIADetector`, tr('Un logiciel gratuit à installer sur votre ordinateur pour mesurer le taux de similitude et repérer les marques d\'écriture IA dans un mémoire ou une thèse, avant le dépôt. Vos documents ne quittent pas votre machine.', 'A free program you install on your computer to measure the similarity rate and spot signs of AI writing in a dissertation or thesis before you submit it. Your documents never leave your machine.'))}
+  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🔎</span> SknIADetector`, tr(`Un logiciel à installer sur votre ordinateur (${num(PRIX_SKNIA, 'fr')} FCFA par an, ${ESSAI_SKNIA} jours d'essai gratuit) pour mesurer le taux de similitude et repérer les marques d'écriture IA dans un mémoire ou une thèse, avant le dépôt. Vos documents ne quittent pas votre machine.`, `A program you install on your computer (${num(PRIX_SKNIA, 'en')} FCFA per year, ${ESSAI_SKNIA}-day free trial) to measure the similarity rate and spot signs of AI writing in a dissertation or thesis before you submit it. Your documents never leave your machine.`))}
 <section class="sec">
   <div class="wrap">
     <div class="cta">
       <a class="btn btn-gold btn-lg" href="${win.url}"${onZinta(win) ? '' : ' rel="noopener"'}>${ICON.down} ${tr(`Télécharger pour Windows (${size(win.taille, 'fr')})`, `Download for Windows (${size(win.taille, 'en')})`)}</a>
       <a class="btn btn-line btn-lg" href="${src.url}"${onZinta(src) ? '' : ' rel="noopener"'}>${tr(`Version macOS / Linux (${size(src.taille, 'fr')})`, `macOS / Linux version (${size(src.taille, 'en')})`)}</a>
+      <a class="btn btn-line btn-lg" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>
       <a class="btn btn-line btn-lg" href="${SKNIA.repo}" rel="noopener">${ICON.gh} ${tr('Code source', 'Source code')}</a>
     </div>
+    <p><strong>${tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an, avec ${ESSAI_SKNIA} jours d'essai gratuit.`, `${num(PRIX_SKNIA, 'en')} FCFA per year, with a ${ESSAI_SKNIA}-day free trial.`)}</strong> ${tr('Paiement Wave ou MTN MoMo.', 'Pay with Wave or MTN MoMo.')}</p>
     <p>${tr(`Version ${SKNIA.v}. La version Windows ne demande aucune installation : décompressez l'archive puis double-cliquez sur « Lancer SknIADetector.cmd ». La version macOS / Linux nécessite Node.js 20 ou plus récent.`, `Version ${SKNIA.v}. The Windows version needs no installation: unzip the archive, then double-click “Lancer SknIADetector.cmd”. The macOS / Linux version needs Node.js 20 or later.`)}</p>
     <h2 class="h2c">${tr('Ce qu\'il fait', 'What it does')}</h2>
     <div class="ucards">
@@ -507,12 +511,12 @@ function sknia(lang) {
     </div>
   </div>
 </section>`;
-  const ldSknia = appLd(lang, { name: 'SknIADetector', os: 'Windows 10, Windows 11', prix: 0, version: SKNIA.v,
+  const ldSknia = appLd(lang, { name: 'SknIADetector', os: 'Windows 10, Windows 11', prix: PRIX_SKNIA, version: SKNIA.v,
     desc: tr('Vérifie un mémoire ou une thèse : taux de similitude et marques d\'écriture IA.', 'Checks a dissertation or thesis: similarity rate and signs of AI writing.'),
     url: BASE + PAGES.sknia[lang], download: dlFile('sknia-detector', 'win-zip').url });
   return layout({ lang, key: 'sknia', body, head: ldScript(ldSknia),
     title: tr('SknIADetector : taux de similitude et marques d\'écriture IA | ZintaServices', 'SknIADetector: similarity rate and signs of AI writing | ZintaServices'),
-    desc: tr('Vérifiez un mémoire ou une thèse avant le dépôt : similitude, références, écriture IA, bilan selon le seuil de 20 % du CAMES. Gratuit, sur votre ordinateur.', 'Check a thesis before submission: similarity, references, signs of AI writing, report against the CAMES 20% threshold. Free, on your computer.') });
+    desc: tr('Vérifiez un mémoire ou une thèse avant le dépôt : similitude, références, écriture IA, seuil de 20 % du CAMES. Essai gratuit 15 jours, sur votre ordinateur.', 'Check a thesis before submission: similarity, references, signs of AI writing, report against the CAMES 20% threshold. 15-day free trial, runs on your computer.') });
 }
 
 // ------------------------------------------------------------------ Logiciels (catalogue et téléchargements)
@@ -540,15 +544,17 @@ function logiciels(lang) {
       <div class="sw-dls">${btn(S('win-setup'), tr('Windows — installateur', 'Windows — installer'), true)}${btn(S('win-zip'), tr('Windows — sans installation', 'Windows — no install'))}${btn(S('mac-arm'), 'macOS Apple Silicon')}${btn(S('mac-x64'), 'macOS Intel')}${btn(S('linux'), 'Linux AppImage')}</div>`,
       links: [[PAGES.download[lang], tr('Guide d\'installation', 'Installation guide')], [PAGES.pricing[lang], tr('Tarifs', 'Pricing')], [PAGES.logiciel[lang], tr('Présentation', 'Overview')]] }),
     card({ id: 'sknia-detector', ic: '🔎', name: 'SknIADetector',
-      tags: [tr('Gratuit', 'Free'), tr('Windows · macOS / Linux (Node.js 20)', 'Windows · macOS / Linux (Node.js 20)')],
+      tags: [tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an`, `${num(PRIX_SKNIA, 'en')} FCFA per year`), tr(`Essai gratuit ${ESSAI_SKNIA} jours`, `${ESSAI_SKNIA}-day free trial`), tr('Windows · macOS / Linux (Node.js 20)', 'Windows · macOS / Linux (Node.js 20)')],
       text: tr('Mesure le taux de similitude et repère les marques d\'écriture IA dans un mémoire ou une thèse avant le dépôt, avec un bilan selon le seuil de 20 % du CAMES. L\'analyse se fait sur votre ordinateur.', 'Measures the similarity rate and spots signs of AI writing in a dissertation or thesis before submission, with a report against the CAMES 20% threshold. The analysis runs on your computer.'),
       dls: `${meta('sknia-detector')}
-      <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}${btn(I('source'), 'macOS / Linux')}</div>`,
+      <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}${btn(I('source'), 'macOS / Linux')}</div>
+      <div class="sw-dls"><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a></div>`,
       links: [[PAGES.sknia[lang], tr('Présentation et installation', 'Overview and installation')]] }),
     card({ id: 'vacations', ic: '🧮', name: tr('Calculateur des vacations', 'Teaching hours calculator'),
-      tags: [tr('Application en ligne', 'Web app'), tr('Fonctionne hors connexion', 'Works offline')],
+      tags: [tr(`${num(PRIX_VACATIONS, 'fr')} FCFA par école et par an`, `${num(PRIX_VACATIONS, 'en')} FCFA per school per year`), tr('Application en ligne', 'Web app'), tr('Fonctionne hors connexion', 'Works offline')],
       text: tr('Calcule automatiquement les vacations des enseignants d\'un établissement. Rien à télécharger : l\'application s\'ouvre dans le navigateur, et Chrome ou Edge proposent de l\'installer sur l\'ordinateur pour l\'utiliser hors connexion.', 'Automatically calculates the extra teaching hours paid to a school\'s teachers. Nothing to download: the app opens in the browser, and Chrome or Edge offer to install it on the computer to use it offline.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a></div>`,
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter le Calculateur des vacations pour mon école (${num(PRIX_VACATIONS, 'fr')} FCFA par an).`, `Hello, I would like to buy the Teaching hours calculator for my school (${num(PRIX_VACATIONS, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a></div>
+      <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo.', 'Pay with Wave or MTN MoMo.')}</p>`,
       links: [[PAGES.contact[lang], tr('Mise en place pour votre établissement', 'Set-up for your school')]] }),
     card({ id: 'suivi-financier', ic: '💰', name: tr('Suivi financier', 'Financial tracker'),
       tags: [tr(`${num(5000, 'fr')} FCFA, paiement unique`, `${num(5000, 'en')} FCFA, one-time payment`), tr('Fonctionne dans le navigateur', 'Runs in the browser')],
@@ -562,29 +568,19 @@ function logiciels(lang) {
       dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a></div>`,
       links: [[PAGES.ecoles[lang], tr('Offre établissements', 'School offer')]] }),
   ].join('\n    ');
-  const sums = Object.values(DL).flatMap((L) => L.fichiers.map((f) => `<tr><td>${esc(L.nom)} ${esc(L.version)}</td><td><code>${esc(f.nom)}</code></td><td><code class="sha">${f.sha256}</code></td></tr>`)).join('');
-  const body = `${pageHead(tr('Nos logiciels', 'Our software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version, sa taille et son empreinte, pour vérifier qu\'il n\'a pas été modifié.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version, size and fingerprint, so you can check it has not been altered.'))}
+  const body = `${pageHead(tr('Nos logiciels', 'Our software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'))}
 <section class="sec">
   <div class="wrap sw-list">
     ${cards}
   </div>
 </section>
-
-<section class="sec sec-alt">
-  <div class="wrap prose">
-    <h2>${tr('Vérifier un fichier téléchargé', 'Check a downloaded file')}</h2>
-    <p>${tr('Téléchargez nos logiciels uniquement depuis cette page. Pour vérifier un fichier sous Windows, ouvrez PowerShell dans le dossier Téléchargements et tapez :', 'Only download our software from this page. To check a file on Windows, open PowerShell in the Downloads folder and type:')}</p>
-    <pre><code>Get-FileHash .\\${tr('nom-du-fichier', 'file-name')} -Algorithm SHA256</code></pre>
-    <p>${tr('Le résultat doit être identique à l\'empreinte du tableau. Sinon, supprimez le fichier et écrivez-nous.', 'The result must match the fingerprint in the table. If not, delete the file and contact us.')}</p>
-    <div class="table-wrap"><table><thead><tr><th>${tr('Logiciel', 'Software')}</th><th>${tr('Fichier', 'File')}</th><th>${tr('Empreinte SHA-256', 'SHA-256 fingerprint')}</th></tr></thead><tbody>${sums}</tbody></table></div>
-  </div>
-</section>`;
+`;
   const apps = [
     appLd(lang, { name: 'SknEDU-studio', os: 'Windows 10, Windows 11, macOS, Linux', prix: 0, version: DL['sknedu-studio'].version, url: BASE + PAGES.logiciel[lang],
       desc: tr('Éditeur PDF hors ligne pour les enseignants (version gratuite et licences payantes).', 'Offline PDF editor for teachers (free version and paid licences).'), download: BASE + PAGES.download[lang] }),
-    appLd(lang, { name: 'SknIADetector', os: 'Windows 10, Windows 11', prix: 0, version: SKNIA.v, url: BASE + PAGES.sknia[lang],
+    appLd(lang, { name: 'SknIADetector', os: 'Windows 10, Windows 11', prix: PRIX_SKNIA, version: SKNIA.v, url: BASE + PAGES.sknia[lang],
       desc: tr('Taux de similitude et marques d\'écriture IA d\'un mémoire ou d\'une thèse.', 'Similarity rate and signs of AI writing in a thesis.') }),
-    appLd(lang, { name: tr('Calculateur des vacations', 'Teaching hours calculator'), cat: 'BusinessApplication', os: tr('Navigateur web', 'Web browser'), url: VACATIONS,
+    appLd(lang, { name: tr('Calculateur des vacations', 'Teaching hours calculator'), cat: 'BusinessApplication', os: tr('Navigateur web', 'Web browser'), prix: PRIX_VACATIONS, url: VACATIONS,
       desc: tr('Calcul des heures de vacation des enseignants, utilisable dans le navigateur.', 'Computes teachers\' extra teaching hours, in the browser.') }),
     appLd(lang, { name: tr('Suivi financier', 'Financial tracker'), cat: 'FinanceApplication', os: tr('Navigateur web', 'Web browser'), prix: 5000, url: BASE + PAGES.logiciels[lang] + '#suivi-financier',
       desc: tr('Scolarités, versements et dépenses d\'un établissement, hors connexion. Paiement unique.', 'School fees, payments and expenses of a school, offline. One-time payment.') }),
