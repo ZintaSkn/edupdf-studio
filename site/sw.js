@@ -1,7 +1,7 @@
 // ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
 'use strict';
-const CACHE = 'zinta-9c4b6faffc';
-const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=9c4b6faffc', '/assets/site.js?v=9c4b6faffc', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+const CACHE = 'zinta-9f62f8d55e';
+const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=9f62f8d55e', '/assets/site.js?v=9f62f8d55e', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
 self.addEventListener('message', (e) => { if (e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

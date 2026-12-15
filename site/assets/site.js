@@ -329,7 +329,7 @@
   q.addEventListener('input', filtre);
   root.querySelector('[data-zinta-humain]').addEventListener('click', function () {
     var msg = t('Bonjour ZintaServices, j\'ai une question : ', 'Hello ZintaServices, I have a question: ') + (q.value.trim() || '');
-    window.location.href = 'https://wa.me/' + root.getAttribute('data-wa') + '?text=' + encodeURIComponent(msg);
+    window.location.href = 'https://wa.me/2250506848164?text=' + encodeURIComponent(msg);
   });
 })();
 
