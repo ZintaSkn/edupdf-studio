@@ -332,3 +332,87 @@
     window.location.href = 'https://wa.me/2250506848164?text=' + encodeURIComponent(msg);
   });
 })();
+
+// Panier unique (logiciels, fournitures, électronique, bio) : gardé sur l'appareil (localStorage), envoyé par le visiteur sur WhatsApp ou par e-mail.
+(function () {
+  'use strict';
+  var EN = document.documentElement.lang === 'en';
+  var t = function (fr, en) { return EN ? en : fr; };
+  var CLE = 'zinta.panier', WA_NUM = '2250506848164', MAIL = 'contact@zintaservices.com';
+  var fmt = function (n) { return Number(n).toLocaleString(EN ? 'en-US' : 'fr-FR').replace(/[\u202f\u00a0]/g, ' ') + ' FCFA'; };
+  var valide = function (x) { return x && typeof x.id === 'string' && typeof x.nom === 'string' && x.nom.length < 200 && Number(x.prix) > 0 && Number(x.qte) >= 1; };
+  function lire() {
+    try { var p = JSON.parse(localStorage.getItem(CLE) || '[]'); return Array.isArray(p) ? p.filter(valide).slice(0, 100) : []; } catch (e) { return []; }
+  }
+  function ecrire(p) { try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } maj(); }
+  var total = function (p) { return p.reduce(function (s, x) { return s + x.prix * x.qte; }, 0); };
+
+  // Ajout depuis un bouton « Ajouter au panier »
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-panier-ajout]'); if (!b) return;
+    var p = lire(), id = b.getAttribute('data-id'), x = p.filter(function (y) { return y.id === id; })[0];
+    if (x) x.qte = Math.min(999, x.qte + 1);
+    else p.push({ id: id, nom: b.getAttribute('data-nom'), prix: Number(b.getAttribute('data-prix')), qte: 1 });
+    ecrire(p);
+    var avant = b.innerHTML; b.textContent = t('✓ Ajouté au panier', '✓ Added to cart'); b.disabled = true;
+    setTimeout(function () { b.innerHTML = avant; b.disabled = false; }, 1400);
+  });
+
+  var page = document.querySelector('[data-panier]');
+  function maj() {
+    var p = lire(), n = p.reduce(function (s, x) { return s + x.qte; }, 0);
+    var lien = document.querySelector('[data-panier-lien]');
+    if (lien) { lien.hidden = !n || !!page; lien.querySelector('[data-panier-nb]').textContent = n; lien.setAttribute('aria-label', t('Panier : ', 'Cart: ') + n + t(' article(s)', ' item(s)')); }
+    if (!page) return;
+    page.querySelector('[data-panier-vide]').hidden = n > 0;
+    page.querySelector('[data-panier-plein]').hidden = !n;
+    var corps = page.querySelector('[data-panier-lignes]'); corps.textContent = '';
+    p.forEach(function (x) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td'); td1.textContent = x.nom;
+      var pu = document.createElement('small'); pu.className = 'muted'; pu.textContent = ' · ' + fmt(x.prix) + t(' l\'unité', ' each'); td1.appendChild(pu);
+      var td2 = document.createElement('td'); var q = document.createElement('input');
+      q.type = 'number'; q.min = '1'; q.max = '999'; q.value = x.qte; q.className = 'panier-qte'; q.setAttribute('aria-label', t('Quantité : ', 'Quantity: ') + x.nom);
+      q.addEventListener('change', function () { var v = Math.max(1, Math.min(999, parseInt(q.value, 10) || 1)); var l = lire(); l.forEach(function (y) { if (y.id === x.id) y.qte = v; }); ecrire(l); });
+      td2.appendChild(q);
+      var td3 = document.createElement('td'); td3.textContent = fmt(x.prix * x.qte);
+      var td4 = document.createElement('td'); var r = document.createElement('button');
+      r.type = 'button'; r.className = 'btn btn-sm btn-line'; r.textContent = '✕'; r.setAttribute('aria-label', t('Retirer ', 'Remove ') + x.nom);
+      r.addEventListener('click', function () { ecrire(lire().filter(function (y) { return y.id !== x.id; })); });
+      td4.appendChild(r);
+      [td1, td2, td3, td4].forEach(function (td) { tr.appendChild(td); }); corps.appendChild(tr);
+    });
+    page.querySelector('[data-panier-total]').textContent = fmt(total(p));
+  }
+  window.addEventListener('storage', function (e) { if (e.key === CLE) maj(); });
+  maj();
+  if (!page) return;
+
+  page.querySelector('[data-panier-vider]').addEventListener('click', function () { if (window.confirm(t('Vider le panier ?', 'Empty the cart?'))) ecrire([]); });
+  var f = page.querySelector('.panier-form'), err = f.querySelector('.error');
+  var val = function (n) { return f.elements[n].value.trim(); };
+  function message() {
+    var p = lire(), lignes = [t('Commande — site ZintaServices', 'Order — ZintaServices website'), ''];
+    p.forEach(function (x) { lignes.push('- ' + x.qte + ' × ' + x.nom + ' : ' + fmt(x.prix * x.qte)); });
+    lignes.push('', t('Total indicatif : ', 'Estimated total: ') + fmt(total(p)), '', t('Nom : ', 'Name: ') + val('nom'));
+    if (val('org')) lignes.push(t('Établissement : ', 'School: ') + val('org'));
+    if (val('tel')) lignes.push(t('Téléphone : ', 'Phone: ') + val('tel'));
+    if (val('ville')) lignes.push(t('Ville / commune : ', 'Town / district: ') + val('ville'));
+    lignes.push(t('Réception : ', 'Receiving: ') + val('reception'));
+    if (val('note')) lignes.push(t('Remarque : ', 'Note: ') + val('note'));
+    return lignes.join('\n');
+  }
+  function envoyer(comment) {
+    if (!val('nom')) { err.textContent = t('Indiquez votre nom.', 'Please enter your name.'); err.hidden = false; f.elements.nom.classList.add('invalid'); f.elements.nom.focus(); return; }
+    err.hidden = true; f.elements.nom.classList.remove('invalid');
+    var m = message();
+    if (comment === 'mail') window.location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(t('Commande — site ZintaServices', 'Order — ZintaServices website')) + '&body=' + encodeURIComponent(m);
+    else if (comment === 'copy') {
+      var fini = function () { var b = f.querySelector('[data-panier-envoi="copy"]'), a = b.innerHTML; b.textContent = t('✓ Commande copiée', '✓ Order copied'); setTimeout(function () { b.innerHTML = a; }, 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(m).then(fini, function () { window.prompt(t('Copiez la commande :', 'Copy the order:'), m); });
+      else window.prompt(t('Copiez la commande :', 'Copy the order:'), m);
+    } else window.location.href = 'https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent(m);
+  }
+  f.addEventListener('submit', function (e) { e.preventDefault(); envoyer('wa'); });
+  Array.prototype.forEach.call(f.querySelectorAll('[data-panier-envoi]'), function (b) { b.addEventListener('click', function () { envoyer(b.getAttribute('data-panier-envoi')); }); });
+})();

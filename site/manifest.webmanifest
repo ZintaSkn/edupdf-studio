@@ -9,7 +9,7 @@
   "display": "standalone",
   "background_color": "#001871",
   "theme_color": "#001871",
-  "description": "SknEDU-studio, logiciels et équipement des écoles en Côte d'Ivoire.",
+  "description": "Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments en Côte d'Ivoire.",
   "icons": [
     {
       "src": "/img/zinta-192.png",
@@ -31,12 +31,16 @@
   ],
   "shortcuts": [
     {
-      "name": "Logiciels",
+      "name": "Logiciels pédagogiques",
       "url": "/logiciels/"
     },
     {
-      "name": "Télécharger SknEDU-studio",
-      "url": "/sknedu-studio/telecharger/"
+      "name": "Fournitures scolaires",
+      "url": "/fournitures/"
+    },
+    {
+      "name": "Votre panier",
+      "url": "/panier/"
     },
     {
       "name": "Simulateur de devis",

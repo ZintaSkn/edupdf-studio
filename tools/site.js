@@ -50,15 +50,16 @@ const PAGES = {
   electronique: { fr: '/electronique/', en: '/en/electronics/' },
   privacy: { fr: '/confidentialite/', en: '/en/privacy/' },
   contact: { fr: '/contact/', en: '/en/contact/' },
+  panier: { fr: '/panier/', en: '/en/cart/' },
   legal: { fr: '/mentions-legales/', en: '/en/legal-notice/' },
   ecoles: { fr: '/etablissements/', en: '/en/schools/' },
   sknia: { fr: '/sknia-detector/', en: '/en/sknia-detector/' },
   logiciels: { fr: '/logiciels/', en: '/en/software/' },
 };
 const SOFT = ['logiciel', 'download', 'pricing', 'order'];
-// Le bio reste accessible (accueil, pied de page) mais ne figure plus dans le menu principal, tourné vers les écoles.
-const NAV = [['home', 'Accueil', 'Home'], ['ecoles', 'Établissements', 'Schools'], ['logiciel', 'SknEDU-studio', 'SknEDU-studio'], ['logiciels', 'Logiciels', 'Software'], ['fournitures', 'Fournitures', 'Supplies'], ['electronique', 'Électronique', 'Electronics'], ['contact', 'Contact', 'Contact']];
-const SCOLAIRE = ['logiciel', 'fournitures', 'electronique']; // univers « équiper l'établissement »
+// Menu : les 4 grandes sections (logiciels pédagogiques, fournitures, électronique, bio), puis l'offre établissements et le contact.
+const NAV = [['home', 'Accueil', 'Home'], ['logiciels', 'Logiciels pédagogiques', 'Teaching software'], ['fournitures', 'Fournitures scolaires', 'School supplies'], ['electronique', 'Électronique', 'Electronics'], ['bio', 'Bio et compléments', 'Organic & supplements'], ['ecoles', 'Établissements', 'Schools'], ['contact', 'Contact', 'Contact']];
+const SECTIONS = ['logiciels', 'fournitures', 'electronique', 'bio']; // les 4 grandes sections, dans l'ordre du menu
 const SUBNAV = [['logiciel', 'Présentation', 'Overview'], ['download', 'Télécharger', 'Download'], ['pricing', 'Tarifs', 'Pricing'], ['order', 'Commander une licence', 'Order a licence']];
 
 const ICON = {
@@ -82,19 +83,61 @@ function shot(name, alt, lang, { eager = false, cls = '' } = {}) {
 
 // ------------------------------------------------------------------ univers (accueil, pied de page, pages produits)
 const UNIVERS = [
-  { key: 'logiciel', cls: 'u-soft', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy">',
-    fr: ['Logiciel SknEDU-studio', 'L\'éditeur PDF hors ligne des enseignants : modifier les sujets, corriger les copies, OCR, conversions Office, assistant IA.', ['Essai gratuit 30 jours', 'Windows · macOS · Linux', `Établissements : ${price(offre('etab-1a').prix, 'fr')} par poste (un ordinateur) et par an`]],
-    en: ['SknEDU-studio software', 'The offline PDF editor for teachers: edit worksheets, grade papers, OCR, Office conversions, AI assistant.', ['30-day free trial', 'Windows · macOS · Linux', `Schools: ${price(offre('etab-1a').prix, 'en')} per seat (one computer) per year`]] },
+  { key: 'logiciels', cls: 'u-soft', ic: '<img src="/img/logo-96.png" width="48" height="48" alt="" loading="lazy">',
+    fr: ['Logiciels pédagogiques', 'SknEDU-studio, l\'éditeur PDF hors ligne des enseignants (modifier les sujets, corriger les copies, OCR, assistant IA), SknIADetector et les logiciels de gestion des écoles.', ['SknEDU-studio : essai gratuit 30 jours', 'SknIADetector', 'Gestion des écoles : SGE, vacations, suivi financier']],
+    en: ['Teaching software', 'SknEDU-studio, the offline PDF editor for teachers (edit worksheets, grade papers, OCR, AI assistant), SknIADetector and school management software.', ['SknEDU-studio: 30-day free trial', 'SknIADetector', 'School management: SGE, teaching hours, finances']] },
   { key: 'fournitures', cls: 'u-four', ic: '✏️',
     fr: ['Fournitures scolaires et de bureau', 'Écriture, cahiers et papier, classement, matériel de classe et petit matériel de bureau, pour l\'école comme pour l\'entreprise.', ['Listes de rentrée', 'Écoles et entreprises', 'Commandes en quantité']],
     en: ['School and office supplies', 'Writing, notebooks and paper, filing, classroom supplies and office essentials, for school and for business.', ['Back-to-school lists', 'Schools and businesses', 'Bulk orders']] },
-  { key: 'bio', cls: 'u-bio', ic: '🌿',
-    fr: ['Compléments alimentaires et produits bio', 'Une sélection de compléments alimentaires et de produits naturels et bio, pour accompagner une alimentation variée et équilibrée.', ['Compléments', 'Alimentation bio', 'Soins naturels']],
-    en: ['Food supplements and organic products', 'A selection of food supplements and natural and organic products, alongside a varied and balanced diet.', ['Supplements', 'Organic food', 'Natural care']] },
   { key: 'electronique', cls: 'u-elec', ic: '💻',
     fr: ['Appareils et accessoires électroniques et informatiques', 'Appareils, accessoires informatiques, stockage, charge et énergie, impression et réseau : pour travailler, enseigner et rester connecté.', ['Accessoires', 'Stockage', 'Charge et énergie']],
     en: ['Electronic and computer devices and accessories', 'Devices, computer accessories, storage, charging and power, printing and networking: to work, teach and stay connected.', ['Accessories', 'Storage', 'Charging and power']] },
+  { key: 'bio', cls: 'u-bio', ic: '🌿',
+    fr: ['Compléments alimentaires et produits bio', 'Une sélection de compléments alimentaires et de produits naturels et bio, pour accompagner une alimentation variée et équilibrée.', ['Compléments', 'Alimentation bio', 'Soins naturels']],
+    en: ['Food supplements and organic products', 'A selection of food supplements and natural and organic products, alongside a varied and balanced diet.', ['Supplements', 'Organic food', 'Natural care']] },
 ];
+
+// ------------------------------------------------------------------ catalogue (tools/catalogue.csv)
+// Tableur à ouvrir dans Excel ou Google Sheets (séparateur « ; » ou « , », UTF-8). Une ligne par produit :
+// section (fournitures, electronique ou bio) ; reference (unique, lettres, chiffres, tirets) ; nom ; nom_en ;
+// prix (FCFA, nombre entier) ; unite (ex. « le paquet de 10 ») ; unite_en ; description ; description_en ;
+// photo (fichier placé dans site/img/produits/, ex. cahier-200p.webp) ; disponible (oui ou non).
+// Les lignes vides et celles qui commencent par « # » sont ignorées. Sans produit, la section garde son formulaire de demande.
+const CATALOGUE_SECTIONS = ['fournitures', 'electronique', 'bio'];
+function lireCatalogue(fichier) {
+  if (!fs.existsSync(fichier)) return [];
+  const texte = fs.readFileSync(fichier, 'utf8').replace(/^\uFEFF/, '');
+  const sep = (texte.split(/\r?\n/)[0].match(/;/g) || []).length >= (texte.split(/\r?\n/)[0].match(/,/g) || []).length ? ';' : ',';
+  const lignes = []; let champ = '', ligne = [], guillemets = false;
+  for (let i = 0; i < texte.length; i++) {
+    const ch = texte[i];
+    if (guillemets) { if (ch === '"' && texte[i + 1] === '"') { champ += '"'; i++; } else if (ch === '"') guillemets = false; else champ += ch; }
+    else if (ch === '"') guillemets = true;
+    else if (ch === sep) { ligne.push(champ); champ = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texte[i + 1] === '\n') i++; ligne.push(champ); lignes.push(ligne); ligne = []; champ = ''; }
+    else champ += ch;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  const [tete, ...rangs] = lignes.filter((l) => l.some((c) => c.trim()) && !String(l[0]).trim().startsWith('#'));
+  if (!tete) return [];
+  const cols = tete.map((c) => c.trim().toLowerCase());
+  const vus = new Set(); const erreurs = [];
+  const produits = rangs.map((r, n) => {
+    const o = Object.fromEntries(cols.map((c, i) => [c, String(r[i] || '').trim()]));
+    const ou = `ligne ${n + 2}`;
+    if (!CATALOGUE_SECTIONS.includes(o.section)) erreurs.push(`${ou} : section « ${o.section} » inconnue`);
+    if (!/^[a-z0-9][a-z0-9-]*$/i.test(o.reference)) erreurs.push(`${ou} : référence « ${o.reference} » invalide`);
+    else if (vus.has(o.reference)) erreurs.push(`${ou} : référence « ${o.reference} » en double`); else vus.add(o.reference);
+    if (!o.nom) erreurs.push(`${ou} : nom manquant`);
+    const prix = Number(String(o.prix).replace(/[^\d]/g, ''));
+    if (!prix) erreurs.push(`${ou} : prix manquant ou invalide`);
+    if (o.photo && (!/^[\w.-]+\.(webp|jpe?g|png|avif)$/i.test(o.photo) || !fs.existsSync(path.join(OUT, 'img', 'produits', o.photo)))) erreurs.push(`${ou} : photo « ${o.photo} » introuvable dans site/img/produits/`);
+    return { ...o, prix, dispo: !/^(non|no|0|false)$/i.test(o.disponible || 'oui') };
+  });
+  if (erreurs.length) throw new Error('Catalogue (tools/catalogue.csv) :\n  ' + erreurs.join('\n  '));
+  return produits;
+}
+const CATALOGUE = lireCatalogue(process.env.ZINTA_CATALOGUE || path.join(__dirname, 'catalogue.csv'));
 
 // ------------------------------------------------------------------ fichiers téléchargeables
 // Liste produite par tools/telechargements.js (versions, tailles, empreintes SHA-256, adresses GitHub ou zintaservices.com).
@@ -116,7 +159,7 @@ let ASSET_V = '';
 const LONGUEURS = [];
 // Versions publiées, lues par le navigateur pour signaler une nouvelle version (comparées à la dernière visite, sur l'appareil).
 const VERSIONS_META = Object.entries(DL).map(([id, L]) => `${id}=${L.version}`).join(',');
-function layout({ lang, key, title, desc, body, head = '', og }) {
+function layout({ lang, key, title, desc, body, head = '', og, noindex = false }) {
   if (title.length > 60) title = title.replace(/ (\||—) ZintaServices$/, '');
   if (title.length > 60 || desc.length > 160) LONGUEURS.push(`${PAGES[key][lang]} : titre ${title.length}, description ${desc.length}`);
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
@@ -124,11 +167,11 @@ function layout({ lang, key, title, desc, body, head = '', og }) {
   const url = BASE + p[lang];
   const inSoft = SOFT.includes(key);
   const ogImg = og || (inSoft ? `og-${lang}.jpg` : `og-zinta-${lang}.jpg`);
-  const cur = (k) => (k === key || (k === 'logiciel' && inSoft) || (k === 'logiciels' && key === 'sknia') ? ' aria-current="page"' : '');
+  const cur = (k) => (k === key || (k === 'logiciels' && (inSoft || key === 'sknia')) ? ' aria-current="page"' : '');
   const nav = NAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${cur(k)}>${tr(fr, en).replace(/&/g, '&amp;')}</a>`).join('');
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.png" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   const prodLinks = UNIVERS.map((u) => `<li><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></li>`).join('');
-  const siteLinks = [['logiciels', 'Tous nos logiciels', 'All our software'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
+  const siteLinks = [['ecoles', 'Offre établissements', 'School offer'], ['panier', 'Votre panier', 'Your cart'], ['download', 'Télécharger SknEDU-studio', 'Download SknEDU-studio'], ['pricing', 'Tarifs du logiciel', 'Software pricing'], ['order', 'Commander une licence', 'Order a licence'], ['sknia', 'SknIADetector (similitude et IA)', 'SknIADetector (similarity and AI)'], ['privacy', 'Confidentialité', 'Privacy'], ['legal', 'Mentions légales', 'Legal notice'], ['contact', 'Contact', 'Contact']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -146,7 +189,7 @@ function layout({ lang, key, title, desc, body, head = '', og }) {
 <link rel="icon" href="/img/zinta.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/zinta-32.png">
 <link rel="apple-touch-icon" href="/img/zinta-180.png">
-<link rel="manifest" href="/manifest.webmanifest">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="manifest" href="/manifest.webmanifest">
 <meta name="zinta-versions" content="${VERSIONS_META}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${VENDEUR}">
@@ -203,6 +246,7 @@ ${body}
     <p>© ${YEAR} ${VENDEUR} — ${TITULAIRE}. ${tr(`« SknEDU-studio » et son logo sont des marques réservées. Le code source est libre (AGPL-3.0) ; les licences payantes donnent accès aux fonctions Premium, au support et à la formation — <a href="${PAGES.ecoles.fr}#licence">en savoir plus</a>.`, `“SknEDU-studio” and its logo are reserved trademarks. The source code is free software (AGPL-3.0); paid licences give access to Premium features, support and training — <a href="${PAGES.ecoles.en}#licence">learn more</a>.`)}</p>
   </div>
 </footer>
+<a class="panier-float" href="${PAGES.panier[lang]}" data-panier-lien hidden>🛒 <span>${tr('Panier', 'Cart')}</span> <b data-panier-nb>0</b></a>
 <a class="wa-float" href="https://wa.me/${WA}" rel="noopener" aria-label="${tr('Écrire sur WhatsApp', 'Message us on WhatsApp')}">${ICON.wa}<span>WhatsApp</span></a>
 </body>
 </html>
@@ -241,11 +285,9 @@ ${items}
 
 function home(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
-  const SCO = UNIVERS.filter((u) => SCOLAIRE.includes(u.key));
-  const bio = UNIVERS.find((u) => u.key === 'bio');
+  const SCO = UNIVERS;
   const etab = OFFRES.find((o) => o.edition === 'etablissement');
-  const tiles = SCO.map((u) => `<a class="tile ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span>${u[lang][0]}</span></a>`).join('\n')
-    + `\n<a class="tile tile-etab" href="${PAGES.ecoles[lang]}"><span class="tile-ic" aria-hidden="true">🏫</span><span>${tr('Offre établissements', 'School offer')}</span></a>`;
+  const tiles = SCO.map((u) => `<a class="tile ${u.cls}" href="${PAGES[u.key][lang]}"><span class="tile-ic" aria-hidden="true">${u.ic}</span><span>${u[lang][0]}</span></a>`).join('\n');
   const cards = SCO.map((u) => `<article class="ucard ${u.cls}">
       <span class="ucard-ic" aria-hidden="true">${u.ic}</span>
       <h3><a href="${PAGES[u.key][lang]}">${u[lang][0]}</a></h3>
@@ -263,7 +305,7 @@ function home(lang) {
     <div class="hero-txt">
       <p class="eyebrow">${VENDEUR} · Côte d'Ivoire</p>
       <h1>${tr('Corrigez vos copies plus vite. <em>Équipez votre école</em> sans complication.', 'Grade papers faster. <em>Equip your school</em> without the hassle.')}</h1>
-      <p class="lead">${tr('Le logiciel SknEDU-studio pour vos enseignants, les fournitures et le matériel informatique de l\'établissement : un seul interlocuteur, une réponse sur WhatsApp, un paiement en Mobile Money.', 'The SknEDU-studio software for your teachers, plus supplies and IT equipment for your school: one contact, answers on WhatsApp, payment by Mobile Money.')}</p>
+      <p class="lead">${tr('Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments : un seul interlocuteur, un seul panier, une réponse sur WhatsApp et un paiement en Mobile Money.', 'Teaching software, school supplies, electronics, organic products and supplements: one contact, one cart, answers on WhatsApp and Mobile Money payment.')}</p>
       <div class="cta">
         <a class="btn btn-gold btn-lg" href="${PAGES.download[lang]}">${ICON.down} ${tr('Essai gratuit 30 jours', '30-day free trial')}</a>
         <a class="btn btn-ghost btn-lg" href="${PAGES.ecoles[lang]}">🏫 ${tr('Devis pour mon établissement', 'Quote for my school')}</a>
@@ -304,8 +346,8 @@ ${tiles}
 
 <section class="sec sec-alt" id="univers">
   <div class="wrap">
-    <h2 class="h2c">${tr('Équiper votre établissement', 'Equip your school')}</h2>
-    <p class="intro">${tr('Le logiciel, les fournitures et le matériel informatique, chez un seul interlocuteur : vous envoyez votre besoin, nous vous répondons avec la disponibilité, le prix et un devis.', 'Software, supplies and IT equipment from a single contact: send us what you need and we reply with availability, price and a quote.')}</p>
+    <h2 class="h2c">${tr('Nos 4 univers', 'Our 4 sections')}</h2>
+    <p class="intro">${tr('Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments, chez un seul interlocuteur : vous envoyez votre besoin, nous vous répondons avec la disponibilité, le prix et un devis.', 'Teaching software, school supplies, electronics, organic products and supplements from a single contact: send us what you need and we reply with availability, price and a quote.')}</p>
     <div class="ucards">
 ${cards}
     </div>
@@ -332,19 +374,6 @@ ${cards}
   </div>
 </section>
 ${temoignages(lang)}
-<section class="sec sec-tight">
-  <div class="wrap">
-    <div class="card also u-bio">
-      <span class="ucard-ic" aria-hidden="true">${bio.ic}</span>
-      <div>
-        <p class="kicker">${tr('Aussi chez ZintaServices', 'Also at ZintaServices')}</p>
-        <h2><a href="${PAGES.bio[lang]}">${bio[lang][0]}</a></h2>
-        <p>${bio[lang][1]}</p>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section class="band">
   <div class="wrap band-row">
     <div><h2>${tr('Une liste, une question, un devis ?', 'A list, a question, a quote?')}</h2><p>${tr('Envoyez-nous votre demande : nous vous répondons rapidement.', 'Send us your request: we will get back to you quickly.')}</p></div>
@@ -352,8 +381,8 @@ ${temoignages(lang)}
   </div>
 </section>`;
   return layout({ lang, key: 'home', body,
-    title: tr('SknEDU-studio et équipement des écoles | ZintaServices', 'SknEDU-studio and school equipment | ZintaServices'),
-    desc: tr(`SknEDU-studio pour les enseignants (essai gratuit 30 jours, ${price(etab.prix, 'fr')} par poste et par an), fournitures et matériel pour les écoles. Wave ou MTN MoMo.`, `SknEDU-studio for teachers (30-day free trial, ${price(etab.prix, 'en')} per computer per year), supplies and IT equipment for schools. Wave or MTN MoMo.`),
+    title: tr('Logiciels, fournitures, électronique, bio | ZintaServices', 'Software, supplies, electronics, organic | ZintaServices'),
+    desc: tr(`Logiciels pédagogiques (SknEDU-studio : essai gratuit 30 jours), fournitures scolaires, électronique, bio et compléments. Un panier, Wave ou MTN MoMo.`, `Teaching software (SknEDU-studio: 30-day free trial), school supplies, electronics, organic products and supplements. One cart, Wave or MTN MoMo.`),
     head: `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` });
 }
 
@@ -573,6 +602,7 @@ function logiciels(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const btn = (f, label, primary) => `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${f.url}"${onZinta(f) ? '' : ' rel="noopener"'}>${ICON.down} <span>${label}</span><small class="dl-meta">${esc(f.nom)} — ${size(f.taille, lang)}</small></a>`;
   const meta = (id) => `<p class="sw-meta">${tr('Version', 'Version')} <b>${esc(DL[id].version)}</b> — ${tr('publiée le', 'released on')} ${day(DL[id].date, lang)}</p>`;
+  const ajout = (id, nom, prix) => `<button type="button" class="btn btn-line" data-panier-ajout data-id="logiciel:${id}" data-nom="${esc(nom)}" data-prix="${prix}">🛒 ${tr('Ajouter au panier', 'Add to cart')}</button>`;
   const card = ({ id, ic, name, tags, text, dls, links }) => `<article class="sw card" id="${id}">
       <div class="sw-head"><span class="sw-ic" aria-hidden="true">${ic}</span><div><h2>${name}</h2><p class="sw-tags">${tags.map((t) => `<span class="tag tag-p">${t}</span>`).join(' ')}</p></div></div>
       <p>${text}</p>
@@ -592,27 +622,27 @@ function logiciels(lang) {
       text: tr('Mesure le taux de similitude et repère les marques d\'écriture IA dans un mémoire ou une thèse avant le dépôt, avec un bilan selon le seuil de 20 % du CAMES. L\'analyse se fait sur votre ordinateur.', 'Measures the similarity rate and spots signs of AI writing in a dissertation or thesis before submission, with a report against the CAMES 20% threshold. The analysis runs on your computer.'),
       dls: `${meta('sknia-detector')}
       <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}${btn(I('source'), 'macOS / Linux')}</div>
-      <div class="sw-dls"><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a></div>`,
+      <div class="sw-dls"><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>${ajout('sknia-detector', tr('SknIADetector — licence 1 an', 'SknIADetector — 1-year licence'), PRIX_SKNIA)}</div>`,
       links: [[PAGES.sknia[lang], tr('Présentation et installation', 'Overview and installation')]] }),
     card({ id: 'vacations', ic: '🧮', name: tr('Calculateur des vacations', 'Teaching hours calculator'),
       tags: [tr(`${num(PRIX_VACATIONS, 'fr')} FCFA par école et par an`, `${num(PRIX_VACATIONS, 'en')} FCFA per school per year`), tr('Application en ligne', 'Web app'), tr('Fonctionne hors connexion', 'Works offline')],
       text: tr('Calcule automatiquement les vacations des enseignants d\'un établissement. Rien à télécharger : l\'application s\'ouvre dans le navigateur, et Chrome ou Edge proposent de l\'installer sur l\'ordinateur pour l\'utiliser hors connexion.', 'Automatically calculates the extra teaching hours paid to a school\'s teachers. Nothing to download: the app opens in the browser, and Chrome or Edge offer to install it on the computer to use it offline.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter le Calculateur des vacations pour mon école (${num(PRIX_VACATIONS, 'fr')} FCFA par an).`, `Hello, I would like to buy the Teaching hours calculator for my school (${num(PRIX_VACATIONS, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a></div>
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter le Calculateur des vacations pour mon école (${num(PRIX_VACATIONS, 'fr')} FCFA par an).`, `Hello, I would like to buy the Teaching hours calculator for my school (${num(PRIX_VACATIONS, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>${ajout('calculateur-vacations', tr('Calculateur des vacations — 1 an, par école', 'Teaching hours calculator — 1 year, per school'), PRIX_VACATIONS)}</div>
       <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo.', 'Pay with Wave or MTN MoMo.')}</p>`,
       links: [[PAGES.contact[lang], tr('Mise en place pour votre établissement', 'Set-up for your school')]] }),
     card({ id: 'suivi-financier', ic: '💰', name: tr('Suivi financier', 'Financial tracker'),
       tags: [tr(`${num(5000, 'fr')} FCFA, paiement unique`, `${num(5000, 'en')} FCFA, one-time payment`), tr('Fonctionne dans le navigateur', 'Runs in the browser')],
       text: tr('Suivez les recettes, les dépenses et la scolarité de votre établissement en FCFA : caisse, effectifs et tarif par classe, reste à encaisser, sauvegardes et export CSV. Un seul fichier, sans installation ; les données restent sur votre ordinateur.', 'Track your school\'s income, expenses and tuition in FCFA: cash book, enrolment and fees per class, amount still due, backups and CSV export. A single file, no installation; the data stays on your computer.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite acheter le logiciel Suivi financier (5 000 FCFA).', 'Hello, I would like to buy the Financial tracker software (5,000 FCFA).'))}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a><a class="btn btn-line" href="${SUIVI_DEMO}"${lang === 'fr' ? '' : ' hreflang="fr"'}>${tr('Essayer la démonstration', 'Try the demo (in French)')}</a></div>
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite acheter le logiciel Suivi financier (5 000 FCFA).', 'Hello, I would like to buy the Financial tracker software (5,000 FCFA).'))}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a><a class="btn btn-line" href="${SUIVI_DEMO}"${lang === 'fr' ? '' : ' hreflang="fr"'}>${tr('Essayer la démonstration', 'Try the demo (in French)')}</a>${ajout('suivi-financier', tr('Suivi financier — licence définitive', 'Financial tracker — lifetime licence'), 5000)}</div>
       <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo ; le fichier vous est envoyé après le paiement. La démonstration s\'ouvre dans le navigateur avec des données fictives ; rien n\'y est enregistré.', 'Pay with Wave or MTN MoMo; the file is sent to you after payment. The demo opens in the browser with sample data; nothing is saved.')}</p>`,
       links: [[PAGES.contact[lang], tr('Une question ? Contactez-nous', 'A question? Contact us')]] }),
     card({ id: 'sge', ic: '🏫', name: tr('SGE — gestion d\'établissement', 'SGE — school management'),
       tags: [tr(`${num(50000, 'fr')} FCFA par établissement et par an`, `${num(50000, 'en')} FCFA per school per year`), tr('Installation et formation incluses', 'Set-up and training included')],
       text: tr('Le logiciel de gestion complet d\'un établissement secondaire : inscriptions, scolarité et caisse (même hors connexion), notes et bulletins, fichiers AGFNE du ministère, vie scolaire, personnel et paie, comptabilité SYSCOHADA, espace parents. Il fonctionne sur un serveur : nous le mettons en service pour vous.', 'Complete management software for a secondary school: enrolment, tuition and cash desk (even offline), marks and report cards, ministry AGFNE files, school life, staff and payroll, SYSCOHADA accounting, parent portal. It runs on a server: we set it up for you.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a></div>`,
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a>${ajout('sge', tr('SGE — 1 an, par établissement', 'SGE — 1 year, per school'), 50000)}</div>`,
       links: [[PAGES.ecoles[lang], tr('Offre établissements', 'School offer')]] }),
   ].join('\n    ');
-  const body = `${pageHead(tr('Nos logiciels', 'Our software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'))}
+  const body = `${pageHead(tr('Logiciels pédagogiques', 'Teaching software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'))}
 <section class="sec">
   <div class="wrap sw-list">
     ${cards}
@@ -697,7 +727,27 @@ function category(key, lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const c = CATS[key]; const u = UNIVERS.find((x) => x.key === key); const L = c[lang];
   const fams = c.fam.map(([ic, tf, te, df, de]) => `<article class="feat"><span class="ic" aria-hidden="true">${ic}</span><h3>${tr(tf, te)}</h3><p>${tr(df, de)}</p></article>`).join('\n');
+  const produits = CATALOGUE.filter((p) => p.section === key);
+  const fiche = (p) => { const nom = lang === 'en' && p.nom_en ? p.nom_en : p.nom; const unite = lang === 'en' && p.unite_en ? p.unite_en : p.unite; const desc = lang === 'en' && p.description_en ? p.description_en : p.description;
+    return `<article class="prod card" id="p-${esc(p.reference)}">
+      ${p.photo ? `<img src="/img/produits/${esc(p.photo)}" alt="${esc(nom)}" loading="lazy" width="400" height="300">` : `<span class="prod-ic" aria-hidden="true">${c.ic}</span>`}
+      <h3>${esc(nom)}</h3>
+      ${desc ? `<p>${esc(desc)}</p>` : ''}
+      <p class="prod-prix"><b>${price(p.prix, lang)}</b>${unite ? ` <small>${esc(unite)}</small>` : ''}</p>
+      ${p.dispo ? `<button type="button" class="btn btn-gold" data-panier-ajout data-id="${esc(key + ':' + p.reference)}" data-nom="${esc(nom + (unite ? ' (' + unite + ')' : ''))}" data-prix="${p.prix}">${tr('Ajouter au panier', 'Add to cart')}</button>` : `<p class="prod-indispo">${tr('Momentanément indisponible', 'Temporarily unavailable')}</p>`}
+    </article>`; };
+  const catalogue = produits.length ? `<section class="sec" id="catalogue">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Nos produits', 'Our products')}</h2>
+    <p class="intro">${tr('Ajoutez les produits à votre panier, puis envoyez la commande sur WhatsApp ou par e-mail. Un article absent de la liste ? Utilisez le formulaire de demande plus bas.', 'Add products to your cart, then send the order on WhatsApp or by e-mail. Something missing? Use the request form below.')}</p>
+    <div class="prods">${produits.map(fiche).join('\n')}</div>
+  </div>
+</section>` : '';
+  const ldProduits = produits.filter((p) => p.photo).map((p) => ({ '@context': 'https://schema.org', '@type': 'Product', name: lang === 'en' && p.nom_en ? p.nom_en : p.nom, sku: p.reference,
+    image: `${BASE}/img/produits/${p.photo}`, description: (lang === 'en' && p.description_en ? p.description_en : p.description) || undefined, brand: { '@type': 'Brand', name: VENDEUR },
+    offers: { '@type': 'Offer', price: String(p.prix), priceCurrency: 'XOF', availability: p.dispo ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: `${BASE}${PAGES[key][lang]}#p-${p.reference}` } }));
   const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">${c.ic}</span> ${u[lang][0]}`, L.lead, { cls: c.cls })}
+${catalogue}
 <section class="sec">
   <div class="wrap">
     <h2 class="h2c">${tr('Ce que nous proposons', 'What we offer')}</h2>
@@ -760,7 +810,7 @@ ${fams}
     </div>
   </div>
 </section>`;
-  return layout({ lang, key, body, title: `${u[lang][0]} — ${VENDEUR}`, desc: L.desc });
+  return layout({ lang, key, body, title: `${u[lang][0]} — ${VENDEUR}`, desc: L.desc, head: ldProduits.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>\n`).join('') });
 }
 
 // ------------------------------------------------------------------ SknEDU-studio : contenu partagé
@@ -1231,7 +1281,7 @@ function privacy(lang) {
   <div class="wrap prose">
     <h2>${tr('Ce site', 'This website')}</h2>
     <ul>
-      <li>${tr('<b>Aucun cookie</b> et aucun traceur publicitaire. Pour fonctionner hors connexion, le site garde une copie de ses pages sur votre appareil, et retient les numéros de version déjà vus pour vous signaler une nouvelle version : ces données restent sur l\'appareil. La fréquentation est mesurée par Cloudflare Web Analytics, sans cookie ni identifiant personnel : nombre de visites, pages vues, pays et type d\'appareil, en chiffres globaux uniquement.', '<b>No cookies</b> and no advertising trackers. To work offline, the site keeps a copy of its pages on your device and remembers the version numbers you have seen, to tell you about new versions: this data stays on the device. Traffic is measured by Cloudflare Web Analytics, without cookies or personal identifiers: number of visits, pages viewed, country and device type, as totals only.')}</li>
+      <li>${tr('<b>Aucun cookie</b> et aucun traceur publicitaire. Pour fonctionner hors connexion, le site garde une copie de ses pages sur votre appareil, retient les numéros de version déjà vus pour vous signaler une nouvelle version, et garde le contenu de votre panier : ces données restent sur l\'appareil et ne nous sont jamais envoyées. La fréquentation est mesurée par Cloudflare Web Analytics, sans cookie ni identifiant personnel : nombre de visites, pages vues, pays et type d\'appareil, en chiffres globaux uniquement.', '<b>No cookies</b> and no advertising trackers. To work offline, the site keeps a copy of its pages on your device and remembers the version numbers you have seen, to tell you about new versions, and keeps the contents of your cart: this data stays on the device and is never sent to us. Traffic is measured by Cloudflare Web Analytics, without cookies or personal identifiers: number of visits, pages viewed, country and device type, as totals only.')}</li>
       <li>${tr('Les formulaires de demande et de commande fonctionnent <b>dans votre navigateur</b> : ils ne transmettent rien à notre serveur. Le message n\'est envoyé que si vous l\'envoyez vous-même, par WhatsApp ou par e-mail.', 'The request and order forms work <b>in your browser</b>: they send nothing to our server. The message is only sent if you send it yourself, by WhatsApp or e-mail.')}</li>
       <li>${tr('Le site est hébergé par Cloudflare (Cloudflare Pages), qui peut traiter des données techniques de connexion (adresse IP, navigateur) pour acheminer les pages et protéger le service.', 'The site is hosted by Cloudflare (Cloudflare Pages), which may process technical connection data (IP address, browser) to deliver pages and protect the service.')}</li>
       <li>${STUDIO_ZINTA ? tr('Les logiciels se téléchargent depuis telechargements.zintaservices.com, hébergé par Cloudflare (R2), qui reçoit les mêmes données techniques de connexion que pour ce site.', 'Software downloads come from telechargements.zintaservices.com, hosted by Cloudflare (R2), which receives the same technical connection data as for this site.') : tr('La page Télécharger demande à GitHub (api.github.com) le numéro et les fichiers de la dernière version, et les téléchargements se font depuis GitHub : GitHub reçoit alors les mêmes données techniques de connexion.', 'The Download page asks GitHub (api.github.com) for the number and files of the latest version, and downloads come from GitHub: GitHub then receives the same technical connection data.')}</li>
@@ -1314,7 +1364,7 @@ function contact(lang) {
 </section>
 ${assistant}`;
   return layout({ lang, key: 'contact', body,
-    title: tr('Contact — ZintaServices', 'Contact — ZintaServices'),
+    title: tr('Contact — ZintaServices', 'Contact us — ZintaServices'),
     desc: tr(`Contactez ZintaServices : WhatsApp ${PHONE}, e-mail ${EMAIL}. Logiciel SknEDU-studio, fournitures, produits bio, électronique.`, `Contact ZintaServices: WhatsApp ${PHONE}, e-mail ${EMAIL}. SknEDU-studio software, supplies, organic products, electronics.`) });
 }
 
@@ -1377,7 +1427,7 @@ function notFound() {
   <a href="/"><img src="/img/zinta.svg" width="96" height="96" alt="ZintaServices"></a>
   <h1>Page introuvable</h1>
   <p>Cette page n'existe pas ou a été déplacée.</p>
-  <p class="cta"><a class="btn btn-gold" href="/">Accueil</a> <a class="btn btn-line" href="/sknedu-studio/">SknEDU-studio</a> <a class="btn btn-line" href="/contact/">Contact</a></p>
+  <p class="cta"><a class="btn btn-gold" href="/">Accueil</a> ${SECTIONS.map((k) => `<a class="btn btn-line" href="${PAGES[k].fr}">${NAV.find((n) => n[0] === k)[1]}</a>`).join(' ')} <a class="btn btn-line" href="/contact/">Contact</a></p>
   <p lang="en" class="muted">Page not found — <a href="/en/">English home page</a></p>
 </main>
 </body>
@@ -1391,11 +1441,57 @@ function write(rel, content) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, content);
 }
+function panier(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const sections = SECTIONS.map((k) => `<a class="btn btn-line" href="${PAGES[k][lang]}">${UNIVERS.find((u) => u.key === k)[lang][0]}</a>`).join('');
+  const body = `${pageHead(`🛒 ${tr('Votre panier', 'Your cart')}`, tr('Logiciels, fournitures, électronique, bio : une seule commande, envoyée sur WhatsApp ou par e-mail.', 'Software, supplies, electronics, organic products: one order, sent on WhatsApp or by e-mail.'))}
+<section class="sec">
+  <div class="wrap panier" data-panier>
+    <noscript><p class="card">${tr('Le panier a besoin de JavaScript. Vous pouvez aussi nous écrire directement sur WhatsApp au', 'The cart needs JavaScript. You can also message us on WhatsApp at')} <a href="https://wa.me/${WA}">${PHONE}</a>.</p></noscript>
+    <div class="card panier-vide" data-panier-vide hidden>
+      <h2>${tr('Votre panier est vide', 'Your cart is empty')}</h2>
+      <p>${tr('Choisissez des produits dans nos 4 univers :', 'Pick products from our 4 sections:')}</p>
+      <p class="cta">${sections}</p>
+    </div>
+    <div class="order-grid" data-panier-plein hidden>
+      <div class="card">
+        <h2>${tr('Articles', 'Items')}</h2>
+        <div class="table-wrap"><table class="panier-table">
+          <thead><tr><th>${tr('Article', 'Item')}</th><th>${tr('Quantité', 'Quantity')}</th><th>${tr('Montant', 'Amount')}</th><th><span class="sr-only">${tr('Retirer', 'Remove')}</span></th></tr></thead>
+          <tbody data-panier-lignes></tbody>
+          <tfoot><tr><th colspan="2">${tr('Total indicatif', 'Estimated total')}</th><td colspan="2"><b data-panier-total></b></td></tr></tfoot>
+        </table></div>
+        <p class="muted small">${tr('Prix indicatifs : nous confirmons la disponibilité et le montant avant tout paiement (Wave ou MTN MoMo).', 'Indicative prices: we confirm availability and the amount before any payment (Wave or MTN MoMo).')}</p>
+        <p><button type="button" class="btn btn-sm btn-line" data-panier-vider>${tr('Vider le panier', 'Empty the cart')}</button></p>
+      </div>
+      <aside class="card">
+        <h2>${tr('Vos coordonnées', 'Your details')}</h2>
+        <form class="form panier-form" novalidate>
+          <label class="full"><span>${tr('Nom et prénom', 'Full name')} <span class="req">*</span></span><input type="text" name="nom" autocomplete="name"></label>
+          <label class="full">${tr('Établissement (facultatif)', 'School (optional)')}<input type="text" name="org" autocomplete="organization"></label>
+          <label class="full">${tr('Téléphone (facultatif)', 'Phone (optional)')}<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+225 …"></label>
+          <label class="full">${tr('Ville / commune (facultatif)', 'Town / district (optional)')}<input type="text" name="ville" autocomplete="address-level2"></label>
+          <label class="full">${tr('Réception', 'Receiving')}<select name="reception"><option>${tr('À convenir', 'To be agreed')}</option><option>${tr('Livraison', 'Delivery')}</option><option>${tr('Retrait', 'Pick-up')}</option></select></label>
+          <label class="full">${tr('Remarque (facultatif)', 'Note (optional)')}<textarea name="note" rows="3"></textarea></label>
+          <p class="error" role="alert" hidden></p>
+          <div class="send">
+            <button class="btn btn-wa" type="submit">${ICON.wa} ${tr('Envoyer par WhatsApp', 'Send by WhatsApp')}</button>
+            <button class="btn btn-navy" type="button" data-panier-envoi="mail">${ICON.mail} ${tr('Envoyer par e-mail', 'Send by e-mail')}</button>
+            <button class="btn btn-line" type="button" data-panier-envoi="copy">${ICON.copy} ${tr('Copier', 'Copy')}</button>
+          </div>
+          <p class="muted small">${tr('Le panier reste sur votre appareil. Rien n\'est envoyé à notre serveur : la commande s\'ouvre dans votre WhatsApp ou votre messagerie, et c\'est vous qui l\'envoyez.', 'The cart stays on your device. Nothing is sent to our server: the order opens in your WhatsApp or e-mail app, and you send it yourself.')}</p>
+        </form>
+      </aside>
+    </div>
+  </div>
+</section>`;
+  return layout({ lang, key: 'panier', body, title: `${tr('Votre panier', 'Your cart')} — ${VENDEUR}`, desc: tr('Votre commande ZintaServices : logiciels, fournitures, électronique, bio et compléments.', 'Your ZintaServices order: software, supplies, electronics, organic products and supplements.'), noindex: true });
+}
 function build() {
   const css = fs.readFileSync(path.join(OUT, 'assets', 'site.css'));
   const js = fs.readFileSync(path.join(OUT, 'assets', 'site.js'));
   ASSET_V = crypto.createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
-  const builders = { home, ecoles, sknia, logiciels, logiciel, download, pricing, order, privacy, contact, legal };
+  const builders = { home, ecoles, sknia, logiciels, logiciel, download, pricing, order, privacy, contact, legal, panier };
   for (const [k, fn] of Object.entries(builders)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], fn(lang));
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
@@ -1404,7 +1500,7 @@ function build() {
   const stale = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html') && !made.has(path.relative(OUT, p).split(path.sep).join('/'))) stale.push(p); } })(OUT);
   if (LONGUEURS.length) console.warn('Titres > 60 ou descriptions > 160 caractères :\n  ' + LONGUEURS.join('\n  '));
   if (stale.length) console.warn('Pages obsolètes (plus générées) :\n  ' + stale.join('\n  '));
-  const urls = Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => `  <url><loc>${BASE + p[l]}</loc>${['fr', 'en'].map((h) => `<xhtml:link rel="alternate" hreflang="${h}" href="${BASE + p[h]}"/>`).join('')}</url>`));
+  const urls = Object.entries(PAGES).filter(([k]) => k !== 'panier').map(([, p]) => p).flatMap((p) => ['fr', 'en'].map((l) => `  <url><loc>${BASE + p[l]}</loc>${['fr', 'en'].map((h) => `<xhtml:link rel="alternate" hreflang="${h}" href="${BASE + p[h]}"/>`).join('')}</url>`));
   write('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
   // Contact pour signaler une faille (RFC 9116) ; à renouveler avant l'échéance
   write('/.well-known/security.txt', `Contact: mailto:${(require('../package.json').commercial || {}).email}\nExpires: 2027-11-01T00:00:00.000Z\nPreferred-Languages: fr, en\nCanonical: ${BASE}/.well-known/security.txt\nPolicy: https://github.com/ZintaSkn/edupdf-studio/blob/main/docs/SECURITE.md\n`);
@@ -1412,14 +1508,14 @@ function build() {
   write('/manifest.webmanifest', JSON.stringify({
     name: 'ZintaServices', short_name: 'Zinta', lang: 'fr', dir: 'ltr', start_url: '/?source=app', scope: '/', id: '/',
     display: 'standalone', background_color: '#001871', theme_color: '#001871',
-    description: 'SknEDU-studio, logiciels et équipement des écoles en Côte d\'Ivoire.',
+    description: 'Logiciels pédagogiques, fournitures scolaires, électronique, bio et compléments en Côte d\'Ivoire.',
     icons: [{ src: '/img/zinta-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/img/zinta-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/img/zinta.svg', sizes: 'any', type: 'image/svg+xml' }],
-    shortcuts: [{ name: 'Logiciels', url: '/logiciels/' }, { name: 'Télécharger SknEDU-studio', url: PAGES.download.fr }, { name: 'Simulateur de devis', url: PAGES.ecoles.fr + '#simulateur' }],
+    shortcuts: [{ name: 'Logiciels pédagogiques', url: PAGES.logiciels.fr }, { name: 'Fournitures scolaires', url: PAGES.fournitures.fr }, { name: 'Votre panier', url: PAGES.panier.fr }, { name: 'Simulateur de devis', url: PAGES.ecoles.fr + '#simulateur' }],
   }, null, 2) + '\n');
   write('/sw.js', `// ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
 'use strict';
 const CACHE = 'zinta-${ASSET_V}';
-const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.panier.fr}', '${PAGES.panier.en}', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
 self.addEventListener('message', (e) => { if (e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
