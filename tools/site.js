@@ -596,9 +596,9 @@ const dlBouton = (lang, cls = 'btn btn-gold btn-lg') => {
   return `<a class="${cls}" href="${f('win-setup').url}" data-dl-os data-mac="${PAGES.download[lang]}" data-linux="${f('linux').url}" data-mobile="${wa}" data-l-mac="${tr('Télécharger pour macOS', 'Download for macOS')}" data-l-linux="${tr('Télécharger pour Linux', 'Download for Linux')}" data-l-mobile="${tr('Recevoir le lien par WhatsApp', 'Get the link on WhatsApp')}">${ICON.down} <span>${tr('Télécharger pour Windows', 'Download for Windows')}</span></a>`;
 };
 const waCommande = (lang, fr, en) => `https://wa.me/${WA}?text=${encodeURIComponent(lang === 'fr' ? fr : en)}`;
-const SKNIA = { v: DL['sknia-detector'].version, repo: DL['sknia-detector'].depot };
+const SKNIA = { v: DL['sknia-detector'].version };
 function sknia(lang) {
-  const win = dlFile('sknia-detector', 'win-zip'); const src = dlFile('sknia-detector', 'source');
+  const win = dlFile('sknia-detector', 'win-zip');
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const table = (head, rows) => `<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
@@ -616,12 +616,10 @@ function sknia(lang) {
   <div class="wrap">
     <div class="cta">
       <a class="btn btn-gold btn-lg" href="${win.url}"${onZinta(win) ? '' : ' rel="noopener"'}>${ICON.down} ${tr(`Télécharger pour Windows (${size(win.taille, 'fr')})`, `Download for Windows (${size(win.taille, 'en')})`)}</a>
-      <a class="btn btn-line btn-lg" href="${src.url}"${onZinta(src) ? '' : ' rel="noopener"'}>${tr(`Version macOS / Linux (${size(src.taille, 'fr')})`, `macOS / Linux version (${size(src.taille, 'en')})`)}</a>
       <a class="btn btn-line btn-lg" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>
-      <a class="btn btn-line btn-lg" href="${SKNIA.repo}" rel="noopener">${ICON.gh} ${tr('Code source', 'Source code')}</a>
     </div>
     <p><strong>${tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an, avec ${ESSAI_SKNIA} jours d'essai gratuit.`, `${num(PRIX_SKNIA, 'en')} FCFA per year, with a ${ESSAI_SKNIA}-day free trial.`)}</strong> ${tr('Paiement Wave ou MTN MoMo.', 'Pay with Wave or MTN MoMo.')}</p>
-    <p>${tr(`Version ${SKNIA.v}. La version Windows ne demande aucune installation : décompressez l'archive puis double-cliquez sur « Lancer SknIADetector.cmd ». La version macOS / Linux nécessite Node.js 20 ou plus récent.`, `Version ${SKNIA.v}. The Windows version needs no installation: unzip the archive, then double-click “Lancer SknIADetector.cmd”. The macOS / Linux version needs Node.js 20 or later.`)}</p>
+    <p>${tr(`Version ${SKNIA.v}. La version Windows ne demande aucune installation : décompressez l'archive puis double-cliquez sur « Lancer SknIADetector.cmd ». Pour macOS ou Linux, écrivez-nous.`, `Version ${SKNIA.v}. The Windows version needs no installation: unzip the archive, then double-click “Lancer SknIADetector.cmd”. For macOS or Linux, contact us.`)}</p>
     <h2 class="h2c">${tr('Ce qu\'il fait', 'What it does')}</h2>
     <div class="ucards">
       ${cards}
@@ -701,10 +699,10 @@ function logiciels(lang) {
       <details class="autres"><summary>${tr('Autres systèmes et fichiers', 'Other systems and files')}</summary><div class="sw-dls">${btn(S('win-setup'), tr('Windows — installateur', 'Windows — installer'))}${btn(S('win-zip'), tr('Windows — sans installation', 'Windows — no install'))}${btn(S('mac-arm'), 'macOS Apple Silicon')}${btn(S('mac-x64'), 'macOS Intel')}${btn(S('linux'), 'Linux AppImage')}</div></details>`,
       links: [[PAGES.download[lang], tr('Guide d\'installation', 'Installation guide')], [PAGES.pricing[lang], tr('Tarifs', 'Pricing')], [PAGES.logiciel[lang], tr('Présentation', 'Overview')]] }),
     card({ id: 'sknia-detector', ic: '🔎', name: 'SknIADetector',
-      tags: [tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an`, `${num(PRIX_SKNIA, 'en')} FCFA per year`), tr(`Essai gratuit ${ESSAI_SKNIA} jours`, `${ESSAI_SKNIA}-day free trial`), tr('Windows · macOS / Linux (Node.js 20)', 'Windows · macOS / Linux (Node.js 20)')],
+      tags: [tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an`, `${num(PRIX_SKNIA, 'en')} FCFA per year`), tr(`Essai gratuit ${ESSAI_SKNIA} jours`, `${ESSAI_SKNIA}-day free trial`), 'Windows'],
       text: tr('Mesure le taux de similitude et repère les marques d\'écriture IA dans un mémoire ou une thèse avant le dépôt, avec un bilan selon le seuil de 20 % du CAMES. L\'analyse se fait sur votre ordinateur.', 'Measures the similarity rate and spots signs of AI writing in a dissertation or thesis before submission, with a report against the CAMES 20% threshold. The analysis runs on your computer.'),
       dls: `${meta('sknia-detector')}
-      <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}${btn(I('source'), 'macOS / Linux')}</div>
+      <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}</div>
       <div class="sw-dls"><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>${ajout('sknia-detector', tr('SknIADetector — licence 1 an', 'SknIADetector — 1-year licence'), PRIX_SKNIA)}</div>`,
       links: [[PAGES.sknia[lang], tr('Présentation et installation', 'Overview and installation')]] }),
     card({ id: 'vacations', ic: '🧮', name: tr('Calculateur des vacations', 'Teaching hours calculator'),
