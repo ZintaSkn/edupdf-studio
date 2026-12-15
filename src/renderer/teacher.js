@@ -171,8 +171,8 @@ async function headerFooterDialog() {
     <div class="hfgrid"><b></b><b>Gauche</b><b>Centre</b><b>Droite</b>
       <b>En-tête</b>${inp('hl', '')}${inp('hc', '')}${inp('hr', '')}
       <b>Pied</b>${inp('fl', '')}${inp('fc', '')}${inp('fr', '')}</div>
-    <label class="row">Taille <input type="number" id="hf_size" min="6" max="24" value="${d.size || 9}"></label>
-    <label class="row">Couleur <input type="color" id="hf_color" value="${d.color || '#444444'}"></label>
+    <label class="row">Taille <input type="number" id="hf_size" min="6" max="24" value="${esc(d.size || 9)}"></label>
+    <label class="row">Couleur <input type="color" id="hf_color" value="${esc(d.color || '#444444')}"></label>
     <label class="row">Classe pour ce document <input id="hf_cls" value="${esc(d.cls || PREFS.className || '')}"></label>`,
   [['Retirer', 'remove'], ['Annuler', null], ['Appliquer à toutes les pages', () => Object.fromEntries(['hl', 'hc', 'hr', 'fl', 'fc', 'fr', 'size', 'color', 'cls'].map((k) => [k, $('#hf_' + k).value])), true]]);
   if (!r) return;
