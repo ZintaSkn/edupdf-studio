@@ -3,7 +3,7 @@
 const CACHE = 'zinta-9f62f8d55e';
 const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=9f62f8d55e', '/assets/site.js?v=9f62f8d55e', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
-self.addEventListener('message', (e) => { if (e.data === 'activer') self.skipWaiting(); });
+self.addEventListener('message', (e) => { if (e.origin === self.location.origin && e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('zinta-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
