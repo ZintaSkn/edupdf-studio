@@ -481,3 +481,34 @@ input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198, 40, 40
 .sw-dls .dl { width: auto; flex: 1 1 230px; }
 .sw-links { margin: 14px 0 0; font-weight: 600; }
 .sha { word-break: break-all; font-size: .78rem; }
+
+/* Simulateur et devis (page Établissements) */
+.lead-c { text-align: center; max-width: 720px; margin: 0 auto 22px; }
+.simu { display: grid; gap: 22px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 1000px) { .simu { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.simu-out { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.simu-kpis { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.simu-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.simu-kpis div { background: #f3f6fc; border-radius: 12px; padding: 12px; display: grid; gap: 4px; }
+.simu-kpis span { font-size: .85rem; color: var(--muted, #4a5670); }
+.simu-kpis b { font-size: 1.25rem; color: var(--navy-ink); }
+.simu-note { color: var(--red); font-weight: 600; margin: 10px 0 0; min-height: 1em; }
+.devis { display: none; }
+@media print {
+  body.print-devis * { visibility: hidden; }
+  body.print-devis .devis, body.print-devis .devis * { visibility: visible; }
+  body.print-devis .devis { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: #000; font-size: 12pt; }
+  .devis-head { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 16px; }
+  .devis-ref { text-align: right; }
+  .devis table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+  .devis th, .devis td { border: 1px solid #000; padding: 6px 8px; text-align: left; }
+  .devis-sign { display: flex; justify-content: space-between; gap: 30px; margin-top: 40px; }
+  .devis-sign div { flex: 1; border-top: 1px solid #000; padding-top: 6px; min-height: 90px; }
+}
+
+/* Bandeau « nouvelle version » */
+.maj { position: fixed; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 60; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;
+  max-width: min(560px, calc(100% - 24px)); background: var(--navy-ink, #001871); color: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.maj .btn { min-height: 40px; padding: 8px 14px; }
+.maj-x { background: none; border: 0; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 4px 8px; min-width: 40px; min-height: 40px; }
+@media print { .maj { display: none; } }

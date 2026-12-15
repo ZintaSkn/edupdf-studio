@@ -196,3 +196,92 @@
   $$('[data-send]').forEach(function (b) { if (b.type !== 'submit') b.addEventListener('click', function () { send(b.getAttribute('data-send')); }); });
   update();
 })();
+
+// Simulateur et devis des établissements (page Établissements) : calcul dans le navigateur, rien n'est envoyé.
+(function () {
+  'use strict';
+  var root = document.querySelector('[data-simu]'); if (!root) return;
+  var EN = document.documentElement.lang === 'en';
+  var t = function (fr, en) { return EN ? en : fr; };
+  var D = root.dataset, PRIX = Number(D.prix), MIN = Number(D.min), SEMAINES = 32;
+  var form = root.querySelector('form'), out = {};
+  Array.prototype.forEach.call(root.querySelectorAll('[data-out]'), function (el) { out[el.getAttribute('data-out')] = el; });
+  var fmt = function (n) { return Math.round(n).toLocaleString(EN ? 'en-US' : 'fr-FR').replace(/\u202f|\u00a0/g, ' ') + ' FCFA'; };
+  var nb = function (name, def) { var v = parseFloat(String(form.elements[name].value).replace(',', '.')); return isFinite(v) && v >= 0 ? v : def; };
+  function calc() {
+    var postes = Math.max(1, Math.round(nb('postes', MIN))), ens = Math.max(1, Math.round(nb('ens', 1))), h = Math.min(40, nb('heures', 0));
+    var qte = Math.max(postes, MIN), total = qte * PRIX;
+    return { postes: postes, qte: qte, ens: ens, total: total, mois: total / ens / 12, heures: Math.round(ens * h * SEMAINES),
+      nom: form.elements.nom.value.trim(), ville: form.elements.ville.value.trim() };
+  }
+  function update() {
+    var r = calc();
+    out.total.textContent = fmt(r.total); out.mois.textContent = fmt(r.mois); out.heures.textContent = r.heures.toLocaleString(EN ? 'en-US' : 'fr-FR') + ' h';
+    out.note.textContent = r.postes < MIN ? t('Le minimum est de ' + MIN + ' postes : le devis est calculé sur ' + MIN + ' postes.', 'The minimum is ' + MIN + ' seats: the quote is based on ' + MIN + ' seats.') : '';
+    var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    out.ref.textContent = 'DEV-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+    out.date.textContent = d.toLocaleDateString(EN ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    out.client.textContent = (r.nom || t('(nom de l\'établissement)', '(school name)')) + (r.ville ? ', ' + r.ville : '');
+    out.qte.textContent = r.qte; out.pu.textContent = fmt(PRIX); out.montant.textContent = fmt(r.total); out.total2.textContent = fmt(r.total);
+    return r;
+  }
+  form.addEventListener('input', update); form.addEventListener('submit', function (e) { e.preventDefault(); });
+  root.querySelector('[data-simu-print]').addEventListener('click', function () {
+    update(); document.body.classList.add('print-devis');
+    var off = function () { document.body.classList.remove('print-devis'); window.removeEventListener('afterprint', off); };
+    window.addEventListener('afterprint', off); window.print(); setTimeout(off, 1000);
+  });
+  root.querySelector('[data-simu-wa]').addEventListener('click', function () {
+    var r = update();
+    var msg = [t('Bonjour ZintaServices, je souhaite ce devis pour mon établissement :', 'Hello ZintaServices, I would like this quote for my school:'),
+      t('Établissement : ', 'School: ') + (r.nom || '—') + (r.ville ? ' (' + r.ville + ')' : ''),
+      t('Licence SknEDU-studio Établissement, 1 an : ', 'SknEDU-studio School licence, 1 year: ') + r.qte + ' × ' + fmt(PRIX) + ' = ' + fmt(r.total),
+      t('Enseignants : ', 'Teachers: ') + r.ens, t('Référence : ', 'Reference: ') + out.ref.textContent].join('\n');
+    window.location.href = 'https://wa.me/' + D.wa + '?text=' + encodeURIComponent(msg);
+  });
+  update();
+})();
+
+// Site installable et hors connexion : enregistrement du service worker, bandeau « nouvelle version » (site et logiciels).
+(function () {
+  'use strict';
+  var EN = document.documentElement.lang === 'en';
+  var t = function (fr, en) { return EN ? en : fr; };
+  function bandeau(texte, action, faire) {
+    if (document.querySelector('.maj')) return;
+    var b = document.createElement('div'); b.className = 'maj'; b.setAttribute('role', 'status');
+    var p = document.createElement('span'); p.textContent = texte; b.appendChild(p);
+    var a = document.createElement(typeof faire === 'string' ? 'a' : 'button');
+    a.className = 'btn btn-gold'; a.textContent = action;
+    if (typeof faire === 'string') a.href = faire; else { a.type = 'button'; a.addEventListener('click', faire); }
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'maj-x'; x.setAttribute('aria-label', t('Fermer', 'Close')); x.textContent = '×';
+    x.addEventListener('click', function () { b.remove(); });
+    b.appendChild(a); b.appendChild(x); document.body.appendChild(b);
+  }
+  // Nouvelle version d'un logiciel depuis la dernière visite (comparaison faite sur l'appareil, rien n'est envoyé)
+  var meta = document.querySelector('meta[name="zinta-versions"]');
+  var NOMS = { 'sknedu-studio': 'SknEDU-studio', 'sknia-detector': 'SknIADetector' };
+  if (meta) try {
+    var KEY = 'zinta.versions', avant = JSON.parse(localStorage.getItem(KEY) || 'null'), maintenant = {};
+    meta.content.split(',').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) maintenant[kv.slice(0, i)] = kv.slice(i + 1); });
+    var nouv = avant ? Object.keys(maintenant).filter(function (id) { return avant[id] && avant[id] !== maintenant[id]; }) : [];
+    localStorage.setItem(KEY, JSON.stringify(maintenant));
+    if (nouv.length) bandeau(nouv.map(function (id) { return (NOMS[id] || id) + ' ' + maintenant[id]; }).join(', ') + t(' : nouvelle version disponible.', ': new version available.'),
+      t('Voir les téléchargements', 'See downloads'), EN ? '/en/software/' : '/logiciels/');
+  } catch (e) { /* stockage indisponible (navigation privée) : pas d'alerte */ }
+  if (!('serviceWorker' in navigator) || location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').then(function (reg) {
+      function proposer(w) {
+        bandeau(t('Une nouvelle version du site est prête.', 'A new version of the site is ready.'), t('Actualiser', 'Refresh'), function () { w.postMessage('activer'); });
+      }
+      if (reg.waiting && navigator.serviceWorker.controller) proposer(reg.waiting);
+      reg.addEventListener('updatefound', function () {
+        var w = reg.installing; if (!w) return;
+        w.addEventListener('statechange', function () { if (w.state === 'installed' && navigator.serviceWorker.controller) proposer(w); });
+      });
+    }).catch(function () { /* hors connexion ou refusé : le site marche normalement */ });
+    var recharge = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (!recharge && document.querySelector('.maj')) { recharge = true; location.reload(); } });
+  });
+})();

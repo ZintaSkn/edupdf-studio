@@ -114,6 +114,8 @@ let ASSET_V = '';
 // Google coupe un titre au-delà d'environ 60 caractères et une description au-delà d'environ 160 :
 // le suffixe « | ZintaServices » saute quand il ferait dépasser, et la génération signale les dépassements.
 const LONGUEURS = [];
+// Versions publiées, lues par le navigateur pour signaler une nouvelle version (comparées à la dernière visite, sur l'appareil).
+const VERSIONS_META = Object.entries(DL).map(([id, L]) => `${id}=${L.version}`).join(',');
 function layout({ lang, key, title, desc, body, head = '', og }) {
   if (title.length > 60) title = title.replace(/ (\||—) ZintaServices$/, '');
   if (title.length > 60 || desc.length > 160) LONGUEURS.push(`${PAGES[key][lang]} : titre ${title.length}, description ${desc.length}`);
@@ -144,6 +146,8 @@ function layout({ lang, key, title, desc, body, head = '', og }) {
 <link rel="icon" href="/img/zinta.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/zinta-32.png">
 <link rel="apple-touch-icon" href="/img/zinta-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="zinta-versions" content="${VERSIONS_META}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${VENDEUR}">
 <meta property="og:title" content="${esc(title)}">
@@ -409,6 +413,46 @@ function ecoles(lang) {
       <li>${tr('pour l\'édition Établissement : l\'administration des postes, le nom de l\'établissement dans l\'application, le support prioritaire et la formation', 'for the School edition: workstation administration, your school\'s name in the app, priority support and training')}</li>
     </ul>
     <p><a href="${PAGES.pricing[lang]}">${tr('Comparer les éditions et les tarifs', 'Compare editions and pricing')} →</a></p>
+  </div>
+</section>
+<section class="sec sec-alt" id="simulateur">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Simulateur et devis', 'Quote calculator')}</h2>
+    <p class="lead-c">${tr('Indiquez le nombre de postes et d\'enseignants : le prix et le temps gagné s\'affichent aussitôt, et le devis est prêt à imprimer ou à enregistrer en PDF.', 'Enter the number of seats and teachers: the price and the time saved appear at once, and the quote is ready to print or save as PDF.')}</p>
+    <div class="simu" data-simu data-prix="${etab.prix}" data-min="${etab.min}" data-wa="${WA}" data-vendeur="${esc(VENDEUR)}" data-email="${esc(EMAIL)}" data-tel="${esc(PHONE)}">
+      <form class="form simu-form" novalidate>
+        <fieldset>
+          <legend>${tr('Votre établissement', 'Your school')}</legend>
+          <label>${tr('Nom de l\'établissement', 'School name')}<input name="nom" autocomplete="organization" maxlength="120"></label>
+          <label>${tr('Ville', 'Town')}<input name="ville" autocomplete="address-level2" maxlength="80"></label>
+          <label>${tr(`Postes équipés (ordinateurs, ${etab.min} minimum)`, `Equipped seats (computers, ${etab.min} minimum)`)}<input name="postes" type="number" inputmode="numeric" min="1" max="5000" value="${etab.min}"></label>
+          <label>${tr('Enseignants qui l\'utiliseront', 'Teachers who will use it')}<input name="ens" type="number" inputmode="numeric" min="1" max="5000" value="20"></label>
+          <label class="full">${tr('Heures gagnées par enseignant et par semaine (votre estimation)', 'Hours saved per teacher per week (your estimate)')}<input name="heures" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="1"></label>
+        </fieldset>
+      </form>
+      <div class="simu-out" aria-live="polite">
+        <div class="simu-kpis">
+          <div><span>${tr('Total par an', 'Total per year')}</span><b data-out="total">—</b></div>
+          <div><span>${tr('Par enseignant et par mois', 'Per teacher per month')}</span><b data-out="mois">—</b></div>
+          <div><span>${tr('Heures gagnées par an', 'Hours saved per year')}</span><b data-out="heures">—</b></div>
+        </div>
+        <p class="simu-note" data-out="note"></p>
+        <div class="cta">
+          <button type="button" class="btn btn-gold" data-simu-print>${tr('Imprimer ou enregistrer le devis en PDF', 'Print or save the quote as PDF')}</button>
+          <button type="button" class="btn btn-line" data-simu-wa>${ICON.wa} ${tr('Envoyer sur WhatsApp', 'Send on WhatsApp')}</button>
+        </div>
+        <p class="sw-meta">${tr('Les heures gagnées sont votre propre estimation, sur 32 semaines de cours par an. Rien n\'est envoyé tant que vous ne cliquez pas sur WhatsApp.', 'Hours saved are your own estimate, over 32 teaching weeks a year. Nothing is sent until you click WhatsApp.')}</p>
+      </div>
+      <article class="devis" id="devis" hidden>
+        <header class="devis-head"><div><b>${esc(VENDEUR)}</b><br>${esc(PHONE)} · ${esc(EMAIL)}<br>zintaservices.com</div><div class="devis-ref"><b>${tr('DEVIS ESTIMATIF', 'ESTIMATE')}</b><br><span data-out="ref"></span><br><span data-out="date"></span></div></header>
+        <p><b>${tr('Client', 'Customer')} :</b> <span data-out="client"></span></p>
+        <table><thead><tr><th>${tr('Désignation', 'Item')}</th><th>${tr('Quantité', 'Quantity')}</th><th>${tr('Prix unitaire', 'Unit price')}</th><th>${tr('Montant', 'Amount')}</th></tr></thead>
+        <tbody><tr><td>${tr('Licence SknEDU-studio Établissement — 1 an par poste (mises à jour, support prioritaire et formation inclus)', 'SknEDU-studio School licence — 1 year per seat (updates, priority support and training included)')}</td><td data-out="qte"></td><td data-out="pu"></td><td data-out="montant"></td></tr></tbody>
+        <tfoot><tr><th colspan="3">${tr('Total (FCFA)', 'Total (FCFA)')}</th><th data-out="total2"></th></tr></tfoot></table>
+        <p>${tr('Devis valable 30 jours. Paiement par Wave ou MTN Mobile Money ; la licence est émise après réception du paiement.', 'Quote valid for 30 days. Payment by Wave or MTN Mobile Money; the licence is issued once payment is received.')}</p>
+        <div class="devis-sign"><div>${tr('Pour', 'For')} ${esc(VENDEUR)}</div><div>${tr('Bon pour accord — date, nom, signature et cachet du client', 'Approved — customer date, name, signature and stamp')}</div></div>
+      </article>
+    </div>
   </div>
 </section>
 ${temoignages(lang)}
@@ -1179,7 +1223,7 @@ function privacy(lang) {
   <div class="wrap prose">
     <h2>${tr('Ce site', 'This website')}</h2>
     <ul>
-      <li>${tr('<b>Aucun cookie</b> et aucun traceur publicitaire. La fréquentation est mesurée par Cloudflare Web Analytics, sans cookie ni identifiant personnel : nombre de visites, pages vues, pays et type d\'appareil, en chiffres globaux uniquement.', '<b>No cookies</b> and no advertising trackers. Traffic is measured by Cloudflare Web Analytics, without cookies or personal identifiers: number of visits, pages viewed, country and device type, as totals only.')}</li>
+      <li>${tr('<b>Aucun cookie</b> et aucun traceur publicitaire. Pour fonctionner hors connexion, le site garde une copie de ses pages sur votre appareil, et retient les numéros de version déjà vus pour vous signaler une nouvelle version : ces données restent sur l\'appareil. La fréquentation est mesurée par Cloudflare Web Analytics, sans cookie ni identifiant personnel : nombre de visites, pages vues, pays et type d\'appareil, en chiffres globaux uniquement.', '<b>No cookies</b> and no advertising trackers. To work offline, the site keeps a copy of its pages on your device and remembers the version numbers you have seen, to tell you about new versions: this data stays on the device. Traffic is measured by Cloudflare Web Analytics, without cookies or personal identifiers: number of visits, pages viewed, country and device type, as totals only.')}</li>
       <li>${tr('Les formulaires de demande et de commande fonctionnent <b>dans votre navigateur</b> : ils ne transmettent rien à notre serveur. Le message n\'est envoyé que si vous l\'envoyez vous-même, par WhatsApp ou par e-mail.', 'The request and order forms work <b>in your browser</b>: they send nothing to our server. The message is only sent if you send it yourself, by WhatsApp or e-mail.')}</li>
       <li>${tr('Le site est hébergé par Cloudflare (Cloudflare Pages), qui peut traiter des données techniques de connexion (adresse IP, navigateur) pour acheminer les pages et protéger le service.', 'The site is hosted by Cloudflare (Cloudflare Pages), which may process technical connection data (IP address, browser) to deliver pages and protect the service.')}</li>
       <li>${STUDIO_ZINTA ? tr('Les logiciels se téléchargent depuis telechargements.zintaservices.com, hébergé par Cloudflare (R2), qui reçoit les mêmes données techniques de connexion que pour ce site.', 'Software downloads come from telechargements.zintaservices.com, hosted by Cloudflare (R2), which receives the same technical connection data as for this site.') : tr('La page Télécharger demande à GitHub (api.github.com) le numéro et les fichiers de la dernière version, et les téléchargements se font depuis GitHub : GitHub reçoit alors les mêmes données techniques de connexion.', 'The Download page asks GitHub (api.github.com) for the number and files of the latest version, and downloads come from GitHub: GitHub then receives the same technical connection data.')}</li>
@@ -1322,6 +1366,37 @@ function build() {
   write('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`);
   // Contact pour signaler une faille (RFC 9116) ; à renouveler avant l'échéance
   write('/.well-known/security.txt', `Contact: mailto:${(require('../package.json').commercial || {}).email}\nExpires: 2027-11-01T00:00:00.000Z\nPreferred-Languages: fr, en\nCanonical: ${BASE}/.well-known/security.txt\nPolicy: https://github.com/ZintaSkn/edupdf-studio/blob/main/docs/SECURITE.md\n`);
+  // Site installable (manifeste) et consultable hors connexion (service worker, cache par version des ressources)
+  write('/manifest.webmanifest', JSON.stringify({
+    name: 'ZintaServices', short_name: 'Zinta', lang: 'fr', dir: 'ltr', start_url: '/?source=app', scope: '/', id: '/',
+    display: 'standalone', background_color: '#001871', theme_color: '#001871',
+    description: 'SknEDU-studio, logiciels et équipement des écoles en Côte d\'Ivoire.',
+    icons: [{ src: '/img/zinta-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/img/zinta-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/img/zinta.svg', sizes: 'any', type: 'image/svg+xml' }],
+    shortcuts: [{ name: 'Logiciels', url: '/logiciels/' }, { name: 'Télécharger SknEDU-studio', url: PAGES.download.fr }, { name: 'Simulateur de devis', url: PAGES.ecoles.fr + '#simulateur' }],
+  }, null, 2) + '\n');
+  write('/sw.js', `// ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
+'use strict';
+const CACHE = 'zinta-${ASSET_V}';
+const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '${PAGES.download.fr}', '${PAGES.ecoles.fr}', '/assets/site.css?v=${ASSET_V}', '/assets/site.js?v=${ASSET_V}', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
+self.addEventListener('message', (e) => { if (e.data === 'activer') self.skipWaiting(); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('zinta-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request; const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/video/') || url.pathname.startsWith('${SUIVI_DEMO}')) return;
+  if (req.mode === 'navigate') {
+    // Pages : le réseau d'abord (contenu à jour), la copie gardée si la connexion manque
+    e.respondWith(fetch(req).then((r) => { if (r.ok) { const copie = r.clone(); caches.open(CACHE).then((c) => c.put(url.pathname, copie)); } return r; })
+      .catch(() => caches.match(url.pathname).then((r) => r || caches.match(url.pathname.startsWith('/en/') ? '/en/' : '/'))));
+    return;
+  }
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/img/')) {
+    e.respondWith(caches.match(req).then((r) => r || fetch(req).then((n) => { if (n.ok) { const copie = n.clone(); caches.open(CACHE).then((c) => c.put(req, copie)); } return n; })));
+  }
+});
+`);
   write('/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n`);
   // adresses courtes faciles à partager
   write('/_redirects', `/telecharger /sknedu-studio/telecharger/ 301
@@ -1357,6 +1432,13 @@ function build() {
 
 /video/*
   Cache-Control: public, max-age=604800
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=3600
+  Content-Type: application/manifest+json
 
 ${SUIVI_DEMO}*
   ! Content-Security-Policy

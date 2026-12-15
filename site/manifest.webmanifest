@@ -1,0 +1,46 @@
+{
+  "name": "ZintaServices",
+  "short_name": "Zinta",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#001871",
+  "theme_color": "#001871",
+  "description": "SknEDU-studio, logiciels et équipement des écoles en Côte d'Ivoire.",
+  "icons": [
+    {
+      "src": "/img/zinta-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/zinta-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/zinta.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Logiciels",
+      "url": "/logiciels/"
+    },
+    {
+      "name": "Télécharger SknEDU-studio",
+      "url": "/sknedu-studio/telecharger/"
+    },
+    {
+      "name": "Simulateur de devis",
+      "url": "/etablissements/#simulateur"
+    }
+  ]
+}
