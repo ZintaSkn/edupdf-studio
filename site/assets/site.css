@@ -698,3 +698,106 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
 }
 @media (prefers-reduced-motion: reduce) { .mega.open, .recherche[open], .tiroir[open] { animation: none; } .js #nav { transition: none; } }
 @media print { .dock, .outils, dialog { display: none !important; } }
+
+/* ================================================================ Version « deux portes » : couleurs de section en touche
+   discrète, icônes au trait, menu en liens texte, pied en 3 colonnes, en-tête qui se réduit, mode sombre */
+/* icônes au trait */
+.i { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; }
+.ic .i, .ph-ic .i, .tile-ic .i, .sw-ic .i, .prod-ic .i, .big-ic .i { width: 56%; height: 56%; vertical-align: 0; }
+.ic, .ph-ic, .tile-ic, .sw-ic, .prod-ic, .big-ic { color: var(--acc-ink, var(--navy-2)); }
+.prod-ic { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--acc-bg, var(--mist)); }
+/* la couleur de section ne reste qu'en touche : liseré du bandeau, icônes, pastilles */
+.tile::before, .ucard::before, .u-soft .h2c::after, .u-four .h2c::after, .u-elec .h2c::after, .u-bio .h2c::after { display: none; }
+.u-soft .feat, .u-four .feat, .u-elec .feat, .u-bio .feat, .u-soft .sw, .u-four .prod, .u-elec .prod, .u-bio .prod,
+.u-soft .feat:nth-child(n), .u-four .feat:nth-child(n), .u-elec .feat:nth-child(n), .u-bio .feat:nth-child(n), .u-soft .sw:nth-child(n), .u-four .prod:nth-child(n), .u-elec .prod:nth-child(n), .u-bio .prod:nth-child(n) { border-top: 1px solid var(--line); }
+.u-soft .pagehead::after, .u-four .pagehead::after, .u-elec .pagehead::after, .u-bio .pagehead::after { height: 3px; }
+.prod-prix b { color: var(--navy-ink); }
+.u-soft .kicker, .u-four .kicker, .u-elec .kicker, .u-bio .kicker { color: var(--muted); }
+/* menu « Nos univers » : petite liste de liens sous le bouton */
+.univers { position: relative; }
+.mega { left: 0; right: auto; top: calc(100% + 8px); width: 280px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 24, 113, .14); }
+.mega-grid { grid-template-columns: 1fr; gap: 0; }
+.mega-item { align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; font-weight: 600; color: var(--navy-ink); }
+.mega-item[aria-current="page"] { background: var(--mist); }
+.mega-item .pastille { margin-top: 0; }
+/* WhatsApp dans l'en-tête, plus de bouton flottant */
+.outil-wa svg { width: 20px; height: 20px; }
+/* pied de page en 3 colonnes */
+@media (min-width: 1000px) { .foot-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
+.foot-mini { margin-top: 14px !important; padding-top: 12px !important; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .9rem; }
+/* en-tête qui se réduit après le premier écran (ordinateur) */
+@media (min-width: 900px) {
+  .bar, .brand img, .brand small { transition: min-height .2s, width .2s, height .2s, opacity .2s; }
+  .top.reduit .bar { min-height: 50px; }
+  .top.reduit .brand img { width: 32px; height: 32px; }
+  .top.reduit .brand small { display: none; }
+  .top.reduit .outil-txt, .top.reduit .outil kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bar, .brand img, .brand small { transition: none; } }
+
+/* mode sombre : suit le réglage de l'appareil */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --white: #121417; --alt: #181b21; --mist: #1d2128; --line: #2b313b; --ink: #dfe3ea; --muted: #a3acba; --navy-ink: #eef1f7; --navy-2: #9db7ff; --shadow: none; --surface: #171a20; }
+  a:hover { color: #c3d2ff; }
+  body { background: var(--white); }
+  .btn-line, .feat, .steps li, .faq details, .plan, .table-wrap, .card, .os, input, select, textarea, .subnav, .ucard, .zinta, .simu-out, .mega, .js #nav, .dock, .rt tr, .tile-ic, .ph-ic, dialog { background: var(--surface); color: var(--ink); }
+  .compare tbody tr:nth-child(even), .simu-kpis div, .pay, .preview pre, .nf, .shot, .prod img { background: var(--alt); }
+  .notice, .photo-liste, .tag-p, .ic-mm { background: rgba(241, 180, 52, .12); border-color: rgba(241, 180, 52, .35); }
+  .mobile-note, .sw-ic, .ic-mail, .ic-gh { background: rgba(157, 183, 255, .12); }
+  .tag-f, .yes, .parsed, .ic-wa, .notice-green { background: rgba(31, 157, 85, .16); }
+  .error { background: rgba(198, 40, 40, .18); }
+  .u-soft, .u-four, .u-elec, .u-bio { --acc-bg: var(--mist); }
+  .u-soft { --acc-ink: #a5b4fc; } .u-four { --acc-ink: #93b4ff; } .u-elec { --acc-ink: #8fb6ff; } .u-bio { --acc-ink: #9ccc9f; }
+  .u-soft .pagehead, .u-four .pagehead, .u-elec .pagehead, .u-bio .pagehead { background: color-mix(in srgb, var(--c1) 10%, var(--white)); }
+  .btn-line { border-color: var(--line); color: var(--navy-ink); }
+  .tag-p, .notice b, .prod-indispo { color: #f5c96a; }
+  .tag-f, .yes { color: #7fdca8; }
+  img[src$="zinta.svg"] { filter: none; }
+}
+
+/* accueil à deux portes */
+.hero-home { background: var(--navy); padding: 40px 0 0; }
+.hero-home .hero-grid { padding-bottom: 56px; }
+.hero h1.hero-h1 { font-size: .98rem; font-weight: 600; letter-spacing: 0; color: var(--gold); margin: 0 0 20px; }
+.portes { display: none; }
+.js .portes { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 22px; border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.portes button { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, .82); font-weight: 600; font-size: .95rem; font-family: inherit; cursor: pointer; }
+.portes button:hover { color: #fff; }
+.portes button[aria-selected="true"] { background: #fff; color: var(--navy); }
+.porte + .porte { margin-top: 32px; }
+.js .porte + .porte { margin-top: 0; }
+.porte[hidden] { display: none; }
+.promesse { color: #fff; font-size: clamp(1.9rem, 5.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
+.hero .cta { align-items: center; }
+.lien-clair { color: rgba(255, 255, 255, .85); font-weight: 600; padding: 8px 4px; }
+.lien-clair:hover { color: #fff; }
+.hero-home .bento { grid-template-columns: 1fr 1fr; }
+.hero-home .bento .tile { grid-column: auto; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+.hero-home .bento .tile:hover { background: rgba(255, 255, 255, .1); }
+.hero-home .tile-ic { width: 44px; height: 44px; border-radius: 12px; box-shadow: none; }
+@media (max-width: 640px) { .hero-home .bento .tile { grid-column: auto; } .hero-home .bento .tile.u-bio { grid-column: auto; } }
+/* Logiciels : autres systèmes repliés */
+.autres { margin: 4px 0 6px; }
+.autres summary { cursor: pointer; font-weight: 600; color: var(--navy-2); padding: 6px 0; }
+.autres .sw-dls { margin-top: 10px; }
+/* familles : ajout à la demande (prix sur devis) */
+.feat { display: flex; flex-direction: column; }
+.ajout-libre { display: grid; grid-template-columns: 1fr 72px; gap: 8px; margin-top: auto; padding-top: 12px; }
+.ajout-libre input { min-height: 40px; padding: 6px 10px; }
+.ajout-libre .btn { grid-column: 1 / -1; justify-content: center; }
+/* recherche : ajout direct au panier */
+.recherche-res li { display: flex; align-items: center; gap: 6px; }
+.recherche-res li > a { flex: 1; min-width: 0; }
+.recherche-ajout { flex: none; min-height: 36px; padding: 0 12px; margin-right: 4px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--navy-ink); font-weight: 700; font-size: .85rem; font-family: inherit; cursor: pointer; }
+.recherche-ajout:hover { background: var(--mist); }
+/* panier sur petit écran : une ligne par article, sans tableau à défiler */
+@media (max-width: 520px) {
+  .panier-table thead { display: none; }
+  .panier-table, .panier-table tbody, .panier-table tfoot { display: block; width: 100%; }
+  .panier-table tbody tr { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .panier-table tbody td { padding: 0; border: 0; }
+  .panier-table tbody td:first-child { grid-column: 1 / -1; }
+  .panier-table tbody td:nth-child(3) { justify-self: end; font-weight: 700; }
+  .panier-table tfoot tr { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+  .panier-table tfoot th, .panier-table tfoot td { padding: 0; }
+}

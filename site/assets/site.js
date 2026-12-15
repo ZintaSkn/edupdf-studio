@@ -358,7 +358,11 @@
   var t = function (fr, en) { return EN ? en : fr; };
   var CLE = 'zinta.panier', WA_NUM = '2250506848164', MAIL = 'contact@zintaservices.com';
   var fmt = function (n) { return Number(n).toLocaleString(EN ? 'en-US' : 'fr-FR').replace(/[\u202f\u00a0]/g, ' ') + ' FCFA'; };
-  var valide = function (x) { return x && typeof x.id === 'string' && typeof x.nom === 'string' && x.nom.length < 200 && Number(x.prix) > 0 && Number(x.qte) >= 1; };
+  var valide = function (x) { return x && typeof x.id === 'string' && typeof x.nom === 'string' && x.nom.length < 200 && Number(x.prix) >= 0 && Number(x.qte) >= 1; };
+  // prix 0 = article « sur devis » (familles de Fournitures, Électronique, Bio)
+  var unite = function (x) { return x.prix > 0 ? fmt(x.prix) + t(' l\'unité', ' each') : t('Prix sur devis', 'Price on quote'); };
+  var ligne = function (x) { return x.prix > 0 ? fmt(x.prix * x.qte) : t('Sur devis', 'On quote'); };
+  var totalTxt = function (p) { var d = p.some(function (x) { return !(x.prix > 0); }), n = total(p); if (!n && d) return t('Sur devis', 'On quote'); return fmt(n) + (d ? t(' + articles sur devis', ' + items on quote') : ''); };
   function lire() {
     try { var p = JSON.parse(localStorage.getItem(CLE) || '[]'); return Array.isArray(p) ? p.filter(valide).slice(0, 100) : []; } catch (e) { return []; }
   }
@@ -368,10 +372,21 @@
   // Ajout depuis un bouton « Ajouter au panier »
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-panier-ajout]'); if (!b) return;
-    var p = lire(), id = b.getAttribute('data-id'), x = p.filter(function (y) { return y.id === id; })[0];
-    if (x) x.qte = Math.min(999, x.qte + 1);
-    else p.push({ id: id, nom: b.getAttribute('data-nom'), prix: Number(b.getAttribute('data-prix')), qte: 1 });
+    var p = lire(), id = b.getAttribute('data-id'), nom = b.getAttribute('data-nom'), q = 1;
+    var zone = b.hasAttribute('data-libre') && b.closest('[data-ajout-libre]');
+    if (zone) {
+      var det = zone.querySelector('input[type="text"]'), nb = zone.querySelector('input[type="number"]');
+      var txt = det ? det.value.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+      q = Math.max(1, Math.min(999, parseInt(nb && nb.value, 10) || 1));
+      if (txt) { nom += ' : ' + txt; id += ':' + txt.toLowerCase(); }
+      if (det) det.value = ''; if (nb) nb.value = '1';
+    }
+    var x = p.filter(function (y) { return y.id === id; })[0];
+    if (x) x.qte = Math.min(999, x.qte + q);
+    else p.push({ id: id, nom: nom, prix: Number(b.getAttribute('data-prix')) || 0, qte: q });
     ecrire(p);
+    var d = b.closest('dialog'); if (d && d.id === 'recherche') d.close();
+    if (dlg && typeof dlg.showModal === 'function' && !page && !dlg.open) { tiroir(); dlg.showModal(); return; }
     var avant = b.innerHTML; b.textContent = t('✓ Ajouté au panier', '✓ Added to cart'); b.disabled = true;
     setTimeout(function () { b.innerHTML = avant; b.disabled = false; }, 1400);
   });
@@ -389,19 +404,19 @@
     p.forEach(function (x) {
       var tr = document.createElement('tr');
       var td1 = document.createElement('td'); td1.textContent = x.nom;
-      var pu = document.createElement('small'); pu.className = 'muted'; pu.textContent = ' · ' + fmt(x.prix) + t(' l\'unité', ' each'); td1.appendChild(pu);
+      var pu = document.createElement('small'); pu.className = 'muted'; pu.textContent = ' · ' + unite(x); td1.appendChild(pu);
       var td2 = document.createElement('td'); var q = document.createElement('input');
       q.type = 'number'; q.min = '1'; q.max = '999'; q.value = x.qte; q.className = 'panier-qte'; q.setAttribute('aria-label', t('Quantité : ', 'Quantity: ') + x.nom);
       q.addEventListener('change', function () { var v = Math.max(1, Math.min(999, parseInt(q.value, 10) || 1)); var l = lire(); l.forEach(function (y) { if (y.id === x.id) y.qte = v; }); ecrire(l); });
       td2.appendChild(q);
-      var td3 = document.createElement('td'); td3.textContent = fmt(x.prix * x.qte);
+      var td3 = document.createElement('td'); td3.textContent = ligne(x);
       var td4 = document.createElement('td'); var r = document.createElement('button');
       r.type = 'button'; r.className = 'btn btn-sm btn-line'; r.textContent = '✕'; r.setAttribute('aria-label', t('Retirer ', 'Remove ') + x.nom);
       r.addEventListener('click', function () { ecrire(lire().filter(function (y) { return y.id !== x.id; })); });
       td4.appendChild(r);
       [td1, td2, td3, td4].forEach(function (td) { tr.appendChild(td); }); corps.appendChild(tr);
     });
-    page.querySelector('[data-panier-total]').textContent = fmt(total(p));
+    page.querySelector('[data-panier-total]').textContent = totalTxt(p);
   }
   // Panier latéral : s'ouvre depuis l'icône du panier, sans quitter la page
   var dlg = document.getElementById('tiroir');
@@ -410,11 +425,11 @@
     var p = lire(), ul = dlg.querySelector('[data-tiroir-lignes]'); ul.textContent = '';
     dlg.querySelector('[data-tiroir-vide]').hidden = p.length > 0;
     dlg.querySelector('[data-tiroir-pied]').hidden = !p.length;
-    dlg.querySelector('[data-tiroir-total]').textContent = fmt(total(p));
+    dlg.querySelector('[data-tiroir-total]').textContent = totalTxt(p);
     p.forEach(function (x) {
       var li = document.createElement('li');
-      var d = document.createElement('div'); var b = document.createElement('b'); b.textContent = x.nom; var sm = document.createElement('small'); sm.textContent = fmt(x.prix) + t(' l\'unité', ' each'); d.appendChild(b); d.appendChild(document.createElement('br')); d.appendChild(sm);
-      var pr = document.createElement('span'); pr.className = 'prix'; pr.textContent = fmt(x.prix * x.qte);
+      var d = document.createElement('div'); var b = document.createElement('b'); b.textContent = x.nom; var sm = document.createElement('small'); sm.textContent = unite(x); d.appendChild(b); d.appendChild(document.createElement('br')); d.appendChild(sm);
+      var pr = document.createElement('span'); pr.className = 'prix'; pr.textContent = ligne(x);
       var pas = document.createElement('span'); pas.className = 'pas';
       var moins = document.createElement('button'); moins.type = 'button'; moins.textContent = '−'; moins.setAttribute('aria-label', t('Un de moins : ', 'One less: ') + x.nom);
       var q = document.createElement('span'); q.textContent = x.qte; q.setAttribute('aria-label', t('Quantité ', 'Quantity ') + x.qte);
@@ -443,8 +458,8 @@
   var val = function (n) { return f.elements[n].value.trim(); };
   function message() {
     var p = lire(), lignes = [t('Commande — site ZintaServices', 'Order — ZintaServices website'), ''];
-    p.forEach(function (x) { lignes.push('- ' + x.qte + ' × ' + x.nom + ' : ' + fmt(x.prix * x.qte)); });
-    lignes.push('', t('Total indicatif : ', 'Estimated total: ') + fmt(total(p)), '', t('Nom : ', 'Name: ') + val('nom'));
+    p.forEach(function (x) { lignes.push('- ' + x.qte + ' × ' + x.nom + ' : ' + ligne(x)); });
+    lignes.push('', t('Total indicatif : ', 'Estimated total: ') + totalTxt(p), '', t('Nom : ', 'Name: ') + val('nom'));
     if (val('org')) lignes.push(t('Établissement : ', 'School: ') + val('org'));
     if (val('tel')) lignes.push(t('Téléphone : ', 'Phone: ') + val('tel'));
     if (val('ville')) lignes.push(t('Ville / commune : ', 'Town / district: ') + val('ville'));
@@ -471,6 +486,7 @@
 (function () {
   'use strict';
   var dlg = document.getElementById('recherche'); if (!dlg || typeof dlg.showModal !== 'function') return;
+  var EN = document.documentElement.lang === 'en', t = function (fr, en) { return EN ? en : fr; };
   var champ = dlg.querySelector('input'), ul = dlg.querySelector('.recherche-res'), vide = dlg.querySelector('.recherche-vide'), index = null;
   var CLS = { logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' };
   var norm = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
@@ -496,7 +512,14 @@
       var p = document.createElement('span'); p.className = 'pastille ' + (CLS[r.x.s] || ''); p.setAttribute('aria-hidden', 'true');
       var d = document.createElement('span'), b = document.createElement('b'), sm = document.createElement('small');
       b.textContent = r.x.t; sm.textContent = r.x.d; d.appendChild(b); d.appendChild(sm);
-      a.appendChild(p); a.appendChild(d); li.appendChild(a); ul.appendChild(li);
+      a.appendChild(p); a.appendChild(d); li.appendChild(a);
+      if (r.x.a && r.x.a.id && r.x.a.nom) {
+        var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'recherche-ajout';
+        ab.setAttribute('data-panier-ajout', ''); ab.setAttribute('data-id', r.x.a.id); ab.setAttribute('data-nom', r.x.a.nom); ab.setAttribute('data-prix', String(Number(r.x.a.prix) || 0));
+        ab.textContent = t('Ajouter', 'Add'); ab.setAttribute('aria-label', t('Ajouter au panier : ', 'Add to cart: ') + r.x.a.nom);
+        li.appendChild(ab);
+      }
+      ul.appendChild(li);
     });
   }
   function ouvrir() { dlg.showModal(); champ.select(); charger().then(chercher); }
@@ -505,7 +528,10 @@
     var tape = /^(input|textarea|select)$/i.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
     if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !tape)) { if (!dlg.open) { e.preventDefault(); ouvrir(); } }
   });
-  champ.addEventListener('input', chercher);
+  var croix = dlg.querySelector('button[value="fermer"]');
+  function etiquette() { if (croix) croix.setAttribute('aria-label', champ.value ? t('Effacer la recherche', 'Clear the search') : t('Fermer', 'Close')); }
+  champ.addEventListener('input', function () { chercher(); etiquette(); });
+  dlg.addEventListener('close', function () { champ.value = ''; ul.textContent = ''; vide.hidden = true; etiquette(); });
   champ.addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     var l = Array.prototype.slice.call(ul.querySelectorAll('a')); if (!l.length) return;
@@ -513,8 +539,55 @@
     if (i >= 0) l[i].classList.remove('actif'); i = (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; l[i].classList.add('actif'); l[i].scrollIntoView({ block: 'nearest' });
   });
   dlg.querySelector('form').addEventListener('submit', function (e) {
-    if (e.submitter && e.submitter.value === 'fermer') return;
+    if (e.submitter && e.submitter.value === 'fermer') { if (champ.value) { e.preventDefault(); champ.value = ''; chercher(); etiquette(); champ.focus(); } return; }
     e.preventDefault(); var a = ul.querySelector('a.actif') || ul.querySelector('a'); if (a) window.location.href = a.href;
   });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+})();
+
+/* En-tête qui se réduit après le premier écran */
+(function () {
+  var top = document.querySelector('.top'); if (!top) return;
+  var r = false;
+  function maj() { var n = window.scrollY > 160; if (n !== r) { r = n; top.classList.toggle('reduit', n); } }
+  window.addEventListener('scroll', maj, { passive: true }); maj();
+})();
+
+/* Accueil : deux portes (enseignant / établissement), choix mémorisé */
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('.portes [role="tab"]'));
+  if (!tabs.length) return;
+  function choisir(t, focus) {
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+      x.tabIndex = on ? 0 : -1;
+      var p = document.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !on;
+    });
+    if (focus) t.focus();
+    try { localStorage.setItem('zinta.porte', t.id); } catch (e) {}
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { choisir(t); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault(); choisir(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+    });
+  });
+  var garde = null; try { garde = document.getElementById(localStorage.getItem('zinta.porte')); } catch (e) {}
+  choisir(tabs.indexOf(garde) >= 0 ? garde : tabs[0]);
+})();
+
+/* Bouton de téléchargement unique : adapté au système du visiteur (Windows par défaut) */
+(function () {
+  var liens = document.querySelectorAll('[data-dl-os]'); if (!liens.length) return;
+  var ua = navigator.userAgent;
+  var os = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'mobile'
+    : /Mac OS X|Macintosh/.test(ua) ? 'mac' : /CrOS|Linux|X11/.test(ua) ? 'linux' : 'win';
+  if (os === 'win') return;
+  [].forEach.call(liens, function (a) {
+    var url = a.getAttribute('data-' + os); if (!url) return;
+    a.href = url; if (os === 'mobile') a.rel = 'noopener';
+    var s = a.querySelector('span'); if (s) s.textContent = a.getAttribute('data-l-' + os);
+  });
 })();
