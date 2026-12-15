@@ -1,0 +1,5 @@
+﻿section;reference;nom;nom_en;prix;unite;unite_en;description;description_en;photo;disponible
+# Une ligne par produit. Retirez le « # » au début d'une ligne pour la publier. section : fournitures, electronique ou bio.
+# fournitures;cahier-200p;Cahier 200 pages grands carreaux;200-page notebook;3000;le paquet de 5;pack of 5;Couverture plastique, format 24 x 32.;Plastic cover, 24 x 32 format.;cahier-200p.webp;oui
+# electronique;cle-usb-32;Clé USB 32 Go;32 GB USB stick;4500;l'unité;each;USB 3.0, garantie 1 an.;USB 3.0, 1-year warranty.;;oui
+# bio;miel-500g;Miel naturel 500 g;Natural honey 500 g;6000;le pot;jar;Miel de la région, sans sucre ajouté.;Local honey, no added sugar.;;non

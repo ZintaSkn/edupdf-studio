@@ -525,3 +525,25 @@ input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198, 40, 40
 .zinta summary { cursor: pointer; font-weight: 700; color: var(--navy-ink); min-height: 28px; }
 .zinta details p { margin: 8px 0 0; }
 .zinta-vide { margin: 0; font-weight: 600; }
+
+/* Catalogue des sections et panier unique */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.prod { display: flex; flex-direction: column; gap: 8px; }
+.prod img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--alt); }
+.prod-ic { font-size: 2.4rem; line-height: 1; }
+.prod h3 { margin: 0; font-size: 1.05rem; }
+.prod p { margin: 0; }
+.prod .btn { margin-top: auto; }
+.prod-prix b { font-size: 1.15rem; color: var(--navy-ink); }
+.prod-indispo { color: #8a5a00; font-weight: 600; margin-top: auto !important; }
+.panier-float { position: fixed; right: 16px; bottom: 76px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; background: var(--navy, #001871); color: #fff; text-decoration: none; font-weight: 700; padding: 11px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.panier-float[hidden] { display: none; }
+.panier-float b { background: var(--gold); color: #1b1300; border-radius: 999px; min-width: 24px; padding: 1px 7px; text-align: center; }
+.panier-float:hover { color: #fff; filter: brightness(1.15); }
+.panier-table { width: 100%; border-collapse: collapse; }
+.panier-table th, .panier-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.panier-table tfoot th, .panier-table tfoot td { border-bottom: 0; font-size: 1.05rem; }
+.panier-qte { width: 74px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.panier-form .send { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw-dls [data-panier-ajout] { white-space: nowrap; }
