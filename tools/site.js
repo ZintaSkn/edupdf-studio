@@ -521,6 +521,10 @@ function sknia(lang) {
 
 // ------------------------------------------------------------------ Logiciels (catalogue et téléchargements)
 const VACATIONS = 'https://vacations.zintaservices.com/';
+// Démonstration du Suivi financier : fichier statique produit par tools/suivi-financier-demo.js (CSP propre dans _headers)
+const SUIVI_DEMO = '/logiciels/suivi-financier/demo/';
+// Application en un seul fichier (scripts et styles en ligne) : aucune connexion, aucun envoi de formulaire, pas d'intégration ailleurs
+const SUIVI_DEMO_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
 function logiciels(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const btn = (f, label, primary) => `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${f.url}"${onZinta(f) ? '' : ' rel="noopener"'}>${ICON.down} <span>${label}</span><small class="dl-meta">${esc(f.nom)} — ${size(f.taille, lang)}</small></a>`;
@@ -555,8 +559,8 @@ function logiciels(lang) {
     card({ id: 'suivi-financier', ic: '💰', name: tr('Suivi financier', 'Financial tracker'),
       tags: [tr(`${num(5000, 'fr')} FCFA, paiement unique`, `${num(5000, 'en')} FCFA, one-time payment`), tr('Fonctionne dans le navigateur', 'Runs in the browser')],
       text: tr('Suivez les recettes, les dépenses et la scolarité de votre établissement en FCFA : caisse, effectifs et tarif par classe, reste à encaisser, sauvegardes et export CSV. Un seul fichier, sans installation ; les données restent sur votre ordinateur.', 'Track your school\'s income, expenses and tuition in FCFA: cash book, enrolment and fees per class, amount still due, backups and CSV export. A single file, no installation; the data stays on your computer.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite acheter le logiciel Suivi financier (5 000 FCFA).', 'Hello, I would like to buy the Financial tracker software (5,000 FCFA).'))}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a></div>
-      <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo ; le fichier vous est envoyé après le paiement.', 'Pay with Wave or MTN MoMo; the file is sent to you after payment.')}</p>`,
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite acheter le logiciel Suivi financier (5 000 FCFA).', 'Hello, I would like to buy the Financial tracker software (5,000 FCFA).'))}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a><a class="btn btn-line" href="${SUIVI_DEMO}"${lang === 'fr' ? '' : ' hreflang="fr"'}>${tr('Essayer la démonstration', 'Try the demo (in French)')}</a></div>
+      <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo ; le fichier vous est envoyé après le paiement. La démonstration s\'ouvre dans le navigateur avec des données fictives ; rien n\'y est enregistré.', 'Pay with Wave or MTN MoMo; the file is sent to you after payment. The demo opens in the browser with sample data; nothing is saved.')}</p>`,
       links: [[PAGES.contact[lang], tr('Une question ? Contactez-nous', 'A question? Contact us')]] }),
     card({ id: 'sge', ic: '🏫', name: tr('SGE — gestion d\'établissement', 'SGE — school management'),
       tags: [tr(`${num(50000, 'fr')} FCFA par établissement et par an`, `${num(50000, 'en')} FCFA per school per year`), tr('Installation et formation incluses', 'Set-up and training included')],
@@ -1310,7 +1314,7 @@ function build() {
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
   // pages HTML qui ne sont plus générées (à supprimer à la main avant publication)
-  const made = new Set(['404.html', ...Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => (p[l].slice(1) + 'index.html')))]);
+  const made = new Set(['404.html', SUIVI_DEMO.slice(1) + 'index.html', ...Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => (p[l].slice(1) + 'index.html')))]);
   const stale = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html') && !made.has(path.relative(OUT, p).split(path.sep).join('/'))) stale.push(p); } })(OUT);
   if (LONGUEURS.length) console.warn('Titres > 60 ou descriptions > 160 caractères :\n  ' + LONGUEURS.join('\n  '));
   if (stale.length) console.warn('Pages obsolètes (plus générées) :\n  ' + stale.join('\n  '));
@@ -1353,7 +1357,12 @@ function build() {
 
 /video/*
   Cache-Control: public, max-age=604800
+
+${SUIVI_DEMO}*
+  ! Content-Security-Policy
+  Content-Security-Policy: ${SUIVI_DEMO_CSP}
 `);
+  if (!fs.existsSync(path.join(OUT, SUIVI_DEMO.slice(1), 'index.html'))) console.warn('Démonstration du Suivi financier absente : node tools/suivi-financier-demo.js <index.html du Suivi financier>');
   console.log(`Site généré dans ${OUT} (version des ressources ${ASSET_V}).`);
 }
 build();
