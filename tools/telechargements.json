@@ -56,13 +56,6 @@
           "taille": 192686610,
           "sha256": "b350ef31bb4dedf54a9ea7a107ecaeeb1ddcf80472f9f7a8e3971cb041ab4ea0",
           "url": "https://telechargements.zintaservices.com/sknia-detector/1.3.1/SknIADetector-1.3.1-windows.zip"
-        },
-        {
-          "cle": "source",
-          "nom": "SknIADetector-1.3.1.zip",
-          "taille": 205169,
-          "sha256": "0eaaba278d0c1b7774787d5c2506238c134feda47a2c5101625b6b913294cf65",
-          "url": "https://telechargements.zintaservices.com/sknia-detector/1.3.1/SknIADetector-1.3.1.zip"
         }
       ]
     }

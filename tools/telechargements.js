@@ -38,8 +38,7 @@ const LOGICIELS = {
   'sknia-detector': {
     nom: 'SknIADetector', depot: 'ZintaSkn/SknIADetector',
     fichiers: {
-      'win-zip': /-windows\.zip$/i,
-      source: /^SknIADetector-[\d.]+\.zip$/i,
+      'win-zip': /-windows\.zip$/i, // le code source n'est plus distribué (dépôt privé depuis le 15/12/2026)
     },
   },
 };
@@ -74,12 +73,31 @@ function npx(args) {
   return spawnSync(process.execPath, [cli, ...args], { stdio: 'inherit' });
 }
 
-async function github(depot) {
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'zintaservices-telechargements' };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const r = await fetch(`https://api.github.com/repos/${depot}/releases/latest`, { headers });
-  if (!r.ok) throw new Error(`GitHub ${depot} : HTTP ${r.status}`);
+// Jeton GitHub : variable GITHUB_TOKEN, sinon la connexion de « gh » sur ce PC (nécessaire pour les dépôts privés, comme SknIADetector).
+let jetonLu = null;
+function jeton() {
+  if (jetonLu === null) {
+    jetonLu = process.env.GITHUB_TOKEN || '';
+    if (!jetonLu) { const r = spawnSync('gh', ['auth', 'token'], { encoding: 'utf8', windowsHide: true }); if (r.status === 0) jetonLu = String(r.stdout).trim(); }
+  }
+  return jetonLu;
+}
+function entetes(accept) {
+  const h = { Accept: accept || 'application/vnd.github+json', 'User-Agent': 'zintaservices-telechargements' };
+  if (jeton()) h.Authorization = `Bearer ${jeton()}`;
+  return h;
+}
+async function github(depot, route) {
+  const r = await fetch(`https://api.github.com/repos/${depot}/releases/${route || 'latest'}`, { headers: entetes() });
+  if (!r.ok) throw new Error(`GitHub ${depot} : HTTP ${r.status}${r.status === 404 && !jeton() ? ' (dépôt privé ? connectez « gh » ou définissez GITHUB_TOKEN)' : ''}`);
   return r.json();
+}
+// Fichier d'une publication GitHub : passe par l'API, seule voie qui marche aussi pour un dépôt privé.
+async function ouvrirGithub(url) {
+  const m = /^https:\/\/github\.com\/(ZintaSkn\/[\w.-]+)\/releases\/download\/(v[\w.-]+)\/([\w.-]+)$/.exec(url);
+  const rel = await github(m[1], 'tags/' + encodeURIComponent(m[2]));
+  const a = rel.assets.find((x) => x.name === m[3]); if (!a) throw new Error(`${m[3]} : absent de la publication ${m[2]}`);
+  return fetch(a.url, { headers: entetes('application/octet-stream'), redirect: 'follow' });
 }
 
 async function liste() {
@@ -109,7 +127,8 @@ async function liste() {
 
 async function telecharger(f, dest) {
   if (fs.existsSync(dest) && fs.statSync(dest).size === f.taille && await empreinte(dest) === f.sha256) return;
-  const r = await fetch(adresseSure(f.url), { redirect: 'follow' });
+  const u = adresseSure(f.url);
+  const r = u.startsWith('https://github.com/') ? await ouvrirGithub(u) : await fetch(u, { redirect: 'follow' });
   if (!r.ok) throw new Error(`${f.nom} : HTTP ${r.status}`);
   await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(dest));
   const h = await empreinte(dest);

@@ -247,7 +247,7 @@ table { border-collapse: collapse; width: 100%; }
 .os-note { font-size: .85rem; color: var(--muted); margin: 0; }
 .release { text-align: center; font-weight: 700; color: var(--navy-ink); margin: 0 0 22px; }
 .release b { color: #136c3a; }
-.os-ic { color: var(--navy); }
+.os-ic { color: var(--navy-ink); }
 .mine-note { display: none; position: absolute; top: -13px; background: var(--gold); color: var(--navy); font-weight: 800; font-size: .75rem; text-transform: uppercase; padding: 3px 12px; border-radius: 999px; margin: 0; }
 .os.mine { border-color: var(--gold); }
 .os.mine .mine-note { display: block; }
@@ -683,7 +683,7 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
   :root { color-scheme: dark; --white: #121417; --alt: #181b21; --mist: #1d2128; --line: #2b313b; --ink: #dfe3ea; --muted: #a3acba; --navy-ink: #eef1f7; --navy-2: #9db7ff; --shadow: none; --surface: #171a20; --red: #ff8a80; }
   a:hover { color: #c3d2ff; }
   body { background: var(--white); }
-  .btn-line, .feat, .steps li, .faq details, .plan, .table-wrap, .card, .os, input, select, textarea, .subnav, .ucard, .zinta, .simu-out, .mega, .js #nav, .dock, .rt tr, .tile-ic, .ph-ic, dialog { background: var(--surface); color: var(--ink); }
+  .btn-line, .feat, .steps li, .faq details, .plan, .table-wrap, .card, .os, input, select, textarea, .subnav, .ucard, .zinta, .simu-out, .mega, .dock, .rt tr, .tile-ic, .ph-ic, dialog { background: var(--surface); color: var(--ink); }
   .compare tbody tr:nth-child(even), .simu-kpis div, .pay, .preview pre, .nf, .shot, .prod img { background: var(--alt); }
   .notice, .photo-liste, .tag-p, .ic-mm { background: rgba(241, 180, 52, .12); border-color: rgba(241, 180, 52, .35); }
   .mobile-note, .sw-ic, .ic-mail, .ic-gh { background: rgba(157, 183, 255, .12); }
@@ -699,6 +699,8 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
   .maj { border: 1px solid #2b313b; }
   img[src$="zinta.svg"] { filter: none; }
 }
+
+@media (prefers-color-scheme: dark) and (max-width: 899px) { .js #nav { background: var(--surface); color: var(--ink); } }
 
 /* accueil à deux portes */
 .hero-home { background: var(--navy); padding: 40px 0 0; }
