@@ -5,6 +5,7 @@
 // Déploiement : voir docs/SERVEUR-LICENCES.md.
 import { DurableObject } from 'cloudflare:workers';
 import { createService, handle } from './core.js';
+import { createTrialService, handleEssai } from './essai-core.js';
 import { createRoom, handleRoom, LIMITS, ROOM_RE } from './relay-core.js';
 import { LIMITS as EXAM_LIMITS, ID_RE as EXAM_ID_RE, plan as examPlan, newMeta as examMeta, handleExam, examAlarm, copyLimiter } from './exam-core.js';
 import { remoteShell, examShell } from '../src/student-page.js';
@@ -60,6 +61,25 @@ export class LicenceStore extends DurableObject {
     const d = Math.trunc(Number(delta) || 0); const used = (await this.ctx.storage.get('quota:epreuves')) || 0;
     if (d > 0 && used + d > 3 * 1024 ** 3) { console.warn(JSON.stringify({ evenement: 'epreuves_quota_atteint' })); return false; }
     await this.ctx.storage.put('quota:epreuves', Math.max(0, used + d)); return true;
+  }
+  /** Essai en ligne (SknIADetector) : au plus 120 vérifications par heure et par adresse (une école sort souvent par une seule adresse). */
+  allowEssai(ip) {
+    const t = Date.now(); this.essais = this.essais || new Map(); const e = this.essais.get(ip) || { n: 0, since: t };
+    if (t - e.since > 3600000) { e.n = 0; e.since = t; }
+    e.n++; this.essais.set(ip, e);
+    if (this.essais.size > 5000) for (const [k, v] of this.essais) if (t - v.since > 3600000) this.essais.delete(k);
+    return e.n <= 120;
+  }
+  /** Route /v1/essai (essai-core.js) : séparée des routes de SknEDU-studio, avec sa propre limite de débit. */
+  async essai(method, body, ip) {
+    if (!this.allow(ip || 'inconnu') || !this.allowEssai(ip || 'inconnu')) { console.warn(JSON.stringify({ evenement: 'essai_limite' })); return { status: 429, body: { ok: false, code: 'RATE_LIMIT', error: 'Trop de demandes depuis ce réseau : réessayez plus tard.' } }; }
+    const k = await this.keys(); const st = this.ctx.storage;
+    const service = createTrialService({
+      store: { get: async (key) => (await st.get(key)) || null, put: async (key, v) => st.put(key, v) },
+      now: () => Date.now(),
+      sign: async (data) => b64u(await crypto.subtle.sign({ name: 'Ed25519' }, k.priv, enc.encode(data)))
+    });
+    return this.ctx.blockConcurrencyWhile(() => handleEssai(service, method, body));
   }
   /** Appel depuis le Worker : traité seul, sans entrelacement avec une autre demande. */
   async process(method, pathname, body, ip) {
@@ -174,6 +194,7 @@ export default {
     let body = null; try { body = raw ? JSON.parse(raw) : null; } catch { return json(400, { ok: false, code: 'JSON', error: 'JSON invalide.' }); }
     if (body !== null && (typeof body !== 'object' || Array.isArray(body))) return json(400, { ok: false, code: 'JSON', error: 'JSON invalide.' });
     const stub = env.STORE.get(env.STORE.idFromName('licences'));
+    if (url.pathname === '/v1/essai') { const r = await stub.essai(request.method, body, request.headers.get('cf-connecting-ip') || ''); return json(r.status, r.body); }
     const r = await stub.process(request.method, url.pathname, body, request.headers.get('cf-connecting-ip') || '');
     return json(r.status, r.body);
   }
