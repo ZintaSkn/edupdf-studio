@@ -713,7 +713,7 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
 .portes button[aria-selected="true"] { background: #fff; color: var(--navy); }
 .porte + .porte { margin-top: 32px; }
 .js .porte + .porte { margin-top: 0; }
-.porte[hidden] { display: none; }
+.porte[hidden], .js .portes:not(.pret) ~ .porte + .porte { display: none; } /* avant le script : une seule porte, pour que la page ne bouge pas */
 .promesse { color: #fff; font-size: clamp(1.9rem, 5.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
 .hero .cta { align-items: center; }
 .lien-clair { color: rgba(255, 255, 255, .85); font-weight: 600; padding: 8px 4px; }
@@ -748,3 +748,82 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
   .panier-table tfoot tr { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; }
   .panier-table tfoot th, .panier-table tfoot td { padding: 0; }
 }
+
+/* ---- mouvement : une scène sur l'accueil, le reste accompagne le défilement et les gestes ---- */
+.hero-home .scenes { max-width: 460px; width: 100%; margin: 0 auto; }
+.scene { display: block; width: 100%; height: auto; overflow: visible; }
+.scene[hidden] { display: none; }
+.hero-home .bento { grid-column: 1 / -1; }
+@media (min-width: 900px) { .hero-home .bento { grid-template-columns: repeat(4, 1fr); } }
+.sc-feuille { transform: rotate(-3deg); transform-origin: 240px 200px; }
+.sc-lignes { stroke: #cfdcf5; stroke-width: 1; }
+.sc-marge { stroke: #f0a3a3; stroke-width: 1.5; }
+.sc-encre { font: 500 21px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; fill: #1c2f7a; }
+.sc-encre .sc-titre { font-size: 17px; }
+.sc-rouge path { fill: none; stroke: #d93a2b; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.sc-rouge .t6 { stroke-width: 3; }
+.sc-rouge text { font: 700 23px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; fill: #d93a2b; }
+.sc-rouge .t5 { font-size: 21px; }
+.sc-tampon { transform: rotate(-7deg); transform-box: fill-box; transform-origin: center; }
+.sc-tampon rect { fill: none; stroke: #1f8a4f; stroke-width: 4; }
+.sc-tampon text { font: 800 26px system-ui, sans-serif; letter-spacing: 3px; fill: #1f8a4f; }
+.sc-stylo { transform: translate(404px, 330px); }
+.sc-poste .ecran { fill: rgba(255, 255, 255, .95); }
+.sc-poste .pied { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: 4; stroke-linecap: round; }
+.sc-poste .coche { fill: none; stroke: #1f8a4f; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.sc-table { stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; }
+.sc-total text { fill: #fff; font: 800 34px system-ui, sans-serif; letter-spacing: -.5px; }
+.sc-total .petit { font-size: 18px; font-weight: 600; letter-spacing: 0; fill: rgba(255, 255, 255, .85); }
+/* l'icône d'un univers voyage de la tuile d'accueil au bandeau de sa page */
+.tile.u-soft .tile-ic, body.u-soft .pagehead .ph-ic { view-transition-name: ic-soft; }
+.tile.u-four .tile-ic, body.u-four .pagehead .ph-ic { view-transition-name: ic-four; }
+.tile.u-elec .tile-ic, body.u-elec .pagehead .ph-ic { view-transition-name: ic-elec; }
+.tile.u-bio .tile-ic, body.u-bio .pagehead .ph-ic { view-transition-name: ic-bio; }
+.steps li::after { content: ""; position: absolute; top: -1px; left: 66px; right: 20px; height: 3px; border-radius: 2px; background: var(--gold); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene.attend * { animation-play-state: paused !important; }
+  .sc-feuille { animation: sc-pose .7s cubic-bezier(.2, .9, .3, 1) backwards; }
+  .sc-rouge path, .sc-poste .coche, .sc-table { animation: sc-trace .3s ease-out backwards; }
+  .sc-rouge .t1 { animation-delay: .8s; }
+  .sc-rouge .t2 { animation-delay: 1.4s; }
+  .sc-rouge .t3 { animation: sc-ecrit .4s steps(5) 1.85s backwards; }
+  .sc-rouge .t4 { animation-delay: 2.5s; }
+  .sc-rouge .t5 { animation: sc-ecrit .4s steps(5) 3.05s backwards; }
+  .sc-rouge .t6 { animation-delay: 3.5s; animation-duration: .4s; }
+  .sc-tampon { animation: sc-frappe .28s cubic-bezier(.5, 0, .9, .6) 4.1s backwards; }
+  .sc-stylo { animation: sc-stylo 4.4s ease-in-out backwards; }
+  .sc-poste .ecran { animation: sc-allume .3s ease-out backwards; }
+  .sc-poste.n1 * { animation-delay: .25s; } .sc-poste.n2 * { animation-delay: .43s; } .sc-poste.n3 * { animation-delay: .61s; } .sc-poste.n4 * { animation-delay: .79s; } .sc-poste.n5 * { animation-delay: .97s; }
+  .sc-poste.n6 * { animation-delay: 1.15s; } .sc-poste.n7 * { animation-delay: 1.33s; } .sc-poste.n8 * { animation-delay: 1.51s; } .sc-poste.n9 * { animation-delay: 1.69s; } .sc-poste.n10 * { animation-delay: 1.87s; }
+  .sc-table { animation-duration: .5s; animation-delay: 2.2s; }
+  .sc-total { animation: sc-monte .45s cubic-bezier(.2, .9, .3, 1) 2.5s backwards; }
+  .ph-ic path { animation: dessine 1s ease-out .1s backwards; }
+  .pagehead::after { transform-origin: left; animation: etire .8s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .portes button { transition: background-color .25s, color .25s; }
+  .btn:hover > svg { animation: rebond .45s ease; }
+  ::view-transition-group(ic-soft), ::view-transition-group(ic-four), ::view-transition-group(ic-elec), ::view-transition-group(ic-bio) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
+  /* défilement : seulement là où le navigateur sait lier l'animation à la page, sans script */
+  @supports (animation-timeline: view()) {
+    .ic path, .sw-ic path { animation: dessine linear both; animation-timeline: view(); animation-range: entry 40% cover 38%; }
+    .steps li::after { animation: etire linear both; animation-timeline: view(); animation-range: entry 60% cover 45%; }
+    .steps li:nth-child(2)::after { animation-range: entry 90% cover 52%; }
+    .steps li:nth-child(n+3)::after { animation-range: cover 30% cover 58%; }
+    .spot-img { animation: redresse linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
+  }
+}
+@keyframes sc-pose { from { transform: translateY(40px) rotate(4deg); } }
+@keyframes sc-trace { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+@keyframes sc-ecrit { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@keyframes sc-frappe { from { opacity: 0; transform: rotate(-16deg) scale(2); } }
+@keyframes sc-allume { from { fill: rgba(255, 255, 255, .12); } }
+@keyframes sc-monte { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sc-stylo {
+  0% { transform: translate(470px, 60px); } 18% { transform: translate(324px, 124px); } 25% { transform: translate(354px, 106px); }
+  31% { transform: translate(130px, 222px); } 38% { transform: translate(188px, 208px); } 42% { transform: translate(206px, 216px); } 51% { transform: translate(268px, 212px); }
+  56% { transform: translate(332px, 254px); } 63% { transform: translate(362px, 234px); } 69% { transform: translate(322px, 64px); } 78% { transform: translate(386px, 56px); }
+  80% { transform: translate(312px, 58px); } 84% { transform: translate(388px, 40px); } 89% { transform: translate(314px, 62px); } 100% { transform: translate(404px, 330px); }
+}
+@keyframes dessine { from { stroke-dasharray: 120; stroke-dashoffset: 120; } to { stroke-dasharray: 120; stroke-dashoffset: 0; } }
+@keyframes etire { from { transform: scaleX(0); } }
+@keyframes redresse { from { transform: perspective(900px) rotateX(10deg) rotateY(-10deg) scale(.92); } }
+@keyframes rebond { 40% { transform: translateY(3px); } }

@@ -236,9 +236,20 @@
     return { postes: postes, qte: qte, ens: ens, total: total, mois: total / ens / 12, heures: Math.round(ens * h * SEMAINES),
       nom: form.elements.nom.value.trim(), ville: form.elements.ville.value.trim() };
   }
+  // Le total défile jusqu'à sa nouvelle valeur (0,4 s) ; sans animation si l'appareil les limite
+  var vu = null, image = 0, calme = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function compter(el, fin) {
+    var de = vu; vu = fin; cancelAnimationFrame(image);
+    if (de === null || de === fin || calme.matches) { el.textContent = fmt(fin); return; }
+    var debut = performance.now(), zone = el.closest('[aria-live]'); if (zone) zone.setAttribute('aria-busy', 'true'); // un lecteur d'écran n'annonce que le total final
+    (function pas(h) {
+      var k = Math.min(1, Math.max(0, (h - debut) / 400)), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(de + (fin - de) * e); if (k < 1) image = requestAnimationFrame(pas); else if (zone) zone.removeAttribute('aria-busy');
+    })(debut);
+  }
   function update() {
     var r = calc();
-    out.total.textContent = fmt(r.total); out.mois.textContent = fmt(r.mois); out.heures.textContent = r.heures.toLocaleString(EN ? 'en-US' : 'fr-FR') + ' h';
+    compter(out.total, r.total); out.mois.textContent = fmt(r.mois); out.heures.textContent = r.heures.toLocaleString(EN ? 'en-US' : 'fr-FR') + ' h';
     out.note.textContent = r.postes < MIN ? t('Le minimum est de ' + MIN + ' postes : le devis est calculé sur ' + MIN + ' postes.', 'The minimum is ' + MIN + ' seats: the quote is based on ' + MIN + ' seats.') : '';
     var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
     out.ref.textContent = 'DEV-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
@@ -395,10 +406,14 @@
     setTimeout(function () { b.innerHTML = avant; b.disabled = false; }, 1400);
   });
 
-  var page = document.querySelector('[data-panier]');
+  var page = document.querySelector('[data-panier]'), pret = false; // pret : pas d'effet au chargement de la page
   function maj() {
     var p = lire(), n = p.reduce(function (s, x) { return s + x.qte; }, 0);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-panier-nb]'), function (b) { b.textContent = n; b.hidden = !n; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-panier-nb]'), function (b) {
+      var plus = n > Number(b.textContent || 0) && pret; b.textContent = n; b.hidden = !n;
+      if (plus && b.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+    });
+    pret = true;
     Array.prototype.forEach.call(document.querySelectorAll('.outil[data-panier-lien]'), function (l) { l.setAttribute('aria-label', t('Votre panier : ', 'Your cart: ') + n + t(' article(s)', ' item(s)')); });
     tiroir();
     if (!page) return;
@@ -567,11 +582,13 @@
   var tabs = [].slice.call(document.querySelectorAll('.portes [role="tab"]'));
   if (!tabs.length) return;
   function choisir(t, focus) {
+    t.parentNode.classList.add('pret');
     tabs.forEach(function (x) {
       var on = x === t;
       x.setAttribute('aria-selected', on ? 'true' : 'false');
       x.tabIndex = on ? 0 : -1;
       var p = document.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !on;
+      var s = document.querySelector('[data-scene="' + x.getAttribute('aria-controls') + '"]'); if (s) s.toggleAttribute('hidden', !on); // réaffichée, la scène se rejoue
     });
     if (focus) t.focus();
     try { localStorage.setItem('zinta.porte', t.id); } catch (e) {}
@@ -585,6 +602,15 @@
   });
   var garde = null; try { garde = document.getElementById(localStorage.getItem('zinta.porte')); } catch (e) {}
   choisir(tabs.indexOf(garde) >= 0 ? garde : tabs[0]);
+})();
+
+/* Accueil : les scènes animées attendent d'être à l'écran pour se jouer (sur téléphone, elles sont sous le texte) */
+(function () {
+  var s = document.querySelectorAll('.scene'); if (!s.length || !('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove('attend'); io.unobserve(e.target); } });
+  }, { threshold: .5 });
+  [].forEach.call(s, function (x) { x.classList.add('attend'); io.observe(x); });
 })();
 
 /* Bouton de téléchargement unique : adapté au système du visiteur (Windows par défaut) */
