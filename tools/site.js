@@ -374,6 +374,30 @@ ${items}
 </section>`;
 }
 
+/** Scènes animées de l'accueil (SVG + CSS, sans bibliothèque) : une copie corrigée au stylo rouge ; les postes d'une école qui s'activent.
+ *  L'état dessiné est l'état final : sans animation (réglage de l'appareil, ancien navigateur), l'image est complète. */
+function scenes(lang, etab) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const lignes = Array.from({ length: 11 }, (_, i) => `M70 ${92 + i * 26}H410`).join('');
+  const copie = `<svg class="scene" data-scene="p-ens" viewBox="0 0 480 400" role="img" aria-label="${tr('Une copie d\'élève corrigée au stylo rouge : deux réponses justes, une erreur rectifiée, puis la note 14 sur 20 et le tampon Bien', 'A student\'s paper graded in red pen: two right answers, one mistake fixed, then the mark 14 out of 20 and a Good stamp')}">
+      <g class="sc-feuille"><rect x="70" y="24" width="340" height="352" rx="10" fill="#fff"/><path class="sc-lignes" d="${lignes}"/><path class="sc-marge" d="M118 24V376"/>
+        <g class="sc-encre"><text x="132" y="62" class="sc-titre">${tr('Contrôle de maths', 'Maths test')}</text>
+          <text x="132" y="140" textLength="184" lengthAdjust="spacingAndGlyphs">3/4 + 1/8 = 7/8</text><text x="132" y="192" textLength="136" lengthAdjust="spacingAndGlyphs">2x + 5 = 17</text><text x="132" y="218" textLength="56" lengthAdjust="spacingAndGlyphs">x = 5</text><text x="132" y="270" textLength="184" lengthAdjust="spacingAndGlyphs">${tr('15 % de 400 = 60', '15% of 400 = 60')}</text></g>
+        <g class="sc-rouge"><path class="t1" pathLength="1" d="M330 128l9 11 20-27"/><path class="t2" pathLength="1" d="M128 216l58-10"/><text x="206" y="219" textLength="58" lengthAdjust="spacingAndGlyphs" class="t3">x = 6</text><path class="t4" pathLength="1" d="M330 258l9 11 20-27"/>
+          <text x="334" y="69" textLength="54" lengthAdjust="spacingAndGlyphs" class="t5">14/20</text><path class="t6" pathLength="1" d="M322 62c2-26 76-32 78 0 2 28-80 30-78-4"/></g>
+        <g class="sc-tampon"><rect x="222" y="306" width="128" height="46" rx="9"/><text x="286" y="337" text-anchor="middle">${tr('BIEN', 'GOOD')}</text></g></g>
+      <g class="sc-stylo"><path d="M0 0l9-22 62-62 14 14-62 62z" fill="#d93a2b"/><path d="M0 0l9-22 13 13z" fill="#f7d9b0"/><path d="M0 0l4-9 5 5z" fill="#7d1d14"/><path d="M59-72l14 14" stroke="#fff" stroke-width="3"/></g>
+    </svg>`;
+  const n = Math.min(10, etab.min);
+  const poste = (i) => { const x = 40 + (i % 5) * 84, y = 60 + Math.floor(i / 5) * 104; return `<g class="sc-poste n${i + 1}"><rect class="ecran" x="${x}" y="${y}" width="64" height="46" rx="6"/><path class="pied" d="M${x + 32} ${y + 46}v12M${x + 16} ${y + 59}h32"/><path class="coche" pathLength="1" d="M${x + 21} ${y + 24}l8 8 15-18"/></g>`; };
+  const salle = `<svg class="scene" data-scene="p-etab" viewBox="0 0 480 400" role="img" hidden aria-label="${tr(`${n} postes d'une salle informatique activés l'un après l'autre, soit ${price(etab.prix * n, 'fr')} par an`, `${n} computers in a school lab activated one after another, ${price(etab.prix * n, 'en')} per year`)}">
+      ${Array.from({ length: n }, (_, i) => poste(i)).join('')}
+      <path class="sc-table" pathLength="1" d="M40 282H440"/>
+      <g class="sc-total"><text x="40" y="322" class="petit">${tr(`${n} postes × ${price(etab.prix, 'fr')}`, `${n} seats × ${price(etab.prix, 'en')}`)}</text><text x="40" y="362" class="grand">${price(etab.prix * n, lang)}<tspan class="petit" dx="8">${tr('par an', 'per year')}</tspan></text></g>
+    </svg>`;
+  return `<div class="scenes">${copie}${salle}</div>`;
+}
+
 function home(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const SCO = UNIVERS;
@@ -404,6 +428,7 @@ function home(lang) {
         <div class="cta"><a class="btn btn-gold btn-lg" href="${PAGES.ecoles[lang]}#simulateur">${tr('Demander un devis', 'Request a quote')}</a><a class="lien-clair" href="${PAGES.ecoles[lang]}">${tr('Voir l\'offre établissements', 'See the school offer')}</a></div>
       </div>
     </div>
+    ${scenes(lang, etab)}
     <nav class="bento" id="univers" aria-label="${tr('Nos univers', 'Our sections')}">
 ${tiles}
     </nav>
