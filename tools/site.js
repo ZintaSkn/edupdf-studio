@@ -593,7 +593,7 @@ const dlBouton = (lang, cls = 'btn btn-gold btn-lg') => {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const f = (k) => dlFile('sknedu-studio', k);
   const wa = `https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, envoyez-moi le lien de téléchargement de SknEDU-studio pour mon ordinateur.', 'Hello, please send me the SknEDU-studio download link for my computer.'))}`;
-  return `<a class="${cls}" href="${f('win-setup').url}" data-dl-os data-mac="${PAGES.download[lang]}" data-linux="${f('linux').url}" data-mobile="${wa}" data-l-mac="${tr('Télécharger pour macOS', 'Download for macOS')}" data-l-linux="${tr('Télécharger pour Linux', 'Download for Linux')}" data-l-mobile="${tr('Recevoir le lien par WhatsApp', 'Get the link on WhatsApp')}">${ICON.down} <span>${tr('Télécharger pour Windows', 'Download for Windows')}</span></a>`;
+  return `<a class="${cls}" href="${f('win-setup').url}" data-dl-os data-mac="${PAGES.download[lang]}" data-linux="${f('linux').url}" data-mobile="${wa}" data-l-mac="${tr('Télécharger pour macOS', 'Download for macOS')}" data-l-linux="${tr('Télécharger pour Linux', 'Download for Linux')} (.AppImage, ${size(f('linux').taille, lang)})" data-l-mobile="${tr('Recevoir le lien par WhatsApp', 'Get the link on WhatsApp')}">${ICON.down} <span>${tr('Télécharger pour Windows', 'Download for Windows')} (.exe, ${size(f('win-setup').taille, lang)})</span></a>`;
 };
 const waCommande = (lang, fr, en) => `https://wa.me/${WA}?text=${encodeURIComponent(lang === 'fr' ? fr : en)}`;
 const SKNIA = { v: DL['sknia-detector'].version };
@@ -1162,7 +1162,7 @@ function download(lang) {
     <div class="oses">
 ${os}
     </div>
-    <p class="center muted">${tr('Fichiers d\'environ 130 à 175 Mo : préférez une connexion Wi-Fi.', 'Files are about 130 to 175 MB: a Wi-Fi connection is best.')}</p>
+    <p class="center muted">${tr('Fichiers d\'environ 125 à 170 Mo : préférez une connexion Wi-Fi.', 'Files are about 125 to 170 MB: a Wi-Fi connection is best.')}</p>
 
     <div class="notice" id="windows">
       <h2>⚠️ ${tr('Windows : avertissement au premier lancement', 'Windows: warning on first launch')}</h2>

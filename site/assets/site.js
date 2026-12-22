@@ -55,7 +55,11 @@
     var ipad = /Mac/i.test(pf + ua) && navigator.maxTouchPoints > 1; // iPad qui se présente comme un Mac
     var mobile = ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.userAgentData && navigator.userAgentData.mobile);
     var mine = mobile ? '' : /Win/i.test(pf + ua) ? 'win' : /Mac/i.test(pf + ua) ? 'mac' : /Linux|X11/i.test(pf + ua) ? 'linux' : '';
-    oses.forEach(function (o) { if (o.getAttribute('data-os') === mine) o.classList.add('mine'); });
+    // Seul le système du visiteur garde un bouton doré, pour ne pas prendre le fichier Mac par erreur sous Windows
+    if (mine) oses.forEach(function (o) {
+      if (o.getAttribute('data-os') === mine) { o.classList.add('mine'); return; }
+      $$('.btn-gold', o).forEach(function (b) { b.classList.remove('btn-gold'); b.classList.add('btn-line'); });
+    });
     // Téléphone ou tablette : le logiciel s'installe sur ordinateur ; proposer de s'envoyer le lien
     var note = $('#mobile-note');
     if (note && mobile) {
