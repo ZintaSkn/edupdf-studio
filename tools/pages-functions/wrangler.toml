@@ -8,7 +8,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "zinta-contenus"
-database_id = "A-REMPLACER"   # donné par : wrangler d1 create zinta-contenus
+database_id = "09f1b04e-ece0-43e8-a3f6-d62dce6ba8d4"
 migrations_dir = "migrations"
 
 [[r2_buckets]]

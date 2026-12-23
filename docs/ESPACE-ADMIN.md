@@ -6,9 +6,8 @@ panneaux de l'accueil. Le site se met à jour dès qu'on clique sur « Publier �
 
 ## Mise en service (une seule fois)
 
-1. **Base et stockage** (depuis `tools/pages-functions`) :
-   `npx wrangler@4 d1 create zinta-contenus`, puis recopier l'identifiant donné à la place de `A-REMPLACER` dans
-   `wrangler.toml` ; `npx wrangler@4 r2 bucket create zintaservices-medias` (le bucket reste privé, le site sert les fichiers).
+1. **Base et stockage** : fait le 23 décembre 2026 (base `zinta-contenus`, stockage privé `zintaservices-medias`, en Europe de
+   l'Ouest ; identifiant dans `tools/pages-functions/wrangler.toml`).
 2. **Connexion par code e-mail**, dans le tableau de bord Cloudflare, « Zero Trust » :
    choisir un nom d'équipe et l'offre gratuite ; vérifier que « One-time PIN » est actif ; créer une application
    « Self-hosted » avec les deux chemins `zintaservices.com/admin` et `zintaservices.com/api/admin` ; ajouter une règle
@@ -34,7 +33,7 @@ panneaux de l'accueil. Le site se met à jour dès qu'on clique sur « Publier �
 
 Créer `tools/pages-functions/.dev.vars` avec `ADMIN_LOCAL=oui` (ignoré par Git, sans effet hors de `localhost`), puis depuis
 `tools/pages-functions` : `npx wrangler@4 d1 migrations apply zinta-contenus --local` et
-`npx wrangler@4 pages dev --d1 DB=A-REMPLACER --r2 MEDIAS=zintaservices-medias`.
+`npx wrangler@4 pages dev --d1 DB=09f1b04e-ece0-43e8-a3f6-d62dce6ba8d4 --r2 MEDIAS=zintaservices-medias`.
 Tests automatiques : `node tools/pages-functions/test.mjs`.
 
 ## Sauvegarde
