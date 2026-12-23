@@ -54,3 +54,7 @@ table { width: 100%; border-collapse: collapse; font-size: .92rem; } td, th { te
 .etat.recue { color: #8a5a00; } .etat.payee { color: var(--acc); } .etat.livree { color: var(--vert); } .etat.annulee { color: var(--doux); }
 .cmd { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; } .cmd code { flex: 1; min-width: 0; max-height: 84px; overflow: auto; padding: 8px 10px; border-radius: 8px; background: var(--fond); font-size: .82rem; overflow-wrap: anywhere; }
 @media (prefers-color-scheme: dark) { .etat.recue { color: #f5c96a; } }
+.guide > summary { font-size: 1.02rem; } .guide h4 { margin: 14px 0 6px; } .guide details { border-top: 1px solid var(--trait); }
+.liste .guide { border-left: 3px solid var(--or); padding-left: 14px; margin: 10px 0; }
+.etapes { margin: 0; padding-left: 26px; display: grid; gap: 12px; } .etapes > li { padding-left: 4px; overflow-wrap: anywhere; } .etapes > li::marker { font-weight: 700; color: var(--acc); } .etapes .cmd, .etapes label, .etapes .act { margin-top: 8px; } .etapes a:not(.b) { color: var(--acc); }
+.etapes + .aide, .guide > p:last-child { margin-top: 12px; } .liste .etapes .act { justify-content: flex-start; } .guide details .etapes { margin-bottom: 14px; }

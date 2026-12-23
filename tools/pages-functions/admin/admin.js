@@ -185,18 +185,78 @@
   // Le nom vient du client : seuls lettres, chiffres et espaces entrent dans une commande à copier dans PowerShell
   const sur = (t) => String(t).normalize('NFC').replace(/[^\p{L}\p{N} .]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Client';
   const DOSSIER = '"$env:USERPROFILE\\SknEDUpdf-licences"';
-  function lienWa(c) {
+  function lienWa(c, message, titre = 'Écrire sur WhatsApp') {
     let n = c.tel.replace(/^\+|^00/, '').replace(/\D/g, ''); if (/^0\d{9}$/.test(n)) n = '225' + n; if (n.length < 10) return null;
-    return h('a', { class: 'b s', target: '_blank', rel: 'noopener', href: `https://wa.me/${n}?text=${encodeURIComponent(`Bonjour, au sujet de votre commande ${c.ref} chez ZintaServices : `)}` }, 'Écrire sur WhatsApp');
+    return h('a', { class: 'b s', target: '_blank', rel: 'noopener', href: `https://wa.me/${n}?text=${encodeURIComponent(message || `Bonjour, au sujet de votre commande ${c.ref} chez ZintaServices : `)}` }, titre);
   }
-  /** Commandes à lancer sur le PC du vendeur : la clé de signature n'est jamais sur le site. */
-  function outils(c) {
-    const l = [];
-    if (c.code) l.push(['SknEDU-studio, dans le dossier du projet EduPDF', `node tools/licence.js commande ${DOSSIER} ${c.code} --paye`]);
-    const s = c.articles.find((a) => a.id === 'logiciel:sknia-detector');
-    if (s) l.push(c.postes.length ? ['SknIADetector, dans le dossier du projet SknIADetector' + (c.postes.length !== s.qte ? ` — attention : ${s.qte} licence(s) commandée(s), ${c.postes.length} code(s) de poste` : ''), `node outils/licence.js emettre ${DOSSIER} --client '${sur(c.org || c.nom)}' ${c.postes.map((p) => '--poste ' + p).join(' ')} --ref ${c.ref}`] : ['SknIADetector : demandez au client le code affiché dans l’encadré « Licence » du logiciel.', '']);
-    return l.length ? h('div', { class: 'rep' }, h('p', {}, h('b', {}, 'Créer la clé sur votre PC'), h('small', { class: 'aide' }, ' — n’enregistrez pas la clé ici')), l.map(([t, cmd]) => [h('p', { class: 'aide' }, t), cmd ? h('div', { class: 'cmd' }, h('code', {}, cmd), bouton('Copier', async () => { try { await navigator.clipboard.writeText(cmd); dire('Commande copiée. Collez-la dans PowerShell.'); } catch { dire('Copie impossible : sélectionnez le texte à la main.'); } }, 's')) : null])) : null;
+  // ---- guide de livraison : la clé de signature n'est jamais sur le site, les clés sont créées sur le PC du vendeur
+  const POSTE = /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/;
+  const gras = (t) => h('b', {}, t), lien = (url, t) => h('a', { href: url, target: '_blank', rel: 'noopener' }, t);
+  const copiable = (cmd) => h('div', { class: 'cmd' }, h('code', {}, cmd), bouton('Copier', async () => { try { await navigator.clipboard.writeText(cmd); dire('Commande copiée. Collez-la dans PowerShell.'); } catch { dire('Copie impossible : sélectionnez le texte à la main.'); } }, 's'));
+  const ouvrir = () => ['Sur votre PC, ouvrez ', gras('PowerShell'), ' (menu Démarrer, tapez « PowerShell »).'];
+  const envoiCle = (c) => ['Copiez tout le texte affiché sous « Message à envoyer au client », puis collez-le dans WhatsApp ou un e-mail', c ? ', avec les boutons en bas de cette commande.' : '.', ' Ne collez jamais la clé dans cet espace admin.'];
+  const LOGICIELS = {
+    sknedu: { nom: 'SknEDU-studio', etapes: (c) => [
+      ouvrir(),
+      c && !c.code ? ['Il manque le code « SKNC. » du client. Demandez-lui de renvoyer sa commande depuis ', lien('/sknedu-studio/commander/', 'la page de commande'), ', puis suivez les étapes de cette nouvelle commande.']
+        : [c ? 'Copiez cette commande, collez-la dans PowerShell, puis appuyez sur Entrée.' : 'Dans la commande du client, copiez la ligne préparée, collez-la dans PowerShell, puis appuyez sur Entrée.', c ? copiable(`cd D:\\EduPDF; node tools/licence.js commande ${DOSSIER} ${c.code} --paye`) : null],
+      ['Comparez « MONTANT À AVOIR REÇU » avec l’argent réellement arrivé.', c && c.total ? ` Pour cette commande : ${fcfa(c.total)}.` : ''],
+      envoiCle(c),
+      ['Le client ouvre ', gras('Aide › Licence et édition'), ', colle la clé et clique sur ', gras('Activer'), '. Il lui faut Internet et l’adresse e-mail de sa commande', c && c.email ? ` (${c.email})` : '', '.'],
+    ], aide: 'PowerShell répond « a déjà été émise » : la clé existe. Ouvrez le fichier indiqué avec le Bloc-notes et envoyez son contenu. « Commande différente des offres » : vérifiez avec le client avant de continuer.' },
+    sknia: { nom: 'SknIADetector', etapes: (c, qte) => {
+      const zone = h('div'), saisie = c && h('input', { type: 'text', value: c.postes.join(' '), placeholder: '1A2B-3C4D-5E6F-7A8B', autocomplete: 'off', spellcheck: 'false', oninput: () => preparer() });
+      const preparer = () => {
+        const l = [...new Set(saisie.value.toUpperCase().split(/[\s,;]+/).filter(Boolean))], faux = l.filter((p) => !POSTE.test(p));
+        zone.replaceChildren(!l.length ? h('p', { class: 'aide' }, 'La commande à copier apparaîtra ici.') : faux.length ? h('p', { class: 'alerte' }, 'Code incomplet : il a la forme 1A2B-3C4D-5E6F-7A8B.')
+          : h('div', {}, l.length !== qte ? h('p', { class: 'alerte' }, `Attention : ${qte} licence(s) commandée(s), ${l.length} code(s) de poste.`) : null, copiable(`cd "$env:USERPROFILE\\dev\\SknIADetector"; node outils/licence.js emettre ${DOSSIER} --client '${sur(c.org || c.nom)}' ${l.map((p) => '--poste ' + p).join(' ')} --ref ${c.ref}`)));
+      };
+      if (c) preparer();
+      return [
+        ['Il faut le code affiché dans l’encadré « Licence » du logiciel, sur l’ordinateur du client. S’il manque, demandez-le-lui.', c ? h('label', {}, 'Code du poste', h('small', {}, qte > 1 ? ` — ${qte} codes, séparés par un espace` : ''), saisie) : null],
+        ouvrir(),
+        [c ? 'Copiez cette commande, collez-la dans PowerShell, puis appuyez sur Entrée.' : 'Dans la commande du client, copiez la ligne préparée, collez-la dans PowerShell, puis appuyez sur Entrée.', c ? zone : null],
+        envoiCle(c),
+        ['Le client ouvre l’encadré ', gras('Licence'), ' en haut de la page du logiciel, clique sur ', gras('Activer une licence'), ', colle la clé, puis clique sur ', gras('Activer'), '. La licence dure un an.'],
+      ]; }, aide: 'PowerShell répond « une licence porte déjà la référence » : la clé existe. Ouvrez le fichier du même nom dans le dossier SknEDUpdf-licences, avec le Bloc-notes. La clé ne marche que sur l’ordinateur dont vous avez saisi le code.' },
+    vacations: { nom: 'Calculateur des vacations', etapes: (c, qte) => [
+      ['Ouvrez ', lien('https://vacations.zintaservices.com/plateforme/', 'la page des licences du Calculateur'), ' et connectez-vous.'],
+      ['Si l’école figure dans « Commandes en attente de paiement », cliquez sur ', gras('Paiement reçu'), ' et passez à l’étape 5.'],
+      ['Sinon, dans « Délivrer une licence à la main », choisissez ', gras('Annuelle'), ', 1 an, puis saisissez le titulaire', c ? [' : ', gras([c.org || c.nom, c.ville].filter(Boolean).join(', '))] : ' (établissement et ville)', c && c.tel ? [' et le téléphone : ', gras(c.tel)] : ' et le téléphone', '.', qte > 1 ? ` Recommencez pour chaque établissement : ${qte} licences commandées.` : ''],
+      ['École nouvelle : laissez « Joindre un code d’installation » coché. École déjà installée : cliquez d’abord sur « Licence pour cet établissement » dans le tableau, puis vérifiez le titulaire. Cliquez sur ', gras('Délivrer'), '.'],
+      ['Cliquez sur ', gras('Envoyer à l’acheteur sur WhatsApp'), ' : la clé et le code partent dans le message.'],
+      ['Le client ouvre ', gras('Paramètres › Licence'), ', choisit « Saisir une clé de licence » et colle la clé.'],
+    ], aide: 'La clé reste disponible dans le tableau « Licences » de la même page, si le client la perd.' },
+    suivi: { nom: 'Suivi financier', etapes: (c) => [
+      ['Ce logiciel n’a pas de clé : vous envoyez un fichier. Sur votre PC, ouvrez le dossier ', gras('D:\\Suivi-financier'), '.'],
+      ['Envoyez seulement le fichier ', gras('index.html'), ', comme document WhatsApp ou pièce jointe. N’envoyez jamais les fichiers .json et .csv : ce sont les données d’une école.'],
+      ['Envoyez ensuite les consignes.', c ? h('div', { class: 'act' }, lienWa(c, `Bonjour, merci pour votre paiement (commande ${c.ref}). Je vous envoie le Suivi financier : enregistrez le fichier index.html sur l’ordinateur de gestion, puis ouvrez-le avec Chrome ou Edge. Cliquez sur « Nom de l’établissement » pour saisir le vôtre. Pensez à télécharger régulièrement une sauvegarde.`, 'Envoyer les consignes sur WhatsApp')) : null],
+      ['Le client enregistre le fichier, l’ouvre avec Chrome ou Edge, puis saisit le nom de son établissement.'],
+    ], aide: 'Les données restent dans le navigateur du client : rappelez-lui de garder ses sauvegardes.' },
+    sge: { nom: 'SGE', etapes: (c) => [
+      ['Appelez l’établissement pour fixer la date de mise en service et de formation.'],
+      ['Installez le logiciel sur son serveur, puis créez le compte de la direction.'],
+      ['Remettez les accès à la direction, en main propre ou par téléphone. Ne les notez pas ici.'],
+      ['Vérifiez avec elle une inscription et un encaissement d’essai', c ? '. Notez la date de fin de l’abonnement dans « Paiement et note ».' : ', puis notez la date de fin de l’abonnement.'],
+    ] },
+    autre: { nom: 'Autres articles', etapes: () => [
+      ['Confirmez au client le prix, la disponibilité et le lieu de remise.'], ['Préparez les articles et vérifiez les quantités.'], ['Remettez-les au client et demandez-lui de confirmer la réception.'],
+    ] },
+  };
+  /** Quel guide pour cet article ? Les commandes ajoutées à la main sont reconnues à leur nom. */
+  const guideDe = (a) => ({ 'logiciel:sknia-detector': 'sknia', 'logiciel:calculateur-vacations': 'vacations', 'logiciel:suivi-financier': 'suivi', 'logiciel:sge': 'sge' })[a.id] || (a.id.startsWith('offre:') ? 'sknedu'
+    : a.id !== 'libre' ? 'autre' : /sknedu/i.test(a.nom) ? 'sknedu' : /sknia/i.test(a.nom) ? 'sknia' : /vacation/i.test(a.nom) ? 'vacations' : /suivi financier/i.test(a.nom) ? 'suivi' : /\bsge\b/i.test(a.nom) ? 'sge' : 'autre');
+  const etapes = (k, c, qte = 1) => { const g = LOGICIELS[k]; return [h('ol', { class: 'etapes' }, g.etapes(c, qte).map((e) => h('li', {}, e))), g.aide ? h('p', { class: 'aide' }, g.aide) : null]; };
+  /** Étapes de livraison d'une commande payée, logiciel par logiciel. */
+  function livraison(c) {
+    const l = new Map(); for (const a of c.articles) { const k = guideDe(a); l.set(k, (l.get(k) || 0) + a.qte); }
+    return h('details', { class: 'guide', open: c.statut === 'payee' }, h('summary', {}, c.statut === 'payee' ? 'Livrer cette commande, étape par étape' : 'Revoir les étapes de livraison'),
+      [...l].map(([k, n]) => [h('h4', {}, LOGICIELS[k].nom), etapes(k, c, n)]), c.statut === 'payee' ? h('p', {}, 'Quand le client confirme que tout marche, cliquez sur ', gras('Marquer livrée'), '.') : null);
   }
+  const aideGenerale = () => h('details', { class: 'bloc guide' }, h('summary', {}, 'Guide : vérifier, livrer, terminer une commande'),
+    h('ol', { class: 'etapes' }, h('li', {}, gras('Vérifier le paiement. '), 'Ouvrez Wave ou MTN MoMo et cherchez l’argent reçu. Une capture envoyée par le client ne suffit pas.'), h('li', {}, gras('Marquer payée. '), 'Dans la commande, saisissez le montant reçu et le numéro de transaction, puis cliquez sur « Marquer payée ».'),
+      h('li', {}, gras('Livrer. '), 'Les étapes du logiciel acheté s’affichent alors dans la commande, avec la ligne à copier. Vous pouvez aussi les lire ci-dessous.'), h('li', {}, gras('Marquer livrée. '), 'Seulement quand le client confirme que sa clé ou son logiciel marche.')),
+    Object.entries(LOGICIELS).map(([k, g]) => h('details', {}, h('summary', {}, g.nom), etapes(k, null))));
   function commande(c) {
     const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, champ('Montant reçu (FCFA)', 'montant', c.montant, { type: 'number', min: 0, step: 1, inputmode: 'numeric' }, 'à vérifier dans Wave ou MTN'), champ('Moyen de paiement', 'moyen', c.moyen, { max: 40, ex: 'Wave, MTN MoMo, espèces' }), champ('Numéro de transaction', 'transaction_ref', c.transaction_ref, { max: 80 }), champ('Note privée', 'note', c.note, { max: 1000 }));
     const maj = (statut, m) => {
@@ -209,7 +269,7 @@
       h('ul', { class: 'lignes' }, c.articles.map((a) => h('li', {}, `${a.qte} × ${a.nom} : ${a.prix ? fcfa(a.prix * a.qte) : 'sur devis'}`, a.vu !== undefined ? h('b', { class: 'alerte' }, ` Prix affiché au client : ${a.vu ? fcfa(a.vu) : 'sur devis'}`) : null))),
       h('p', {}, h('b', {}, 'Total : ' + totalDe(c)), c.montant === null ? null : h('span', { class: c.montant < c.total ? 'alerte' : null }, ` — reçu : ${fcfa(c.montant)}${c.montant < c.total ? `, il manque ${fcfa(c.total - c.montant)}` : ''}`)),
       h('div', {}, info('Téléphone', c.tel), info('E-mail', c.email), info('Ville', c.ville), info('Réception', c.reception), info('Remarque', c.remarque), info('Code du poste', c.postes.join(', ')), info('Paiement annoncé par le client, à vérifier', c.declare), info('Payée le', c.payee_le && jour(c.payee_le)), info('Livrée le', c.livree_le && jour(c.livree_le))),
-      c.statut === 'payee' ? outils(c) : null, c.statut === 'annulee' ? null : h('details', { open: c.statut === 'recue' }, h('summary', {}, 'Paiement et note'), f),
+      ['payee', 'livree'].includes(c.statut) ? livraison(c) : null, c.statut === 'annulee' ? null : h('details', { open: c.statut === 'recue' }, h('summary', {}, 'Paiement et note'), f),
       h('div', { class: 'act' }, lienWa(c), c.email ? h('a', { class: 'b s', href: `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('Votre commande ' + c.ref)}` }, 'Écrire par e-mail') : null,
         c.statut === 'annulee' ? [bouton('Rétablir', () => maj('recue', 'Commande rétablie.'), 's'), bouton('Supprimer', () => { if (confirm('Supprimer définitivement cette commande ? Cette action ne peut pas être annulée.')) agir(() => api('DELETE', 'commandes/' + c.ref), 'Commande supprimée.'); }, 's d')]
           : [bouton('Enregistrer', () => maj(c.statut, 'Commande enregistrée.'), 's'), c.statut === 'recue' ? bouton('Annuler la commande', () => maj('annulee', 'Commande annulée.'), 's') : bouton(c.statut === 'payee' ? 'Remettre en « reçue »' : 'Remettre en « payée »', () => maj(c.statut === 'payee' ? 'recue' : 'payee', 'État modifié.'), 's'),
@@ -228,7 +288,7 @@
       liste.replaceChildren(l.length ? h('ul', { class: 'liste txt' }, l.map(commande)) : h('p', { class: 'vide' }, E.commandes.length ? 'Aucune commande ici.' : 'Aucune commande pour l’instant.'));
     };
     dessiner();
-    return [h('div', { class: 'tete' }, h('h1', {}, 'Commandes'), bouton('Ajouter une commande', nouvelleCommande)), h('p', { class: 'aide' }, `${nb('recue')} à vérifier, ${nb('payee')} à livrer. Une commande enregistrée ne prouve ni l’envoi du message, ni le paiement : vérifiez toujours l’argent reçu.`),
+    return [h('div', { class: 'tete' }, h('h1', {}, 'Commandes'), bouton('Ajouter une commande', nouvelleCommande)), h('p', { class: 'aide' }, `${nb('recue')} à vérifier, ${nb('payee')} à livrer. Une commande enregistrée ne prouve ni l’envoi du message, ni le paiement : vérifiez toujours l’argent reçu.`), aideGenerale(),
       h('div', { class: 'barre' }, h('input', { type: 'search', placeholder: 'Nom, téléphone, référence…', 'aria-label': 'Rechercher une commande', value: filtre.q, oninput: (e) => { filtre.q = e.target.value; dessiner(); } }),
         h('select', { 'aria-label': 'État des commandes', onchange: (e) => { filtre.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, 'À traiter'), Object.entries(SUIVI).map(([k, v]) => h('option', { value: k, selected: filtre.statut === k }, v)))), liste];
   }
