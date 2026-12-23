@@ -60,7 +60,7 @@
     return new Promise((ok, ko) => {
       const v = document.createElement('video'), u = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.preload = 'auto';
       const non = () => ko(new Error(`« ${f.name} » : ce format vidéo ne se lit pas dans le navigateur. Utilisez un fichier MP4 (H.264).`));
-      const trop = setTimeout(non, 20000); v.onerror = non; v.onloadeddata = () => { if (!v.videoWidth) return non(); v.onseeked = () => { clearTimeout(trop); ok(v); }; v.currentTime = Math.min(1, (v.duration || 2) / 2); }; v.src = u;
+      const trop = setTimeout(non, 20000); v.onerror = non; v.onloadeddata = () => { if (!v.videoWidth) return non(); v.onseeked = () => { clearTimeout(trop); ok(v); }; v.currentTime = Math.min(1, (v.duration || 2) / 2); }; v.src = encodeURI(u);
     });
   }
   async function televerser(f, avance) {

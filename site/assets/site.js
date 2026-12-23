@@ -656,7 +656,7 @@
     var y = e.target.closest && e.target.closest('[data-youtube]');
     if (y && /^[\w-]{11}$/.test(y.getAttribute('data-youtube'))) {
       var c = document.createElement('iframe'); c.className = 'yt'; c.title = y.getAttribute('data-titre'); c.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; c.allowFullscreen = true;
-      c.src = 'https://www.youtube-nocookie.com/embed/' + y.getAttribute('data-youtube') + '?autoplay=1&rel=0'; y.replaceWith(c); c.focus();
+      c.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(y.getAttribute('data-youtube')) + '?autoplay=1&rel=0'; y.replaceWith(c); c.focus();
     }
   });
   [].forEach.call(document.querySelectorAll('[data-commentaire]'), function (f) {
