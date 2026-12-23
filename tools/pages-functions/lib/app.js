@@ -3,6 +3,7 @@ import { administrateur } from './acces.js';
 import * as C from './contenus.js';
 import * as R from './rendu.js';
 import { ENTETES, CSP } from './entetes.js';
+import { PAGE as ADMIN_PAGE, CSS as ADMIN_CSS, JS as ADMIN_JS } from './admin-fichiers.js';
 
 const CSP_ADMIN = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -45,6 +46,13 @@ async function apiAdmin(request, env, url, qui) {
 
 const REFUS_ADMIN = '<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Accès réservé</title><link rel="stylesheet" href="/assets/site.css"><body class="nf"><main class="wrap nf-box"><h1>Accès réservé</h1><p>Cet espace est réservé à l’administrateur du site. Si c’est vous, vérifiez l’adresse e-mail utilisée pour vous connecter.</p><p><a class="btn btn-gold" href="/">Retour au site</a></p></main></body></html>';
 
+const FICHIERS_ADMIN = { '/admin/': ['text/html', ADMIN_PAGE], '/admin/admin.css': ['text/css', ADMIN_CSS], '/admin/admin.js': ['text/javascript', ADMIN_JS] };
+function fichierAdmin(chemin) {
+  if (chemin === '/admin') return new Response(null, { status: 302, headers: { Location: '/admin/' } });
+  const f = Object.hasOwn(FICHIERS_ADMIN, chemin) && FICHIERS_ADMIN[chemin];
+  return f ? new Response(f[1], { headers: { 'Content-Type': f[0] + '; charset=utf-8' } }) : json({ erreur: 'Adresse inconnue.' }, 404);
+}
+
 async function page(request, env, url, suite) {
   const r = await suite();
   if (request.method !== 'GET' || r.status !== 200 || !/text\/html/.test(r.headers.get('content-type') || '')) return r;
@@ -72,7 +80,7 @@ export async function traiter({ request, env, next }) {
     if (c === '/admin' || c.startsWith('/admin/') || c.startsWith('/api/admin/')) {
       const qui = await administrateur(request, env), api = c.startsWith('/api/');
       if (!qui) return proteger(api ? json({ erreur: 'Connexion requise.' }, 401) : new Response(REFUS_ADMIN, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }));
-      const r = proteger(api ? await apiAdmin(request, env, url, qui) : await next(), CSP_ADMIN);
+      const r = proteger(api ? await apiAdmin(request, env, url, qui) : fichierAdmin(c), CSP_ADMIN);
       r.headers.set('Cache-Control', 'no-store'); r.headers.set('X-Robots-Tag', 'noindex'); return r;
     }
     if (c.startsWith('/api/')) return proteger(json({ erreur: 'Adresse inconnue.' }, 404));

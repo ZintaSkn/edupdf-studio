@@ -169,6 +169,12 @@
     el.preview.textContent = message();
     if (!el.err.hidden && ((p && p.valid) || EMAIL_RE.test(el.email.value.trim()))) { el.err.hidden = true; el.email.classList.remove('invalid'); }
   }
+  // Référence et code de commande : même format que le logiciel, lu par l'outil de l'éditeur (tools/licence.js commande)
+  var REF = 'CMD-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(6)), function (x) { return 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.charAt(x & 31); }).join('');
+  function code(o, n) {
+    var d = { v: 1, ref: REF, offre: o.id, edition: o.edition, jours: o.jours, qte: n, email: el.email.value.trim(), nom: el.nom.value.trim(), org: el.org.value.trim(), date: new Date().toISOString().slice(0, 10) };
+    return 'SKNC.' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
   function payLine() {
     var m = el.moyen.value; var trx = el.trx.value.trim();
     if (!m) return t('Paiement : pas encore effectué', 'Payment: not made yet');
@@ -178,11 +184,11 @@
     var p = parsePaste();
     if (p && p.valid) return p.txt + '\n\n' + payLine();
     var o = current(); var n = o.parPoste ? Math.max(o.min || 1, Math.round(+el.qte.value || o.min || 1)) : 1;
-    return [t('Commande SknEDU-studio (site ZintaServices)', 'SknEDU-studio order (ZintaServices website)'),
+    return [t('Commande SknEDU-studio (site ZintaServices)', 'SknEDU-studio order (ZintaServices website)') + ' — ' + REF,
       t('Offre : ', 'Offer: ') + o.label + (o.parPoste ? ' × ' + n + t(' postes', ' seats') : '') + ' — ' + fmt(o.prix * n),
       t('Compte (e-mail) : ', 'Account (e-mail): ') + (el.email.value.trim() || '—'),
       t('Nom : ', 'Name: ') + (el.nom.value.trim() || '—') + (el.org.value.trim() ? ' — ' + el.org.value.trim() : ''),
-      '', payLine()].join('\n');
+      '', payLine(), '', t('Code de commande : ', 'Order code: ') + (EMAIL_RE.test(el.email.value.trim()) ? code(o, n) : '—')].join('\n');
   }
   function validate() {
     var p = parsePaste(); el.err.hidden = true; el.email.classList.remove('invalid');
@@ -200,7 +206,7 @@
   });
   function send(how) {
     if (!validate()) return;
-    var msg = message(); var p = parsePaste(); var ref = p && p.valid ? ' ' + p.ref : '';
+    var msg = message(); var p = parsePaste(); var ref = ' ' + (p && p.valid ? p.ref : REF);
     if (how === 'wa') window.location.href = 'https://wa.me/' + D.wa + '?text=' + encodeURIComponent(msg);
     else if (how === 'mail') window.location.href = 'mailto:' + D.email + '?subject=' + encodeURIComponent(t('Commande SknEDU-studio', 'SknEDU-studio order') + ref) + '&body=' + encodeURIComponent(msg);
     else copy(msg, t('Message copié', 'Message copied'));
@@ -397,6 +403,7 @@
     setTimeout(function () { b.innerHTML = avant; b.disabled = false; }, 1400);
   });
 
+  var ECOLE = /^logiciel:(calculateur-vacations|suivi-financier|sge)$/; // licences au nom d'un établissement
   var page = document.querySelector('[data-panier]'), pret = false; // pret : pas d'effet au chargement de la page
   function maj() {
     var p = lire(), n = p.reduce(function (s, x) { return s + x.qte; }, 0);
@@ -427,6 +434,26 @@
       [td1, td2, td3, td4].forEach(function (td) { tr.appendChild(td); }); corps.appendChild(tr);
     });
     page.querySelector('[data-panier-total]').textContent = totalTxt(p);
+    var ecole = p.some(function (x) { return ECOLE.test(x.id); });
+    page.querySelector('[data-poste]').hidden = !p.some(function (x) { return x.id === 'logiciel:sknia-detector'; });
+    page.querySelector('[data-org-facultatif]').hidden = ecole; page.querySelector('[data-org-requis]').hidden = !ecole;
+  }
+  // Prix et disponibilité relus à l'ouverture du panier : un article ajouté il y a longtemps suit le prix du jour
+  function actualiser() {
+    var r = document.getElementById('recherche'), avis = page.querySelector('[data-panier-avis]'); if (!r || !lire().length) return;
+    var lit = function (u) { return fetch(u).then(function (x) { if (!x.ok) throw 0; return x.json(); }).catch(function () { return null; }); };
+    Promise.all([lit(r.getAttribute('data-index')), lit('/api/recherche?lang=' + (EN ? 'en' : 'fr'))]).then(function (deux) {
+      var prix = {}, dit = [];
+      deux.forEach(function (l) { (l || []).forEach(function (x) { if (x.a) prix[x.a.id] = Number(x.a.prix) || 0; }); });
+      var tout = deux[1] && deux[1].length < 400; // liste complète des produits de l'espace admin
+      var p = lire().filter(function (x) {
+        if (x.id in prix) { if (prix[x.id] !== x.prix) { x.prix = prix[x.id]; dit.push(x.nom + t(' : nouveau prix, ', ': new price, ') + unite(x)); } return true; }
+        if (tout && /^c:/.test(x.id)) { dit.push(x.nom + t(' : plus disponible, retiré du panier', ': no longer available, removed')); return false; }
+        return true;
+      });
+      if (!dit.length) return;
+      ecrire(p); avis.textContent = t('Panier mis à jour. ', 'Cart updated. ') + dit.join(' ; ') + '.'; avis.hidden = false;
+    });
   }
   // Panier latéral : s'ouvre depuis l'icône du panier, sans quitter la page
   var dlg = document.getElementById('tiroir');
@@ -466,11 +493,15 @@
   page.querySelector('[data-panier-vider]').addEventListener('click', function () { if (window.confirm(t('Vider le panier ?', 'Empty the cart?'))) ecrire([]); });
   var f = page.querySelector('.panier-form'), err = f.querySelector('.error');
   var val = function (n) { return f.elements[n].value.trim(); };
+  var REF = 'CMD-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(6)), function (x) { return 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.charAt(x & 31); }).join('');
+  var postes = function () { return val('poste').toUpperCase().split(/[\s,;]+/).filter(Boolean); };
+  actualiser();
   function message() {
-    var p = lire(), lignes = [t('Commande — site ZintaServices', 'Order — ZintaServices website'), ''];
+    var p = lire(), lignes = [t('Commande — site ZintaServices', 'Order — ZintaServices website') + ' — ' + REF, ''];
     p.forEach(function (x) { lignes.push('- ' + x.qte + ' × ' + x.nom + ' : ' + ligne(x)); });
     lignes.push('', t('Total indicatif : ', 'Estimated total: ') + totalTxt(p), '', t('Nom : ', 'Name: ') + val('nom'));
     if (val('org')) lignes.push(t('Établissement : ', 'School: ') + val('org'));
+    if (!page.querySelector('[data-poste]').hidden) lignes.push(t('Code du poste SknIADetector : ', 'SknIADetector computer code: ') + (postes().join(', ') || t('à envoyer', 'to be sent')));
     if (val('tel')) lignes.push(t('Téléphone : ', 'Phone: ') + val('tel'));
     if (val('ville')) lignes.push(t('Ville / commune : ', 'Town / district: ') + val('ville'));
     lignes.push(t('Réception : ', 'Receiving: ') + val('reception'));
@@ -479,7 +510,11 @@
   }
   function envoyer(comment) {
     if (!val('nom')) { err.textContent = t('Indiquez votre nom.', 'Please enter your name.'); err.hidden = false; f.elements.nom.classList.add('invalid'); f.elements.nom.focus(); return; }
-    err.hidden = true; f.elements.nom.classList.remove('invalid');
+    f.elements.nom.classList.remove('invalid'); f.elements.org.classList.remove('invalid'); f.elements.poste.classList.remove('invalid');
+    var refus = function (n, m) { err.textContent = m; err.hidden = false; f.elements[n].classList.add('invalid'); f.elements[n].focus(); };
+    if (!page.querySelector('[data-org-requis]').hidden && !val('org')) return refus('org', t('Indiquez le nom de l\'établissement : la licence est à son nom.', 'Enter the school name: the licence is issued in its name.'));
+    if (!page.querySelector('[data-poste]').hidden && postes().some(function (c) { return !/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(c); })) return refus('poste', t('Ce code ne semble pas complet. Copiez-le depuis l\'encadré « Licence » de SknIADetector, ou laissez vide.', 'This code looks incomplete. Copy it from the “Licence” box in SknIADetector, or leave it empty.'));
+    err.hidden = true;
     var m = message();
     if (comment === 'mail') window.location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(t('Commande — site ZintaServices', 'Order — ZintaServices website')) + '&body=' + encodeURIComponent(m);
     else if (comment === 'copy') {

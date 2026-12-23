@@ -352,7 +352,7 @@ function pageHead(title, lead, { cls = '' } = {}) {
 function howToOrder(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   return `<ol class="steps">
-      <li><h3>${tr('Choisissez', 'Choose')}</h3><p>${tr('Parcourez nos univers ou préparez directement votre liste d\'articles.', 'Browse our ranges or simply write your list of items.')}</p></li>
+      <li><h3>${tr('Choisissez', 'Choose')}</h3><p>${tr('Parcourez nos sections ou préparez directement votre liste d\'articles.', 'Browse our ranges or simply write your list of items.')}</p></li>
       <li><h3>${tr('Demandez', 'Ask')}</h3><p>${tr('Envoyez votre demande par WhatsApp ou par e-mail : nous vous répondons avec la disponibilité, le prix et les modalités de livraison.', 'Send your request by WhatsApp or e-mail: we reply with availability, price and delivery options.')}</p></li>
       <li><h3>${tr('Payez et recevez', 'Pay and receive')}</h3><p>${tr('Paiement par Wave ou MTN MoMo. Livraison ou retrait : à convenir ensemble.', 'Payment by Wave or MTN MoMo. Delivery or pick-up: agreed together.')}</p></li>
     </ol>`;
@@ -1346,7 +1346,7 @@ ${rows}
 function order(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const data = { lang, wa: WA, email: EMAIL, vendeur: VENDEUR, phone: PHONE, devise: C.devise || 'FCFA',
-    offres: OFFRES.map((o) => ({ id: o.id, label: offreLabel(o, lang), prix: o.prix, parPoste: !!o.parPoste, min: o.min || 1 })) };
+    offres: OFFRES.map((o) => ({ id: o.id, label: offreLabel(o, lang), prix: o.prix, edition: o.edition, jours: o.jours, parPoste: !!o.parPoste, min: o.min || 1 })) };
   const mm = (C.mobileMoney || []).map((m) => `<div class="pay"><span class="pay-logo pay-${m.operateur.toLowerCase().replace(/[^a-z]/g, '')}">${esc(m.operateur)}</span><div><b class="pay-num">${PHONE}</b><small>${esc(m.nom || VENDEUR)}</small></div><button class="btn btn-sm btn-line" type="button" data-copy="${esc(m.numero)}">${ICON.copy} ${tr('Copier', 'Copy')}</button></div>`).join('\n');
   const opts = data.offres.map((o) => `<option value="${o.id}">${esc(o.label)} — ${price(o.prix, lang)}${o.parPoste ? tr(' par poste', ' per seat') : ''}</option>`).join('');
   const body = `${pageHead(tr('Commander une licence', 'Order a licence'), tr('Payez par Mobile Money, envoyez votre demande par WhatsApp ou par e-mail, et recevez votre clé de licence SknEDU-studio.', 'Pay by Mobile Money, send your request by WhatsApp or e-mail, and receive your SknEDU-studio licence key.'))}
@@ -1384,7 +1384,7 @@ ${mm}
         </div>
         <p class="muted small">${tr('Indiquez la référence de commande (CMD-…) dans le motif du transfert, si l\'opérateur le permet. Gardez le SMS ou la capture de confirmation.', 'Put the order reference (CMD-…) in the transfer note, if your operator allows it. Keep the confirmation SMS or screenshot.')}</p>
         <label class="inline">${tr('Moyen de paiement utilisé', 'Payment method used')}
-          <select id="o-moyen" form="order">${(C.mobileMoney || []).map((m) => `<option>${esc(m.operateur)}</option>`).join('')}<option value="">${tr('Pas encore payé', 'Not paid yet')}</option></select>
+          <select id="o-moyen" form="order"><option value="">${tr('Pas encore payé', 'Not paid yet')}</option>${(C.mobileMoney || []).map((m) => `<option>${esc(m.operateur)}</option>`).join('')}</select>
         </label>
         <label class="inline">${tr('Référence de la transaction (facultatif)', 'Transaction reference (optional)')}<input type="text" id="o-trx" form="order" autocomplete="off"></label>
       </div>
@@ -1622,7 +1622,7 @@ function panier(lang) {
     <noscript><p class="card">${tr('Le panier a besoin de JavaScript. Vous pouvez aussi nous écrire directement sur WhatsApp au', 'The cart needs JavaScript. You can also message us on WhatsApp at')} <a href="https://wa.me/${WA}">${PHONE}</a>.</p></noscript>
     <div class="card panier-vide" data-panier-vide hidden>
       <h2>${tr('Votre panier est vide', 'Your cart is empty')}</h2>
-      <p>${tr('Choisissez des produits dans nos 4 univers :', 'Pick products from our 4 sections:')}</p>
+      <p>${tr('Choisissez des produits dans nos 3 sections :', 'Pick products from our 3 sections:')}</p>
       <p class="cta">${sections}</p>
     </div>
     <div class="order-grid" data-panier-plein hidden>
@@ -1633,6 +1633,7 @@ function panier(lang) {
           <tbody data-panier-lignes></tbody>
           <tfoot><tr><th colspan="2">${tr('Total indicatif', 'Estimated total')}</th><td colspan="2"><b data-panier-total></b></td></tr></tfoot>
         </table></div>
+        <p class="notice" role="status" data-panier-avis hidden></p>
         <p class="muted small">${tr('Prix indicatifs : nous confirmons la disponibilité et le montant avant tout paiement (Wave ou MTN MoMo).', 'Indicative prices: we confirm availability and the amount before any payment (Wave or MTN MoMo).')}</p>
         <p><button type="button" class="btn btn-sm btn-line" data-panier-vider>${tr('Vider le panier', 'Empty the cart')}</button></p>
       </div>
@@ -1640,7 +1641,8 @@ function panier(lang) {
         <h2>${tr('Vos coordonnées', 'Your details')}</h2>
         <form class="form panier-form" novalidate>
           <label class="full"><span>${tr('Nom et prénom', 'Full name')} <span class="req">*</span></span><input type="text" name="nom" autocomplete="name"></label>
-          <label class="full">${tr('Établissement (facultatif)', 'School (optional)')}<input type="text" name="org" autocomplete="organization"></label>
+          <label class="full"><span>${tr('Établissement', 'School')} <span data-org-facultatif>${tr('(facultatif)', '(optional)')}</span><span class="req" data-org-requis hidden>*</span></span><input type="text" name="org" autocomplete="organization"></label>
+          <label class="full" data-poste hidden>${tr('Code du poste SknIADetector', 'SknIADetector computer code')}<input type="text" name="poste" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="1A2B-3C4D-5E6F-7A8B"><small class="muted">${tr('Affiché dans l\'encadré « Licence » du logiciel. Un code par ordinateur, séparés par des virgules. Sans ce code, votre clé ne peut pas être créée.', 'Shown in the “Licence” box of the software. One code per computer, separated by commas. Your key cannot be created without it.')}</small></label>
           <label class="full">${tr('Téléphone (facultatif)', 'Phone (optional)')}<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+225 …"></label>
           <label class="full">${tr('Ville / commune (facultatif)', 'Town / district (optional)')}<input type="text" name="ville" autocomplete="address-level2"></label>
           <label class="full">${tr('Réception', 'Receiving')}<select name="reception"><option>${tr('À convenir', 'To be agreed')}</option><option>${tr('Livraison', 'Delivery')}</option><option>${tr('Retrait', 'Pick-up')}</option></select></label>
@@ -1668,7 +1670,7 @@ function build() {
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
   // pages HTML qui ne sont plus générées (à supprimer à la main avant publication)
-  const made = new Set(['404.html', 'admin/index.html', SUIVI_DEMO.slice(1) + 'index.html', ...Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => (p[l].slice(1) + 'index.html')))]);
+  const made = new Set(['404.html', SUIVI_DEMO.slice(1) + 'index.html', ...Object.values(PAGES).flatMap((p) => ['fr', 'en'].map((l) => (p[l].slice(1) + 'index.html')))]);
   const stale = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html') && !made.has(path.relative(OUT, p).split(path.sep).join('/'))) stale.push(p); } })(OUT);
   if (LONGUEURS.length) console.warn('Titres > 60 ou descriptions > 160 caractères :\n  ' + LONGUEURS.join('\n  '));
   if (stale.length) console.warn('Pages obsolètes (plus générées) :\n  ' + stale.join('\n  '));
@@ -1735,6 +1737,9 @@ self.addEventListener('fetch', (e) => {
   // Pages complétées à la demande par l'espace admin (tools/pages-functions) : mêmes en-têtes, et liste des adresses concernées
   const dynamiques = ['home', 'education', 'electronique', 'bio', 'fournitures'].flatMap((k) => [PAGES[k].fr, PAGES[k].en]);
   write('/_routes.json', JSON.stringify({ version: 1, include: [...dynamiques, '/admin', '/admin/*', '/api/*', '/medias/*', '/video/*'], exclude: [] }, null, 2) + '\n');
+  // Fichiers de l'espace admin : intégrés au code protégé, jamais publiés comme fichiers du site
+  const adm = (f) => JSON.stringify(fs.readFileSync(path.join(__dirname, 'pages-functions', 'admin', f), 'utf8').replace(/\r\n/g, '\n'));
+  fs.writeFileSync(path.join(__dirname, 'pages-functions', 'lib', 'admin-fichiers.js'), `// Généré par tools/site.js depuis tools/pages-functions/admin : ne pas modifier à la main.\nexport const PAGE = ${adm('index.html')};\nexport const CSS = ${adm('admin.css')};\nexport const JS = ${adm('admin.js')};\n`);
   fs.writeFileSync(path.join(__dirname, 'pages-functions', 'lib', 'entetes.js'), `// Généré par tools/site.js : ne pas modifier à la main.
 export const CSP = ${JSON.stringify(csp)};
 export const ENTETES = ${JSON.stringify({ 'Strict-Transport-Security': 'max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin', 'Speculation-Rules': '"/speculation.json"' }, null, 2)};
