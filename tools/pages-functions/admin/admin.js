@@ -314,5 +314,7 @@
     $('#onglets').replaceChildren(...Object.entries(VUES).map(([k, [t]]) => h('button', { type: 'button', 'aria-current': k === onglet ? 'page' : null, onclick: () => { onglet = k; filtre = { q: '', type: '', statut: '' }; history.replaceState(null, '', '#' + k); afficher(); vue.focus(); } }, t, k === 'commentaires' && n ? h('b', { 'aria-label': n + ' à valider' }, String(n)) : null, k === 'commandes' && aFaire ? h('b', { 'aria-label': aFaire + ' à traiter' }, String(aFaire)) : null)));
     vue.replaceChildren(...VUES[onglet][1]().flat(9).filter(Boolean));
   }
+  // après « Se déconnecter », le bouton Retour ne doit pas remontrer une page gardée en mémoire
+  addEventListener('pageshow', (e) => { if (e.persisted) { document.body.hidden = true; location.reload(); } });
   recharger().catch((e) => vue.replaceChildren(h('p', { class: 'vide' }, e.message), h('p', { class: 'vide' }, bouton('Réessayer', () => location.reload(), 'p'))));
 })();

@@ -22,6 +22,8 @@ panneaux de l'accueil. Le site se met à jour dès qu'on clique sur « Publier �
 
 ## Utilisation
 
+- **Se déconnecter** (en haut à droite) : ferme la session Cloudflare Access partout, y compris dans les autres onglets et sur les
+  autres appareils (en 30 secondes au plus), puis revient à l'accueil du site. Pour rentrer, il faut un nouveau code e-mail.
 - **Brouillon / Publier / Archiver** : un brouillon n'est visible que dans l'admin ; un contenu archivé quitte le site et peut
   être restauré ; seule une archive peut être supprimée définitivement.
 - **Dates** : une annonce ou une offre peut commencer et finir à une date choisie.
