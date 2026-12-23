@@ -678,14 +678,15 @@ function sknia(lang) {
 <section class="sec">
   <div class="wrap">
     <h2 class="h2c">${tr('Installation sous Windows', 'Installing on Windows')}</h2>
-    <ol class="steps">
+    <ol class="steps steps4">
       <li><h3>${tr('Téléchargez', 'Download')}</h3><p>${tr('Téléchargez la version Windows, puis décompressez-la (clic droit, « Extraire tout »).', 'Download the Windows version, then unzip it (right-click, “Extract All”).')}</p></li>
       <li><h3>${tr('Lancez', 'Launch')}</h3><p>${tr('Double-cliquez sur « Lancer SknIADetector.cmd » : l\'interface s\'ouvre dans votre navigateur. Si SmartScreen s\'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».', 'Double-click “Lancer SknIADetector.cmd”: the interface opens in your browser. If SmartScreen appears, choose “More info”, then “Run anyway”.')}</p></li>
       <li><h3>${tr('Analysez', 'Analyse')}</h3><p>${tr('Déposez votre document. Le bilan s\'affiche à la fin de l\'analyse, avec le rapport détaillé.', 'Drop in your document. The report appears when the analysis finishes, with the detailed results.')}</p></li>
+      <li><h3>${tr('Activez votre licence', 'Activate your licence')}</h3><p>${tr('Après l\'essai, envoyez-nous sur WhatsApp le code affiché dans l\'encadré « Licence », puis collez-y la clé reçue après paiement.', 'After the trial, send us on WhatsApp the code shown in the “Licence” box, then paste in the key you receive after payment.')}</p></li>
     </ol>
     <div class="prose">
       <h2>${tr('Confidentialité', 'Privacy')}</h2>
-      <p>${tr('L\'analyse se fait sur votre ordinateur. Si vous activez la recherche web, seuls des extraits de phrases sont envoyés à Wikipédia, HAL, OpenAlex et theses.fr, et les références de la bibliographie à Crossref, HAL, OpenLibrary et doi.org. Les rapports sont effacés au bout de 30 jours.', 'The analysis runs on your computer. If you turn on web search, only sentence extracts are sent to Wikipedia, HAL, OpenAlex and theses.fr, and bibliography references to Crossref, HAL, OpenLibrary and doi.org. Reports are deleted after 30 days.')}</p>
+      <p>${tr('L\'analyse se fait sur votre ordinateur. Si vous activez la recherche web, seuls des extraits de phrases sont envoyés à Wikipédia, HAL, OpenAlex et theses.fr, et les références de la bibliographie à Crossref, HAL, OpenLibrary et doi.org. Les rapports sont effacés au bout de 30 jours. Pendant l\'essai, le logiciel envoie à notre serveur de licences son nom, le code de votre ordinateur et un nombre aléatoire, jamais vos documents. Avec une licence, cette vérification se fait sans Internet.', 'The analysis runs on your computer. If you turn on web search, only sentence extracts are sent to Wikipedia, HAL, OpenAlex and theses.fr, and bibliography references to Crossref, HAL, OpenLibrary and doi.org. Reports are deleted after 30 days. During the trial, the software sends our licence server its name, your computer\'s code and a random number, never your documents. With a licence, this check works without Internet.')}</p>
     </div>
   </div>
 </section>`;

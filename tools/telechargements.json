@@ -46,16 +46,16 @@
     },
     "sknia-detector": {
       "nom": "SknIADetector",
-      "version": "1.3.1",
-      "date": "2026-12-11",
+      "version": "1.4.0",
+      "date": "2026-12-23",
       "depot": "https://github.com/ZintaSkn/SknIADetector",
       "fichiers": [
         {
           "cle": "win-zip",
-          "nom": "SknIADetector-1.3.1-windows.zip",
-          "taille": 192686610,
-          "sha256": "b350ef31bb4dedf54a9ea7a107ecaeeb1ddcf80472f9f7a8e3971cb041ab4ea0",
-          "url": "https://telechargements.zintaservices.com/sknia-detector/1.3.1/SknIADetector-1.3.1-windows.zip"
+          "nom": "SknIADetector-1.4.0-windows.zip",
+          "taille": 192678205,
+          "sha256": "d9c1807b7fd4cbd2a304de2938a021085eb011dc7b4e2beb098a89dc600b5797",
+          "url": "https://telechargements.zintaservices.com/sknia-detector/1.4.0/SknIADetector-1.4.0-windows.zip"
         }
       ]
     }
