@@ -179,6 +179,59 @@
     const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, h('p', { class: 'large aide' }, 'Décrivez ce qu’on voit : ce texte est lu aux personnes aveugles et par Google.'), champ('Description', 'alt_fr', m.alt_fr, { max: 200, large: true }), champ('Description anglaise', 'alt_en', m.alt_en, { max: 200, large: true }));
     fenetre(m.nom, f, (err) => bouton('Enregistrer', async () => { try { await api('PUT', 'medias/' + m.id, { ...Object.fromEntries(new FormData(f)), archive: !!m.archive }); modifie = false; dlg.close(); await recharger(); dire('Description enregistrée.'); } catch (e) { err.textContent = e.message; } }, 'p'));
   }
+  // ---------------------------------------------------------------- commandes
+  const SUIVI = { recue: 'Reçue', payee: 'Payée, à livrer', livree: 'Livrée', annulee: 'Annulée' }, CANAL = { wa: 'WhatsApp', mail: 'e-mail', copy: 'message copié' };
+  const totalDe = (c) => (c.total ? fcfa(c.total) : '') + (c.devis ? (c.total ? ' + ' : '') + 'articles sur devis' : '');
+  // Le nom vient du client : seuls lettres, chiffres et espaces entrent dans une commande à copier dans PowerShell
+  const sur = (t) => String(t).normalize('NFC').replace(/[^\p{L}\p{N} .]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Client';
+  const DOSSIER = '"$env:USERPROFILE\\SknEDUpdf-licences"';
+  function lienWa(c) {
+    let n = c.tel.replace(/^\+|^00/, '').replace(/\D/g, ''); if (/^0\d{9}$/.test(n)) n = '225' + n; if (n.length < 10) return null;
+    return h('a', { class: 'b s', target: '_blank', rel: 'noopener', href: `https://wa.me/${n}?text=${encodeURIComponent(`Bonjour, au sujet de votre commande ${c.ref} chez ZintaServices : `)}` }, 'Écrire sur WhatsApp');
+  }
+  /** Commandes à lancer sur le PC du vendeur : la clé de signature n'est jamais sur le site. */
+  function outils(c) {
+    const l = [];
+    if (c.code) l.push(['SknEDU-studio, dans le dossier du projet EduPDF', `node tools/licence.js commande ${DOSSIER} ${c.code} --paye`]);
+    const s = c.articles.find((a) => a.id === 'logiciel:sknia-detector');
+    if (s) l.push(c.postes.length ? ['SknIADetector, dans le dossier du projet SknIADetector' + (c.postes.length !== s.qte ? ` — attention : ${s.qte} licence(s) commandée(s), ${c.postes.length} code(s) de poste` : ''), `node outils/licence.js emettre ${DOSSIER} --client '${sur(c.org || c.nom)}' ${c.postes.map((p) => '--poste ' + p).join(' ')} --ref ${c.ref}`] : ['SknIADetector : demandez au client le code affiché dans l’encadré « Licence » du logiciel.', '']);
+    return l.length ? h('div', { class: 'rep' }, h('p', {}, h('b', {}, 'Créer la clé sur votre PC'), h('small', { class: 'aide' }, ' — n’enregistrez pas la clé ici')), l.map(([t, cmd]) => [h('p', { class: 'aide' }, t), cmd ? h('div', { class: 'cmd' }, h('code', {}, cmd), bouton('Copier', async () => { try { await navigator.clipboard.writeText(cmd); dire('Commande copiée. Collez-la dans PowerShell.'); } catch { dire('Copie impossible : sélectionnez le texte à la main.'); } }, 's')) : null])) : null;
+  }
+  function commande(c) {
+    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, champ('Montant reçu (FCFA)', 'montant', c.montant, { type: 'number', min: 0, step: 1, inputmode: 'numeric' }, 'à vérifier dans Wave ou MTN'), champ('Moyen de paiement', 'moyen', c.moyen, { max: 40, ex: 'Wave, MTN MoMo, espèces' }), champ('Numéro de transaction', 'transaction_ref', c.transaction_ref, { max: 80 }), champ('Note privée', 'note', c.note, { max: 1000 }));
+    const maj = (statut, m) => {
+      const b = Object.fromEntries(new FormData(f)), recu = Number(b.montant);
+      if (statut === 'payee' && c.statut === 'recue' && b.montant !== '' && recu < c.total && !confirm(`Montant reçu : ${fcfa(recu)}. Total de la commande : ${fcfa(c.total)}. Marquer quand même comme payée ?`)) return;
+      agir(() => api('PUT', 'commandes/' + c.ref, { ...b, statut, version: c.version }), m);
+    };
+    const info = (t, v) => (v ? h('p', { class: 'meta pre' }, h('b', {}, t + ' : '), v) : null);
+    return h('li', {}, h('div', {}, h('h3', {}, [c.nom, c.org].filter(Boolean).join(' — ') || c.email), h('p', { class: 'meta' }, h('span', { class: 'etat ' + c.statut }, SUIVI[c.statut]), ` ${c.ref}, ${jour(c.cree_le)}${c.canal ? ', ' + CANAL[c.canal] : c.origine === 'admin' ? ', ajoutée par vous' : ''}`)),
+      h('ul', { class: 'lignes' }, c.articles.map((a) => h('li', {}, `${a.qte} × ${a.nom} : ${a.prix ? fcfa(a.prix * a.qte) : 'sur devis'}`, a.vu !== undefined ? h('b', { class: 'alerte' }, ` Prix affiché au client : ${a.vu ? fcfa(a.vu) : 'sur devis'}`) : null))),
+      h('p', {}, h('b', {}, 'Total : ' + totalDe(c)), c.montant === null ? null : h('span', { class: c.montant < c.total ? 'alerte' : null }, ` — reçu : ${fcfa(c.montant)}${c.montant < c.total ? `, il manque ${fcfa(c.total - c.montant)}` : ''}`)),
+      h('div', {}, info('Téléphone', c.tel), info('E-mail', c.email), info('Ville', c.ville), info('Réception', c.reception), info('Remarque', c.remarque), info('Code du poste', c.postes.join(', ')), info('Paiement annoncé par le client, à vérifier', c.declare), info('Payée le', c.payee_le && jour(c.payee_le)), info('Livrée le', c.livree_le && jour(c.livree_le))),
+      c.statut === 'payee' ? outils(c) : null, c.statut === 'annulee' ? null : h('details', { open: c.statut === 'recue' }, h('summary', {}, 'Paiement et note'), f),
+      h('div', { class: 'act' }, lienWa(c), c.email ? h('a', { class: 'b s', href: `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('Votre commande ' + c.ref)}` }, 'Écrire par e-mail') : null,
+        c.statut === 'annulee' ? [bouton('Rétablir', () => maj('recue', 'Commande rétablie.'), 's'), bouton('Supprimer', () => { if (confirm('Supprimer définitivement cette commande ? Cette action ne peut pas être annulée.')) agir(() => api('DELETE', 'commandes/' + c.ref), 'Commande supprimée.'); }, 's d')]
+          : [bouton('Enregistrer', () => maj(c.statut, 'Commande enregistrée.'), 's'), c.statut === 'recue' ? bouton('Annuler la commande', () => maj('annulee', 'Commande annulée.'), 's') : bouton(c.statut === 'payee' ? 'Remettre en « reçue »' : 'Remettre en « payée »', () => maj(c.statut === 'payee' ? 'recue' : 'payee', 'État modifié.'), 's'),
+            c.statut === 'recue' ? bouton('Marquer payée', () => maj('payee', 'Commande payée. Il reste à la livrer.'), 's p') : c.statut === 'payee' ? bouton('Marquer livrée', () => maj('livree', 'Commande livrée.'), 's p') : null]));
+  }
+  function nouvelleCommande() {
+    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, h('p', { class: 'large aide' }, 'Pour une demande SknEDU-studio reçue sur WhatsApp, collez le message : le reste est rempli tout seul. Sinon, remplissez les champs.'),
+      champ('Message contenant le code « SKNC. »', 'code', '', { zone: true, max: 5000, large: true }), champ('Nom du client', 'nom', '', { max: 100 }), champ('Établissement', 'org', '', { max: 120 }), champ('Téléphone', 'tel', '', { max: 30, type: 'tel' }), champ('E-mail', 'email', '', { max: 254, type: 'email' }),
+      champ('Article', 'article', '', { max: 200, large: true }), champ('Prix unitaire (FCFA)', 'prix', '', { type: 'number', min: 0, step: 1 }, 'vide : sur devis'), champ('Quantité', 'qte', 1, { type: 'number', min: 1, step: 1 }));
+    fenetre('Ajouter une commande', f, (err) => bouton('Ajouter', async () => { try { await api('POST', 'commandes', Object.fromEntries(new FormData(f))); modifie = false; dlg.close(); await recharger(); dire('Commande ajoutée.'); } catch (e) { err.textContent = e.message; } }, 'p'));
+  }
+  function vueCommandes() {
+    const liste = h('div'), nb = (s) => E.commandes.filter((c) => c.statut === s).length;
+    const dessiner = () => {
+      const q = filtre.q.trim().toLowerCase(), l = E.commandes.filter((c) => (filtre.statut ? c.statut === filtre.statut : q || ['recue', 'payee'].includes(c.statut)) && (!q || [c.ref, c.nom, c.org, c.tel, c.email, c.transaction_ref, ...c.articles.map((a) => a.nom)].join(' ').toLowerCase().includes(q)));
+      liste.replaceChildren(l.length ? h('ul', { class: 'liste txt' }, l.map(commande)) : h('p', { class: 'vide' }, E.commandes.length ? 'Aucune commande ici.' : 'Aucune commande pour l’instant.'));
+    };
+    dessiner();
+    return [h('div', { class: 'tete' }, h('h1', {}, 'Commandes'), bouton('Ajouter une commande', nouvelleCommande)), h('p', { class: 'aide' }, `${nb('recue')} à vérifier, ${nb('payee')} à livrer. Une commande enregistrée ne prouve ni l’envoi du message, ni le paiement : vérifiez toujours l’argent reçu.`),
+      h('div', { class: 'barre' }, h('input', { type: 'search', placeholder: 'Nom, téléphone, référence…', 'aria-label': 'Rechercher une commande', value: filtre.q, oninput: (e) => { filtre.q = e.target.value; dessiner(); } }),
+        h('select', { 'aria-label': 'État des commandes', onchange: (e) => { filtre.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, 'À traiter'), Object.entries(SUIVI).map(([k, v]) => h('option', { value: k, selected: filtre.statut === k }, v)))), liste];
+  }
   function commentaire(c) {
     const rep = h('textarea', { maxlength: 1000, value: c.reponse, 'aria-label': 'Votre réponse à ' + c.nom }), maj = (statut, m) => agir(() => api('PUT', 'commentaires/' + c.id, { statut, reponse: rep.value }), m);
     return h('li', {}, h('div', {}, h('h3', {}, c.nom), h('p', { class: 'meta' }, h('span', { class: 'etat ' + c.statut }, ETATS[c.statut]), ` ${NOMS[c.section]}, ${jour(c.cree_le)}`), h('p', { class: 'pre' }, c.texte)),
@@ -194,11 +247,11 @@
       m.length ? [h('h2', {}, 'Médias'), h('ul', { class: 'vignettes' }, m.map((x) => h('li', {}, vignette(x, 'v'), x.nom, h('div', { class: 'act' }, bouton('Restaurer', () => agir(() => api('PUT', 'medias/' + x.id, { ...x, archive: false }), 'Média restauré.'), 's'), bouton('Supprimer', () => { if (confirm(`Supprimer définitivement « ${x.nom} » ? Cette action ne peut pas être annulée.`)) agir(() => api('DELETE', 'medias/' + x.id), 'Supprimé.'); }, 's d')))))] : null];
   }
   const vueJournal = () => [h('div', { class: 'tete' }, h('h1', {}, 'Journal')), h('div', { class: 'bloc' }, E.journal.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Quand', 'Qui', 'Action'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, E.journal.map((j) => h('tr', {}, h('td', {}, jour(j.le)), h('td', {}, j.qui), h('td', {}, j.action + (j.detail ? ' : ' + j.detail : '')))))) : h('p', { class: 'vide' }, 'Aucune action.'))];
-  const VUES = { education: ['Éducation', () => vueSection('education')], electronique: ['Électronique', () => vueSection('electronique')], sante: ['Bio santé', () => vueSection('sante')], medias: ['Médiathèque', vueMedias], commentaires: ['Commentaires', vueCommentaires], archives: ['Archives', vueArchives], journal: ['Journal', vueJournal] };
+  const VUES = { commandes: ['Commandes', vueCommandes], education: ['Éducation', () => vueSection('education')], electronique: ['Électronique', () => vueSection('electronique')], sante: ['Bio santé', () => vueSection('sante')], medias: ['Médiathèque', vueMedias], commentaires: ['Commentaires', vueCommentaires], archives: ['Archives', vueArchives], journal: ['Journal', vueJournal] };
   function afficher() {
-    if (!VUES[onglet]) onglet = 'education'; const n = E.commentaires.filter((c) => c.statut === 'attente').length;
+    if (!VUES[onglet]) onglet = 'education'; const n = E.commentaires.filter((c) => c.statut === 'attente').length, aFaire = E.commandes.filter((c) => ['recue', 'payee'].includes(c.statut)).length;
     $('#qui').textContent = E.qui;
-    $('#onglets').replaceChildren(...Object.entries(VUES).map(([k, [t]]) => h('button', { type: 'button', 'aria-current': k === onglet ? 'page' : null, onclick: () => { onglet = k; filtre = { q: '', type: '', statut: '' }; history.replaceState(null, '', '#' + k); afficher(); vue.focus(); } }, t, k === 'commentaires' && n ? h('b', { 'aria-label': n + ' à valider' }, String(n)) : null)));
+    $('#onglets').replaceChildren(...Object.entries(VUES).map(([k, [t]]) => h('button', { type: 'button', 'aria-current': k === onglet ? 'page' : null, onclick: () => { onglet = k; filtre = { q: '', type: '', statut: '' }; history.replaceState(null, '', '#' + k); afficher(); vue.focus(); } }, t, k === 'commentaires' && n ? h('b', { 'aria-label': n + ' à valider' }, String(n)) : null, k === 'commandes' && aFaire ? h('b', { 'aria-label': aFaire + ' à traiter' }, String(aFaire)) : null)));
     vue.replaceChildren(...VUES[onglet][1]().flat(9).filter(Boolean));
   }
   recharger().catch((e) => vue.replaceChildren(h('p', { class: 'vide' }, e.message), h('p', { class: 'vide' }, bouton('Réessayer', () => location.reload(), 'p'))));

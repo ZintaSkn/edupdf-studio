@@ -29,6 +29,20 @@ panneaux de l'accueil. Le site se met à jour dès qu'on clique sur « Publier �
 - **Commentaires** : jamais visibles avant validation.
 - **Bio santé** : la mention « ne remplacent pas l'avis d'un médecin » s'ajoute seule aux astuces.
 
+## Commandes
+
+L'onglet « Commandes » garde chaque commande envoyée depuis le panier ou la page « Commander une licence ». On peut aussi en
+ajouter une à la main (téléphone, visite) ou en collant un message SknEDU-studio qui contient un code « SKNC. ».
+
+1. **Reçue** : le client a cliqué sur un bouton d'envoi. Cela ne prouve ni que le message est parti, ni qu'il a payé.
+   Vérifier l'argent reçu dans Wave ou MTN, saisir le montant, puis « Marquer payée ».
+2. **Payée, à livrer** : pour une licence, l'admin affiche la commande à copier dans PowerShell. La clé est créée **sur le PC**,
+   où se trouve la clé de signature ; elle n'est jamais envoyée au site ni enregistrée dans le registre.
+3. **Livrée** : une fois la clé ou les articles remis au client.
+
+Le total est recalculé par le serveur avec les prix officiels ; un prix différent affiché au client est signalé en rouge.
+Une commande annulée peut être supprimée définitivement, par exemple si un client demande l'effacement de ses données.
+
 ## Essai sur ce PC
 
 Créer `tools/pages-functions/.dev.vars` avec `ADMIN_LOCAL=oui` (ignoré par Git, sans effet hors de `localhost`), puis depuis
@@ -38,4 +52,4 @@ Tests automatiques : `node tools/pages-functions/test.mjs`.
 
 ## Sauvegarde
 
-`npx wrangler@4 d1 export zinta-contenus --remote --output sauvegarde.sql` (à garder hors du dépôt : elle contient les commentaires).
+`npx wrangler@4 d1 export zinta-contenus --remote --output sauvegarde.sql` (à garder hors du dépôt : elle contient les commentaires et les commandes, donc des coordonnées de clients).

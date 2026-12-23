@@ -8,9 +8,9 @@ export const TAILLE_MAX = { image: 6 * MO, video: 95 * MO };
 export class Refus extends Error { constructor(message, statut = 400) { super(message); this.statut = statut; } }
 const refuser = (m, s) => { throw new Refus(m, s); };
 export const nouvelId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join('');
-const texte = (v, max, nom) => { const s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim(); if (s.length > max) refuser(`${nom} : ${max} caractères au plus.`); return s; };
-const ligne = (v, max, nom) => texte(v, max, nom).replace(/\s+/g, ' ');
-const montant = (v, nom) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 1e9) refuser(`${nom} : nombre entier attendu, en FCFA.`); return n; };
+export const texte = (v, max, nom) => { const s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim(); if (s.length > max) refuser(`${nom} : ${max} caractères au plus.`); return s; };
+export const ligne = (v, max, nom) => texte(v, max, nom).replace(/\s+/g, ' ');
+export const montant = (v, nom) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 1e9) refuser(`${nom} : nombre entier attendu, en FCFA.`); return n; };
 const date = (v, nom) => { const s = String(v || ''); if (s && (!/^\d{4}-\d\d-\d\d$/.test(s) || Number.isNaN(Date.parse(s)))) refuser(`${nom} : date invalide.`); return s; };
 function lienSur(v) {
   const s = String(v || '').trim(); if (!s) return '';
@@ -199,17 +199,21 @@ export async function servirMedia(r2, chemin, request) {
   return o ? new Response(o.body, { status: statut, headers: h }) : new Response('Introuvable', { status: 404 });
 }
 
+/** Empreinte salée de l'adresse IP : limite les envois en série sans garder l'adresse. */
+export async function empreinteDe(db, ip) {
+  await db.prepare("INSERT OR IGNORE INTO reglages (cle, valeur, modifie_le) VALUES ('sel', ?, ?)").bind(nouvelId() + nouvelId(), Date.now()).run();
+  const sel = (await db.prepare("SELECT valeur FROM reglages WHERE cle = 'sel'").first()).valeur;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sel + '|' + ip)));
+  return Array.from(h.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 // ---------------------------------------------------------------- commentaires
 export async function commenter(db, b, ip) {
   if (b.site) return; // champ piège, invisible pour les visiteurs : rempli par les robots
   if (!SECTIONS.includes(b.section)) refuser('Section inconnue.');
   const nom = ligne(b.nom, 60, 'Nom'), t = texte(b.texte, 1000, 'Commentaire');
   if (!nom || t.length < 3) refuser('Indiquez votre nom et votre commentaire.');
-  const m = Date.now();
-  await db.prepare("INSERT OR IGNORE INTO reglages (cle, valeur, modifie_le) VALUES ('sel', ?, ?)").bind(nouvelId() + nouvelId(), m).run();
-  const sel = (await db.prepare("SELECT valeur FROM reglages WHERE cle = 'sel'").first()).valeur;
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sel + '|' + ip)));
-  const empreinte = Array.from(h.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
+  const m = Date.now(), empreinte = await empreinteDe(db, ip);
   await db.prepare('UPDATE commentaires SET empreinte = NULL WHERE empreinte IS NOT NULL AND cree_le < ?').bind(m - 2 * 864e5).run();
   const n = await db.prepare("SELECT count(CASE WHEN empreinte = ?1 THEN 1 END) AS moi, count(*) AS tous FROM commentaires WHERE cree_le > ?2 AND (empreinte = ?1 OR statut = 'attente')").bind(empreinte, m - 864e5).first();
   if (n.moi >= 5 || n.tous >= 300) refuser('Trop de commentaires envoyés. Réessayez demain ou écrivez-nous sur WhatsApp.', 429);
