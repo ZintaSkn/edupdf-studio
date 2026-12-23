@@ -1,1 +1,1 @@
-{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/logiciels/suivi-financier/demo/*"}},{"not":{"selector_matches":"[rel~=nofollow], [target=_blank]"}}]},"eagerness":"moderate"}]}
+{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/logiciels/suivi-financier/demo/*"}},{"not":{"href_matches":"/admin*"}},{"not":{"selector_matches":"[rel~=nofollow], [target=_blank]"}}]},"eagerness":"moderate"}]}

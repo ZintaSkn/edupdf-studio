@@ -1,0 +1,205 @@
+// Espace admin de zintaservices.com : contenus, médias, commentaires. Chaque enregistrement publié est visible aussitôt sur le site.
+(function () {
+  'use strict';
+  const NOMS = { education: 'Éducation', electronique: 'Électronique', sante: 'Bio santé' };
+  const TYPES = { produit: 'Produit', annonce: 'Annonce publicitaire', astuce: 'Astuce ou conseil', video: 'Vidéo', photo: 'Photos' };
+  const ETATS = { publie: 'En ligne', brouillon: 'Brouillon', archive: 'Archivé', attente: 'À valider' };
+  const FAMILLES = { education: ['Logiciels', 'Écriture', 'Cahiers et papier', 'Classement', 'Matériel de classe', 'Calculatrices'], electronique: ['Appareils', 'Accessoires informatiques', 'Stockage', 'Charge et énergie', 'Impression', 'Réseau'], sante: ['Compléments alimentaires', 'Alimentation bio', 'Bien-être et soins'] };
+  const $ = (s, r = document) => r.querySelector(s), vue = $('#vue'), dlg = $('#fenetre');
+  let E = null, onglet = location.hash.slice(1) || 'education', filtre = { q: '', type: '', statut: '' };
+
+  // construction sûre : les textes ne sont jamais interprétés comme du HTML
+  function h(nom, a, ...enfants) {
+    const el = document.createElement(nom);
+    for (const [k, v] of Object.entries(a || {})) { if (v === null || v === undefined || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'value') el.value = v; else if (k === 'checked') el.checked = v; else el.setAttribute(k, v === true ? '' : v); }
+    el.append(...enfants.flat(9).filter((x) => x !== null && x !== undefined && x !== false)); return el;
+  }
+  const bouton = (t, f, cls = '', a = {}) => h('button', { type: 'button', class: 'b ' + cls, onclick: f, ...a }, t);
+  let minuterie; const dire = (t) => { $('#annonce').textContent = t; clearTimeout(minuterie); minuterie = setTimeout(() => { $('#annonce').textContent = ''; }, 5000); };
+  const jour = (t) => new Date(t).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+  const fcfa = (n) => Number(n).toLocaleString('fr-FR') + ' FCFA';
+
+  async function api(m, chemin, corps) {
+    let r;
+    try { r = await fetch('/api/admin/' + chemin, { method: m, redirect: 'manual', headers: { 'X-Zinta': '1', ...(corps ? { 'Content-Type': 'application/json' } : {}) }, body: corps ? JSON.stringify(corps) : undefined }); }
+    catch { throw new Error('Pas de connexion. Rien n’a été perdu : réessayez.'); }
+    if (r.type === 'opaqueredirect' || r.status === 401) throw new Error('Votre session a expiré. Ouvrez l’espace admin dans un nouvel onglet pour vous reconnecter, puis réessayez ici.');
+    const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.erreur || 'Erreur ' + r.status); return o;
+  }
+  const recharger = async () => { E = await api('GET', 'etat'); afficher(); };
+  async function agir(f, message) { try { await f(); await recharger(); if (message) dire(message); } catch (e) { dire(e.message); } }
+
+  // ---------------------------------------------------------------- médias
+  const media = (id) => E.medias.find((m) => m.id === id);
+  const apercu = (m) => (m && m.tailles.length ? `/medias/${m.id}/${m.tailles[0]}.${m.ext.split('+')[0]}` : '');
+  const vignette = (m, cls = 'vig') => { const s = apercu(m); return s ? h('img', { class: cls, src: s, alt: m.alt_fr || m.nom, loading: 'lazy' }) : h('span', { class: cls === 'vig' ? 'vig' : 'sans' }, m ? 'Vidéo' : ''); };
+  const versBlob = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
+  /** Réduit une image en 3 tailles : pages légères, et données cachées de la photo (lieu, appareil) retirées. */
+  async function tailles(source, L, H) {
+    const out = [];
+    for (const t of [480, 960, 1600]) {
+      if (out.length && L <= [480, 960, 1600][out.length - 1]) break;
+      const l = Math.min(t, L), c = h('canvas', { width: l, height: Math.max(1, Math.round(l * H / L)) }), x = c.getContext('2d');
+      x.drawImage(source, 0, 0, c.width, c.height);
+      let b = await versBlob(c, 'image/webp', 0.82), ext = 'webp';
+      if (!b || b.type !== 'image/webp') { const j = h('canvas', { width: c.width, height: c.height }), y = j.getContext('2d'); y.fillStyle = '#fff'; y.fillRect(0, 0, j.width, j.height); y.drawImage(c, 0, 0); b = await versBlob(j, 'image/jpeg', 0.84); ext = 'jpg'; }
+      if (!b) throw new Error('Image illisible.');
+      out.push({ nom: `${t}.${ext}`, blob: b });
+    }
+    return out;
+  }
+  function envoyer(url, blob, avance) {
+    return new Promise((ok, ko) => {
+      const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('X-Zinta', '1');
+      x.upload.onprogress = (e) => { if (e.lengthComputable) avance(e.loaded); };
+      x.onload = () => { if (x.status === 200 && /json/.test(x.getResponseHeader('content-type') || '')) ok(); else { let m; try { m = JSON.parse(x.responseText).erreur; } catch { /* réponse vide */ } ko(new Error(m || 'Envoi refusé (' + x.status + ').')); } };
+      x.onerror = () => ko(new Error('Envoi interrompu. Vérifiez la connexion.')); x.send(blob);
+    });
+  }
+  function ouvrirVideo(f) {
+    return new Promise((ok, ko) => {
+      const v = document.createElement('video'), u = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.preload = 'auto';
+      const non = () => ko(new Error(`« ${f.name} » : ce format vidéo ne se lit pas dans le navigateur. Utilisez un fichier MP4 (H.264).`));
+      const trop = setTimeout(non, 20000); v.onerror = non; v.onloadeddata = () => { if (!v.videoWidth) return non(); v.onseeked = () => { clearTimeout(trop); ok(v); }; v.currentTime = Math.min(1, (v.duration || 2) / 2); }; v.src = u;
+    });
+  }
+  async function televerser(f, avance) {
+    let genre, L, H, fichiers;
+    if (/^image\/(jpeg|png|webp|gif|avif|heic|heif|bmp)$/.test(f.type)) {
+      genre = 'image'; let b; try { b = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { throw new Error(`« ${f.name} » : image illisible par ce navigateur. Utilisez une photo JPEG ou PNG.`); }
+      L = b.width; H = b.height; fichiers = await tailles(b, L, H);
+    } else if (/^video\/(mp4|quicktime|webm)$/.test(f.type)) {
+      if (f.size > 95 * 1048576) throw new Error(`« ${f.name} » dépasse 95 Mo. Réduisez la vidéo ou mettez-la sur YouTube.`);
+      genre = 'video'; const v = await ouvrirVideo(f); L = v.videoWidth; H = v.videoHeight;
+      fichiers = [...await tailles(v, L, H), { nom: f.type === 'video/webm' ? 'video.webm' : 'video.mp4', blob: f }]; URL.revokeObjectURL(v.src);
+    } else throw new Error(`« ${f.name} » : format non accepté. Images JPEG, PNG, WebP ; vidéos MP4, WebM.`);
+    const { id } = await api('POST', 'medias', { genre, nom: f.name, largeur: L, hauteur: H }), total = fichiers.reduce((s, x) => s + x.blob.size, 0); let fait = 0;
+    for (const x of fichiers) { await envoyer(`/api/admin/medias/${id}/${x.nom}`, x.blob, (n) => avance((fait + n) / total)); fait += x.blob.size; }
+    await api('POST', `medias/${id}/fini`, {}); return id;
+  }
+  function zoneDepot(apres) {
+    const etat = h('div'), entree = h('input', { type: 'file', multiple: true, accept: 'image/*,video/mp4,video/quicktime,video/webm' });
+    const traiter = async (l) => {
+      const ids = [], erreurs = []; entree.disabled = true;
+      for (const f of l) { const p = h('progress', { max: 1, value: 0, 'aria-label': 'Envoi de ' + f.name }); etat.replaceChildren(h('p', { class: 'aide' }, 'Envoi de ' + f.name + '…'), p); try { ids.push(await televerser(f, (x) => { p.value = x; })); } catch (e) { erreurs.push(e.message); } }
+      entree.disabled = false; entree.value = ''; etat.replaceChildren(...erreurs.map((x) => h('p', { class: 'erreur' }, x)));
+      if (ids.length) { E.medias = (await api('GET', 'etat')).medias; apres(ids); }
+    };
+    entree.addEventListener('change', () => traiter([...entree.files]));
+    const d = h('label', { class: 'depot' }, entree, h('b', {}, 'Ajouter des photos ou des vidéos'), h('br'), h('span', { class: 'aide' }, 'Touchez ici ou glissez les fichiers. Les photos sont allégées automatiquement ; vidéos de 95 Mo au plus.'));
+    d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('sur'); }); d.addEventListener('dragleave', () => d.classList.remove('sur'));
+    d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('sur'); traiter([...e.dataTransfer.files]); });
+    return h('div', {}, d, etat);
+  }
+  /** Choix des médias d'un contenu : envoi direct ou médiathèque. */
+  function selecteur(ids, max = 12) {
+    const boite = h('div'); let ouvert = false;
+    const dessiner = () => {
+      const bouger = (i, n) => { const [x] = ids.splice(i, 1); ids.splice(i + n, 0, x); dessiner(); };
+      const libres = E.medias.filter((m) => !m.archive && !ids.includes(m.id));
+      boite.replaceChildren(zoneDepot((n) => { ids.push(...n); ids.splice(0, Math.max(0, ids.length - max)); dessiner(); }),
+        h('ul', { class: 'vignettes' }, ids.map((id, i) => h('li', {}, vignette(media(id), 'v'), h('div', { class: 'act' }, max > 1 && i ? bouton('←', () => bouger(i, -1), 's', { 'aria-label': 'Avancer ce média' }) : null, bouton('Retirer', () => { ids.splice(i, 1); dessiner(); }, 's d'))))),
+        libres.length ? bouton(ouvert ? 'Fermer la médiathèque' : 'Choisir dans la médiathèque', () => { ouvert = !ouvert; dessiner(); }, 's') : '',
+        ouvert ? h('ul', { class: 'vignettes' }, libres.map((m) => h('li', {}, h('button', { type: 'button', class: 'choix', onclick: () => { if (max === 1) ids.splice(0); if (ids.length < max) ids.push(m.id); dessiner(); } }, vignette(m, 'v'), m.nom)))) : '');
+    };
+    dessiner(); return boite;
+  }
+
+  // ---------------------------------------------------------------- fenêtre
+  let modifie = false;
+  function fenetre(titre, contenu, pied) {
+    modifie = false; const err = h('p', { class: 'erreur', role: 'alert' });
+    dlg.replaceChildren(h('div', { class: 'f-tete' }, h('h2', { id: 'f-titre' }, titre), bouton('Fermer', fermer, 's')), h('div', { class: 'f-corps' }, contenu), h('div', { class: 'f-pied' }, err, pied(err)));
+    if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
+  }
+  function fermer() { if (modifie && !confirm('Fermer sans enregistrer vos modifications ?')) return; modifie = false; dlg.close(); }
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); fermer(); }); dlg.addEventListener('input', () => { modifie = true; });
+  addEventListener('beforeunload', (e) => { if (modifie && dlg.open) e.preventDefault(); });
+  const champ = (l, nom, v, a = {}, aide) => h('label', { class: a.large ? 'large' : null }, l, aide ? h('small', {}, ' — ' + aide) : null, a.zone ? h('textarea', { name: nom, maxlength: a.max, value: v || '' }) : h('input', { name: nom, value: v ?? '', type: a.type || 'text', maxlength: a.max, min: a.min, step: a.step, list: a.list, inputmode: a.inputmode, required: a.requis, placeholder: a.ex }));
+
+  function editer(e, type) {
+    const neuf = !e; e = e || { section: onglet, type, medias: [], dispo: 1, titre_fr: '' }; const ids = e.medias.filter(media), prod = e.type === 'produit';
+    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() },
+      champ('Titre', 'titre_fr', e.titre_fr, { max: 120, requis: true, large: true }),
+      champ({ produit: 'Description', annonce: 'Texte de l’annonce', astuce: 'Conseil', video: 'Présentation', photo: 'Légende' }[e.type], 'texte_fr', e.texte_fr, { zone: true, max: 4000, large: true }, e.section === 'sante' && e.type !== 'photo' ? 'pas de promesse de guérison ; la mention « ne remplace pas un avis médical » s’affiche sous les astuces' : 'une ligne vide sépare deux paragraphes'),
+      prod ? [champ('Prix en FCFA', 'prix', e.prix, { type: 'number', min: 0, step: 1, inputmode: 'numeric' }, 'vide = prix sur devis'), champ('Prix promotionnel', 'prix_promo', e.prix_promo, { type: 'number', min: 0, step: 1, inputmode: 'numeric' }, 'facultatif'),
+        champ('Unité', 'unite_fr', e.unite_fr, { max: 40, ex: 'l’unité, le paquet de 5' }), champ('Famille', 'famille', e.famille, { max: 40, list: 'familles' }, 'crée les filtres de la page'), h('datalist', { id: 'familles' }, [...new Set([...FAMILLES[e.section], ...E.elements.filter((x) => x.section === e.section).map((x) => x.famille)])].filter(Boolean).map((x) => h('option', { value: x })))] : null,
+      e.type === 'video' ? champ('Adresse YouTube', 'youtube', e.youtube, { large: true, ex: 'https://youtu.be/…' }, 'ou envoyez un fichier vidéo ci-dessous') : null,
+      h('div', { class: 'large' }, h('h3', {}, 'Photos et vidéos'), selecteur(ids)),
+      champ('Lien du bouton', 'lien', e.lien, { large: true, ex: 'https://… ou /contact/' }, 'facultatif'),
+      champ('Afficher à partir du', 'debut', e.debut, { type: 'date' }, 'facultatif'), champ('Retirer après le', 'fin', e.fin, { type: 'date' }, 'facultatif'),
+      h('label', {}, h('input', { type: 'checkbox', name: 'vedette', checked: !!e.vedette }), 'Mettre en premier'), prod ? h('label', {}, h('input', { type: 'checkbox', name: 'dispo', checked: !!e.dispo }), 'Disponible') : null,
+      h('details', { class: 'large' }, h('summary', {}, 'Version anglaise (facultatif)'), h('div', { class: 'champs' }, champ('Titre anglais', 'titre_en', e.titre_en, { max: 120, large: true }), champ('Texte anglais', 'texte_en', e.texte_en, { zone: true, max: 4000, large: true }), prod ? champ('Unité en anglais', 'unite_en', e.unite_en, { max: 40 }) : null)));
+    fenetre((neuf ? 'Ajouter : ' : 'Modifier : ') + TYPES[e.type].toLowerCase(), f, (err) => {
+      const garder = async (statut, message) => {
+        err.textContent = ''; if (!f.reportValidity()) return;
+        const v = Object.fromEntries(new FormData(f)), nb = (x) => (x === '' || x === undefined ? null : Number(x));
+        const c = { ...v, section: e.section, type: e.type, version: e.version, prix: nb(v.prix), prix_promo: nb(v.prix_promo), vedette: !!v.vedette, dispo: prod ? !!v.dispo : true, medias: ids, statut };
+        const bs = dlg.querySelectorAll('.f-pied button'); bs.forEach((b) => { b.disabled = true; });
+        try { await (neuf ? api('POST', 'elements', c) : api('PUT', 'elements/' + e.id, c)); modifie = false; dlg.close(); await recharger(); dire(message); }
+        catch (x) { err.textContent = x.message; } finally { bs.forEach((b) => { b.disabled = false; }); }
+      };
+      return [bouton('Enregistrer en brouillon', () => garder('brouillon', 'Brouillon enregistré : il n’est pas visible sur le site.')), bouton('Publier', () => garder('publie', 'Publié : le site est à jour.'), 'p')];
+    });
+  }
+
+  // ---------------------------------------------------------------- vues
+  function carte(e, i, l) {
+    const statut = (s, m) => agir(() => api('POST', `elements/${e.id}/statut`, { statut: s }), m), periode = e.fin && e.fin < new Date().toISOString().slice(0, 10) ? 'terminé le ' + e.fin : e.debut && e.debut > new Date().toISOString().slice(0, 10) ? 'prévu le ' + e.debut : '';
+    const bouger = (n) => { const ids = l.map((x) => x.id); const [x] = ids.splice(i, 1); ids.splice(i + n, 0, x); agir(() => api('POST', 'elements/ordre', { ids })); };
+    return h('li', {}, vignette(media(e.medias[0])), h('div', {}, h('h3', {}, e.titre_fr), h('p', { class: 'meta' }, h('span', { class: 'etat ' + e.statut }, ETATS[e.statut]), ' ' + [TYPES[e.type], e.famille, e.type === 'produit' ? (e.prix_promo ?? e.prix ? fcfa(e.prix_promo ?? e.prix) : 'sur devis') : '', e.type === 'produit' && !e.dispo ? 'indisponible' : '', periode, e.statut === 'archive' ? NOMS[e.section] : ''].filter(Boolean).join(', '))),
+      h('div', { class: 'act' }, e.statut === 'archive'
+        ? [bouton('Restaurer', () => statut('brouillon', 'Restauré en brouillon.'), 's'), bouton('Supprimer', () => { if (confirm(`Supprimer définitivement « ${e.titre_fr} » ? Cette action ne peut pas être annulée.`)) agir(() => api('DELETE', 'elements/' + e.id), 'Supprimé.'); }, 's d')]
+        : [l && i ? bouton('↑', () => bouger(-1), 's', { 'aria-label': 'Monter ' + e.titre_fr }) : null, l && i < l.length - 1 ? bouton('↓', () => bouger(1), 's', { 'aria-label': 'Descendre ' + e.titre_fr }) : null, bouton('Modifier', () => editer(e), 's'),
+          e.statut === 'publie' ? bouton('Retirer du site', () => statut('brouillon', 'Retiré du site, gardé en brouillon.'), 's') : bouton('Publier', () => statut('publie', 'Publié : le site est à jour.'), 's p'), bouton('Archiver', () => statut('archive', 'Archivé. Retrouvez-le dans Archives.'), 's')]));
+  }
+  function vueSection(s) {
+    const tout = E.elements.filter((e) => e.section === s && e.statut !== 'archive'), r = E.reglages[s] || {};
+    const liste = h('div'), dessiner = () => {
+      const q = filtre.q.toLowerCase(), l = tout.filter((e) => (!filtre.type || e.type === filtre.type) && (!filtre.statut || e.statut === filtre.statut) && (!q || (e.titre_fr + ' ' + e.famille).toLowerCase().includes(q))), libre = !q && !filtre.statut;
+      liste.replaceChildren(l.length ? h('ul', { class: 'liste' }, l.map((e, i) => carte(e, i, libre ? l : null))) : h('p', { class: 'vide' }, tout.length ? 'Aucun contenu ne correspond à ce filtre.' : 'Rien pour l’instant. Ajoutez un premier produit, une annonce ou une vidéo.'));
+    };
+    const choix = (nom, o, tous) => h('select', { 'aria-label': tous, onchange: (e) => { filtre[nom] = e.target.value; dessiner(); } }, h('option', { value: '' }, tous), Object.entries(o).map(([k, v]) => h('option', { value: k, selected: filtre[nom] === k }, v)));
+    dessiner();
+    return [h('div', { class: 'tete' }, h('h1', {}, NOMS[s]), bouton('Modifier le panneau d’accueil', () => panneau(s, r))),
+      h('section', { class: 'bloc' }, h('h2', {}, 'Ajouter'), h('div', { class: 'barre' }, Object.entries(TYPES).map(([k, v]) => bouton(v, () => editer(null, k), k === 'produit' ? 'p' : '')))),
+      h('div', { class: 'barre' }, h('input', { type: 'search', placeholder: 'Rechercher un contenu', 'aria-label': 'Rechercher un contenu', value: filtre.q, oninput: (e) => { filtre.q = e.target.value; dessiner(); } }), choix('type', TYPES, 'Tous les types'), choix('statut', { publie: 'En ligne', brouillon: 'Brouillon' }, 'Tous les états')), liste];
+  }
+  function panneau(s, r) {
+    const ids = r.media && media(r.media) ? [r.media] : [];
+    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, h('p', { class: 'large aide' }, 'Laissez un champ vide pour garder le texte et l’animation d’origine.'), champ('Titre', 'titre_fr', r.titre_fr, { max: 40 }), champ('Titre anglais', 'titre_en', r.titre_en, { max: 40 }), champ('Accroche', 'accroche_fr', r.accroche_fr, { max: 160, large: true }), champ('Accroche anglaise', 'accroche_en', r.accroche_en, { max: 160, large: true }), h('div', { class: 'large' }, h('h3', {}, 'Photo ou vidéo de fond'), selecteur(ids, 1)));
+    fenetre('Panneau d’accueil : ' + NOMS[s], f, (err) => bouton('Publier', async () => { try { await api('PUT', 'reglages/' + s, { ...Object.fromEntries(new FormData(f)), media: ids[0] || '' }); modifie = false; dlg.close(); await recharger(); dire('Panneau mis à jour sur le site.'); } catch (e) { err.textContent = e.message; } }, 'p'));
+  }
+  function vueMedias() {
+    const l = E.medias.filter((m) => !m.archive), poids = E.medias.reduce((s, m) => s + m.octets, 0);
+    return [h('div', { class: 'tete' }, h('h1', {}, 'Médiathèque'), h('p', { class: 'aide' }, `${E.medias.length} fichier(s), ${(poids / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`)), zoneDepot(() => { afficher(); dire('Médias ajoutés.'); }),
+      l.length ? h('ul', { class: 'vignettes' }, l.map((m) => h('li', {}, vignette(m, 'v'), m.nom, h('div', { class: 'act' }, bouton('Décrire', () => decrire(m), 's'), bouton('Archiver', () => agir(() => api('PUT', 'medias/' + m.id, { ...m, archive: true }), 'Média archivé.'), 's'))))) : h('p', { class: 'vide' }, 'Aucun média.')];
+  }
+  function decrire(m) {
+    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, h('p', { class: 'large aide' }, 'Décrivez ce qu’on voit : ce texte est lu aux personnes aveugles et par Google.'), champ('Description', 'alt_fr', m.alt_fr, { max: 200, large: true }), champ('Description anglaise', 'alt_en', m.alt_en, { max: 200, large: true }));
+    fenetre(m.nom, f, (err) => bouton('Enregistrer', async () => { try { await api('PUT', 'medias/' + m.id, { ...Object.fromEntries(new FormData(f)), archive: !!m.archive }); modifie = false; dlg.close(); await recharger(); dire('Description enregistrée.'); } catch (e) { err.textContent = e.message; } }, 'p'));
+  }
+  function commentaire(c) {
+    const rep = h('textarea', { maxlength: 1000, value: c.reponse, 'aria-label': 'Votre réponse à ' + c.nom }), maj = (statut, m) => agir(() => api('PUT', 'commentaires/' + c.id, { statut, reponse: rep.value }), m);
+    return h('li', {}, h('div', {}, h('h3', {}, c.nom), h('p', { class: 'meta' }, h('span', { class: 'etat ' + c.statut }, ETATS[c.statut]), ` ${NOMS[c.section]}, ${jour(c.cree_le)}`), h('p', { class: 'pre' }, c.texte)),
+      c.statut === 'archive' ? null : h('label', {}, 'Votre réponse', h('small', {}, ' — publiée sous le commentaire'), rep),
+      h('div', { class: 'act' }, c.statut === 'archive' ? [bouton('Restaurer', () => maj('attente', 'Commentaire restauré.'), 's'), bouton('Supprimer', () => { if (confirm('Supprimer définitivement ce commentaire ? Cette action ne peut pas être annulée.')) agir(() => api('DELETE', 'commentaires/' + c.id), 'Supprimé.'); }, 's d')]
+        : [bouton('Archiver', () => maj('archive', 'Commentaire archivé.'), 's'), c.statut === 'publie' ? bouton('Retirer du site', () => maj('attente', 'Commentaire retiré du site.'), 's') : null, bouton(c.statut === 'publie' ? 'Enregistrer la réponse' : 'Publier', () => maj('publie', 'Commentaire à jour sur le site.'), 's p')]));
+  }
+  const vueCommentaires = () => { const l = E.commentaires.filter((c) => c.statut !== 'archive').sort((a, b) => (b.statut === 'attente') - (a.statut === 'attente') || b.cree_le - a.cree_le); return [h('div', { class: 'tete' }, h('h1', {}, 'Commentaires')), h('p', { class: 'aide' }, 'Un commentaire n’apparaît sur le site qu’après votre accord.'), l.length ? h('ul', { class: 'liste txt' }, l.map(commentaire)) : h('p', { class: 'vide' }, 'Aucun commentaire.')]; };
+  function vueArchives() {
+    const e = E.elements.filter((x) => x.statut === 'archive'), c = E.commentaires.filter((x) => x.statut === 'archive'), m = E.medias.filter((x) => x.archive);
+    return [h('div', { class: 'tete' }, h('h1', {}, 'Archives')), h('p', { class: 'aide' }, 'Rien de ce qui est archivé n’apparaît sur le site, sauf un média archivé encore utilisé par un contenu en ligne.'), !e.length && !c.length && !m.length ? h('p', { class: 'vide' }, 'Aucune archive.') : null,
+      e.length ? [h('h2', {}, 'Contenus'), h('ul', { class: 'liste' }, e.map((x) => carte(x, 0, null)))] : null, c.length ? [h('h2', {}, 'Commentaires'), h('ul', { class: 'liste txt' }, c.map(commentaire))] : null,
+      m.length ? [h('h2', {}, 'Médias'), h('ul', { class: 'vignettes' }, m.map((x) => h('li', {}, vignette(x, 'v'), x.nom, h('div', { class: 'act' }, bouton('Restaurer', () => agir(() => api('PUT', 'medias/' + x.id, { ...x, archive: false }), 'Média restauré.'), 's'), bouton('Supprimer', () => { if (confirm(`Supprimer définitivement « ${x.nom} » ? Cette action ne peut pas être annulée.`)) agir(() => api('DELETE', 'medias/' + x.id), 'Supprimé.'); }, 's d')))))] : null];
+  }
+  const vueJournal = () => [h('div', { class: 'tete' }, h('h1', {}, 'Journal')), h('div', { class: 'bloc' }, E.journal.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Quand', 'Qui', 'Action'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, E.journal.map((j) => h('tr', {}, h('td', {}, jour(j.le)), h('td', {}, j.qui), h('td', {}, j.action + (j.detail ? ' : ' + j.detail : '')))))) : h('p', { class: 'vide' }, 'Aucune action.'))];
+  const VUES = { education: ['Éducation', () => vueSection('education')], electronique: ['Électronique', () => vueSection('electronique')], sante: ['Bio santé', () => vueSection('sante')], medias: ['Médiathèque', vueMedias], commentaires: ['Commentaires', vueCommentaires], archives: ['Archives', vueArchives], journal: ['Journal', vueJournal] };
+  function afficher() {
+    if (!VUES[onglet]) onglet = 'education'; const n = E.commentaires.filter((c) => c.statut === 'attente').length;
+    $('#qui').textContent = E.qui;
+    $('#onglets').replaceChildren(...Object.entries(VUES).map(([k, [t]]) => h('button', { type: 'button', 'aria-current': k === onglet ? 'page' : null, onclick: () => { onglet = k; filtre = { q: '', type: '', statut: '' }; history.replaceState(null, '', '#' + k); afficher(); vue.focus(); } }, t, k === 'commentaires' && n ? h('b', { 'aria-label': n + ' à valider' }, String(n)) : null)));
+    vue.replaceChildren(...VUES[onglet][1]().flat(9).filter(Boolean));
+  }
+  recharger().catch((e) => vue.replaceChildren(h('p', { class: 'vide' }, e.message), h('p', { class: 'vide' }, bouton('Réessayer', () => location.reload(), 'p'))));
+})();

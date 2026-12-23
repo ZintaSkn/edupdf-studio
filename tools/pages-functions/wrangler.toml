@@ -1,0 +1,18 @@
+# Projet Cloudflare Pages du site, avec l'espace admin (docs/ESPACE-ADMIN.md).
+# Publication : node tools/publier-site.js (depuis la racine). Ne plus publier avec « wrangler pages deploy site » depuis
+# la racine : l'espace admin et les contenus ajoutés disparaîtraient du site.
+name = "zintaservices"
+pages_build_output_dir = "../../site"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zinta-contenus"
+database_id = "A-REMPLACER"   # donné par : wrangler d1 create zinta-contenus
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIAS"
+bucket_name = "zintaservices-medias"
+
+# Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAILS

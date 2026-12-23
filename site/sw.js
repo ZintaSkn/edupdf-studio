@@ -1,7 +1,7 @@
 // ZintaServices — consultation hors connexion. Généré par tools/site.js : ne pas modifier à la main.
 'use strict';
-const CACHE = 'zinta-c816afc600';
-const BASE = ['/', '/en/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=c816afc600', '/recherche-fr.json?v=c816afc600', '/recherche-en.json?v=c816afc600', '/assets/site.js?v=c816afc600', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
+const CACHE = 'zinta-96bf61ce4d';
+const BASE = ['/', '/en/', '/education/', '/logiciels/', '/en/software/', '/panier/', '/en/cart/', '/sknedu-studio/telecharger/', '/etablissements/', '/assets/site.css?v=96bf61ce4d', '/recherche-fr.json?v=96bf61ce4d', '/recherche-en.json?v=96bf61ce4d', '/assets/site.js?v=96bf61ce4d', '/img/zinta.svg', '/img/zinta-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); });
 self.addEventListener('message', (e) => { if (e.origin === self.location.origin && e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -9,7 +9,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request; const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/video/') || url.pathname.startsWith('/logiciels/suivi-financier/demo/')) return;
+  if (req.method !== 'GET' || url.origin !== location.origin || /^\/(video|admin|api|medias)(\/|$)/.test(url.pathname) || url.pathname.startsWith('/logiciels/suivi-financier/demo/')) return;
   if (req.mode === 'navigate') {
     // Pages : le réseau d'abord (contenu à jour), la copie gardée si la connexion manque
     e.respondWith(fetch(req).then((r) => { if (r.ok) { const copie = r.clone(); caches.open(CACHE).then((c) => c.put(url.pathname, copie)); } return r; })

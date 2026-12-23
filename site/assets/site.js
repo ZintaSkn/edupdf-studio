@@ -16,31 +16,22 @@
     function fallback() { var a = document.createElement('textarea'); a.value = text; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* */ } a.remove(); }
   }
 
-  // Menu : panneau qui monte du bas (téléphone) et menu « Nos univers » (ordinateur)
-  var btn = $('.menu'), nav = $('#nav'), ub = $('.univers-btn'), mega = $('#mega');
+  // Menu : panneau qui monte du bas (téléphone)
+  var btn = $('.menu'), nav = $('#nav');
   function menu(ouvrir, focus) {
     if (!btn || !nav) return;
     nav.classList.toggle('open', ouvrir); btn.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
     document.body.classList.toggle('menu-ouvert', ouvrir);
     if (ouvrir) setTimeout(function () { var l = $('a', nav); if (l) l.focus(); }, 60); else if (focus) btn.focus();
   }
-  function univers(ouvrir, focus) {
-    if (!ub || !mega) return;
-    mega.classList.toggle('open', ouvrir); ub.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
-    if (!ouvrir && focus) ub.focus();
-  }
   if (btn && nav) btn.addEventListener('click', function () { menu(!nav.classList.contains('open')); });
-  if (ub && mega) ub.addEventListener('click', function () { univers(!mega.classList.contains('open')); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (nav && nav.classList.contains('open')) menu(false, true);
-    if (mega && mega.classList.contains('open')) univers(false, true);
   });
   document.addEventListener('click', function (e) {
     if (nav && nav.classList.contains('open') && !nav.contains(e.target) && !btn.contains(e.target)) menu(false);
-    if (mega && mega.classList.contains('open') && !ub.parentNode.contains(e.target)) univers(false);
   });
-  if (mega) mega.addEventListener('focusout', function (e) { if (mega.classList.contains('open') && !ub.parentNode.contains(e.relatedTarget)) univers(false); });
 
   // Copier un numéro ou un lien
   document.addEventListener('click', function (e) {
@@ -510,12 +501,14 @@
   champ.setAttribute('aria-controls', 'recherche-res');
   function dire(txt) { if (!annonce) return; clearTimeout(minuterie); minuterie = setTimeout(function () { annonce.textContent = txt; }, 350); }
   function libelle(a) { var b = a.querySelector('b'); return b ? b.textContent : a.textContent; }
-  var CLS = { logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' };
+  var CLS = { education: 'u-edu', logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' };
   var norm = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   function charger() {
     if (index) return Promise.resolve(index);
-    return fetch(dlg.getAttribute('data-index')).then(function (r) { return r.json(); }).then(function (l) {
-      index = l.map(function (x) { x.nt = norm(x.t); x.nd = norm(x.d); return x; }); return index;
+    // pages du site, puis contenus ajoutés dans l'espace admin (absents si le service ne répond pas)
+    var ajouts = fetch('/api/recherche?lang=' + (document.documentElement.lang === 'en' ? 'en' : 'fr')).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+    return Promise.all([fetch(dlg.getAttribute('data-index')).then(function (r) { return r.json(); }), ajouts]).then(function (deux) {
+      index = deux[0].concat(deux[1]).map(function (x) { x.nt = norm(x.t); x.nd = norm(x.d); return x; }); return index;
     }).catch(function () { index = []; return index; });
   }
   function chercher() {
@@ -624,5 +617,57 @@
     var url = a.getAttribute('data-' + os); if (!url) return;
     a.href = url; if (os === 'mobile') a.rel = 'noopener';
     var s = a.querySelector('span'); if (s) s.textContent = a.getAttribute('data-l-' + os);
+  });
+})();
+
+/* Accueil : arrêt des animations à la demande, et pause des panneaux hors de l'écran */
+(function () {
+  var b = document.querySelector('[data-pause]'), volets = document.querySelectorAll('.volet');
+  if (!volets.length) return;
+  var en = document.documentElement.lang === 'en', calme = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var leger = navigator.connection && navigator.connection.saveData;
+  function fond(v, jouer) { var f = v.querySelector('video[data-fond]'); if (!f) return; if (jouer) { var p = f.play(); if (p) p.catch(function () {}); } else f.pause(); }
+  var arret = false; try { arret = localStorage.getItem('zinta.anim') === 'non'; } catch (e) {}
+  function appliquer() {
+    document.documentElement.classList.toggle('sans-anim', arret);
+    if (b) { b.textContent = arret ? (en ? 'Play animations' : 'Relancer les animations') : (en ? 'Stop animations' : 'Arrêter les animations'); }
+    [].forEach.call(volets, function (v) { fond(v, !arret && !calme.matches && !leger && !v.classList.contains('loin')); });
+  }
+  if (b) { b.hidden = calme.matches; b.removeAttribute('aria-pressed'); b.addEventListener('click', function () { arret = !arret; try { localStorage.setItem('zinta.anim', arret ? 'non' : 'oui'); } catch (e) {} appliquer(); }); }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('loin', !e.isIntersecting); }); appliquer(); }, { threshold: .15 });
+    [].forEach.call(volets, function (v) { v.classList.add('loin'); io.observe(v); });
+  }
+  appliquer();
+})();
+
+/* Contenus de l'espace admin : filtres par famille, vidéos YouTube chargées au clic, commentaires */
+(function () {
+  var en = document.documentElement.lang === 'en', t = function (fr, a) { return en ? a : fr; };
+  document.addEventListener('click', function (e) {
+    var f = e.target.closest && e.target.closest('[data-filtre]');
+    if (f) {
+      var z = f.closest('.zone'), v = f.getAttribute('data-filtre');
+      [].forEach.call(z.querySelectorAll('[data-filtre]'), function (x) { x.setAttribute('aria-pressed', x === f ? 'true' : 'false'); });
+      var maj = function () { [].forEach.call(z.querySelectorAll('[data-famille]'), function (x) { x.hidden = !!v && x.getAttribute('data-famille') !== v; }); };
+      if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(maj); else maj();
+      return;
+    }
+    var y = e.target.closest && e.target.closest('[data-youtube]');
+    if (y && /^[\w-]{11}$/.test(y.getAttribute('data-youtube'))) {
+      var c = document.createElement('iframe'); c.className = 'yt'; c.title = y.getAttribute('data-titre'); c.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; c.allowFullscreen = true;
+      c.src = 'https://www.youtube-nocookie.com/embed/' + y.getAttribute('data-youtube') + '?autoplay=1&rel=0'; y.replaceWith(c); c.focus();
+    }
+  });
+  [].forEach.call(document.querySelectorAll('[data-commentaire]'), function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var b = f.querySelector('button'), etat = f.querySelector('[data-etat]'), x = f.elements;
+      b.disabled = true; etat.textContent = t('Envoi…', 'Sending…');
+      fetch('/api/commentaires', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section: f.getAttribute('data-commentaire'), nom: x.nom.value, texte: x.texte.value, site: x.site.value, langue: en ? 'en' : 'fr' }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (o) { if (!r.ok) throw new Error((!en && o.erreur) || ''); }); })
+        .then(function () { f.reset(); etat.textContent = t('Merci. Votre commentaire sera publié après validation.', 'Thank you. Your comment will be published after approval.'); })
+        .catch(function (er) { etat.textContent = (er instanceof TypeError ? '' : er.message) || t('Envoi impossible pour le moment. Écrivez-nous sur WhatsApp.', 'Could not send right now. Message us on WhatsApp.'); })
+        .then(function () { b.disabled = false; });
+    });
   });
 })();
