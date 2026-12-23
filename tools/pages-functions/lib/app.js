@@ -1,6 +1,7 @@
 // Aiguillage : fichiers déposés, commentaires, espace admin, insertion des contenus dans les pages.
 import { administrateur } from './acces.js';
 import * as C from './contenus.js';
+import * as K from './commandes.js';
 import * as R from './rendu.js';
 import { ENTETES, CSP } from './entetes.js';
 import { PAGE as ADMIN_PAGE, CSS as ADMIN_CSS, JS as ADMIN_JS } from './admin-fichiers.js';
@@ -19,7 +20,7 @@ const memeSite = (request, url) => request.headers.get('origin') === url.origin;
 
 async function apiAdmin(request, env, url, qui) {
   const m = request.method, p = url.pathname.slice('/api/admin/'.length).split('/'), db = env.DB;
-  if (m === 'GET' && p[0] === 'etat') return json({ qui, ...(await C.lireAdmin(db)) });
+  if (m === 'GET' && p[0] === 'etat') return json({ qui, ...(await C.lireAdmin(db)), commandes: (await K.lire(db).all()).results.map(K.versCommande) });
   if (m === 'GET') return json({ erreur: 'Adresse inconnue.' }, 404);
   // modifications : seulement depuis la page admin du site (protection contre les pages tierces)
   if (!memeSite(request, url) || request.headers.get('x-zinta') !== '1') return json({ erreur: 'Demande refusée.' }, 403);
@@ -34,6 +35,11 @@ async function apiAdmin(request, env, url, qui) {
   if (p[0] === 'reglages' && m === 'PUT') { await C.reglerSection(db, qui, p[1], await corps(request)); return ok; }
   if (p[0] === 'commentaires' && m === 'PUT') { await C.traiterCommentaire(db, qui, p[1], await corps(request)); return ok; }
   if (p[0] === 'commentaires' && m === 'DELETE') { await C.supprimerCommentaire(db, qui, p[1]); return ok; }
+  if (p[0] === 'commandes') {
+    if (m === 'POST' && !p[1]) return json(await K.ajouter(db, qui, await corps(request)));
+    if (m === 'PUT' && p[1]) { await K.suivre(db, qui, p[1], await corps(request)); return ok; }
+    if (m === 'DELETE' && p[1]) { await K.supprimer(db, qui, p[1]); return ok; }
+  }
   if (p[0] === 'medias') {
     if (m === 'POST' && !p[1]) return json(await C.creerMedia(db, await corps(request)));
     if (m === 'POST' && p[2] === 'fini') { await C.finirMedia(db, env.MEDIAS, qui, p[1]); return ok; }
@@ -75,6 +81,10 @@ export async function traiter({ request, env, next }) {
     if (c === '/api/commentaires' && request.method === 'POST') {
       if (!memeSite(request, url)) return proteger(json({ erreur: 'Demande refusée.' }, 403));
       await C.commenter(env.DB, await corps(request, 8000), request.headers.get('cf-connecting-ip') || ''); return proteger(json({ ok: true }));
+    }
+    if (c === '/api/commandes' && request.method === 'POST') {
+      if (!memeSite(request, url)) return proteger(json({ erreur: 'Demande refusée.' }, 403));
+      await K.commander(env.DB, await corps(request, 30000), request.headers.get('cf-connecting-ip') || ''); return proteger(json({ ok: true }));
     }
     if (c === '/api/recherche' && request.method === 'GET') return proteger(json(R.indexRecherche(await C.lirePublic(env.DB), url.searchParams.get('lang') === 'en' ? 'en' : 'fr')));
     if (c === '/admin' || c.startsWith('/admin/') || c.startsWith('/api/admin/')) {

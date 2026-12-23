@@ -1,4 +1,10 @@
-// ZintaServices — menu, copie des numéros, système détecté, demandes de produits et commande de licence (tout reste dans le navigateur).
+// ZintaServices — menu, copie des numéros, système détecté, demandes de produits, commandes et licences.
+
+// Enregistre la commande dans le registre du vendeur. Sans réponse du serveur, le client envoie quand même son message.
+window.zintaCommande = function (o) {
+  try { fetch('/api/commandes', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(function () { /* hors connexion */ }); } catch (e) { /* navigateur ancien */ }
+};
+
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -206,7 +212,9 @@
   });
   function send(how) {
     if (!validate()) return;
-    var msg = message(); var p = parsePaste(); var ref = ' ' + (p && p.valid ? p.ref : REF);
+    var msg = message(); var p = parsePaste(), code_ = msg.match(/SKNC\.[A-Za-z0-9_-]+/);
+    if (code_) window.zintaCommande({ code: code_[0], canal: how, declare: el.moyen.value ? el.moyen.value + (el.trx.value.trim() ? ', transaction ' + el.trx.value.trim().slice(0, 60) : '') : '' });
+    var ref = ' ' + (p && p.valid ? p.ref : REF);
     if (how === 'wa') window.location.href = 'https://wa.me/' + D.wa + '?text=' + encodeURIComponent(msg);
     else if (how === 'mail') window.location.href = 'mailto:' + D.email + '?subject=' + encodeURIComponent(t('Commande SknEDU-studio', 'SknEDU-studio order') + ref) + '&body=' + encodeURIComponent(msg);
     else copy(msg, t('Message copié', 'Message copied'));
@@ -516,6 +524,8 @@
     if (!page.querySelector('[data-poste]').hidden && postes().some(function (c) { return !/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(c); })) return refus('poste', t('Ce code ne semble pas complet. Copiez-le depuis l\'encadré « Licence » de SknIADetector, ou laissez vide.', 'This code looks incomplete. Copy it from the “Licence” box in SknIADetector, or leave it empty.'));
     err.hidden = true;
     var m = message();
+    window.zintaCommande({ ref: REF, canal: comment, articles: lire().map(function (x) { return { id: x.id, nom: x.nom, prix: x.prix, qte: x.qte }; }), postes: page.querySelector('[data-poste]').hidden ? [] : postes(),
+      nom: val('nom'), org: val('org'), tel: val('tel'), ville: val('ville'), reception: val('reception'), remarque: val('note') });
     if (comment === 'mail') window.location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(t('Commande — site ZintaServices', 'Order — ZintaServices website')) + '&body=' + encodeURIComponent(m);
     else if (comment === 'copy') {
       var fini = function () { var b = f.querySelector('[data-panier-envoi="copy"]'), a = b.innerHTML; b.textContent = t('✓ Commande copiée', '✓ Order copied'); setTimeout(function () { b.innerHTML = a; }, 1600); };

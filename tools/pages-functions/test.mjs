@@ -7,7 +7,7 @@ import { administrateur } from './lib/acces.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('OK   ' + m); };
 const base = new DatabaseSync(':memory:');
-base.exec(fs.readFileSync(new URL('./migrations/0001_contenus.sql', import.meta.url), 'utf8'));
+for (const f of fs.readdirSync(new URL('./migrations/', import.meta.url)).sort()) base.exec(fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8'));
 const req = (sql, a = []) => ({
   bind: (...b) => req(sql, b),
   // les paramètres numérotés (?1) sont passés par nom, les autres dans l'ordre
@@ -56,7 +56,7 @@ for (const k of ['ACCESS_EQUIPE', 'ACCESS_AUD', 'ADMIN_EMAILS']) ok(await qui(aw
 ok(await qui('', { ...env, ADMIN_LOCAL: 'oui' }) === null, 'le mode d’essai local ne marche pas sur le vrai site');
 let r = await appel(env, '/admin/', {}, V);
 ok(r.status === 403 && !(await r.text()).includes('admin.js'), 'page admin sans connexion : 403');
-for (const [m, c] of [['GET', 'etat'], ['POST', 'elements'], ['DELETE', 'elements/x'], ['PUT', 'medias/x/480.webp'], ['PUT', 'reglages/education']]) {
+for (const [m, c] of [['GET', 'etat'], ['POST', 'elements'], ['DELETE', 'elements/x'], ['PUT', 'medias/x/480.webp'], ['PUT', 'reglages/education'], ['PUT', 'commandes/CMD-20261223-AAAA']]) {
   const s = (await appel(env, '/api/admin/' + c, { m, ...(m === 'GET' || m === 'DELETE' ? {} : { c: {} }), h: { origin: V, 'x-zinta': '1' } }, V)).status;
   ok(s === 401, `${m} ${c} sans connexion : 401`);
 }
@@ -113,7 +113,38 @@ ok(dernier === 429, 'envois en série : bloqués');
 ok((await com({ texte: 'autre' }, { 'cf-connecting-ip': '192.0.2.9' })).status === 200, 'un autre visiteur n’est pas bloqué');
 ok((await appel(env, '/api/commentaires', { m: 'POST', c: '{', h: { origin: V } }, V)).status === 400, 'demande illisible : 400');
 
-// 6. Panne de la base : la page fixe reste servie
+// 6. Commandes
+const cmd = (c, h = {}) => appel(env, '/api/commandes', { m: 'POST', c, h: { origin: V, 'cf-connecting-ip': '198.51.100.1', ...h } }, V);
+const cmds = async () => (await (await admin('etat', 'GET')).json()).commandes, une = async (ref) => (await cmds()).find((c) => c.ref === ref);
+const pa = { ref: 'CMD-20261223-ABC234', nom: 'Awa', tel: '0506070809', postes: ['1A2B-3C4D-5E6F-7A8B'], articles: [{ id: 'logiciel:sknia-detector', nom: 'x', prix: 1, qte: 2 }, { id: 'zz:libre', nom: 'Cahiers', prix: 0, qte: 12 }] };
+ok((await cmd(pa, { origin: 'https://pirate.test' })).status === 403, 'commande envoyée par un autre site : 403');
+ok((await cmd(pa)).status === 200, 'commande du panier enregistrée');
+let k = await une(pa.ref);
+ok(k.total === 6000 && k.devis === 1 && k.articles[0].vu === 1 && k.articles[0].nom.startsWith('SknIADetector') && k.statut === 'recue', 'prix recalculé par le serveur, prix falsifié signalé');
+ok(!('empreinte' in k) && !JSON.stringify(k).includes('198.51.100'), 'commande : adresse IP jamais renvoyée');
+ok((await cmd({ ...pa, nom: 'Pirate' }, { 'cf-connecting-ip': '198.51.100.7' })).status === 409 && (await une(pa.ref)).nom === 'Awa', 'commande non modifiable par un autre visiteur');
+ok((await cmd({ ...pa, ville: 'Abidjan' })).status === 200 && (await cmds()).length === 1 && (await une(pa.ref)).ville === 'Abidjan', 'même référence, même visiteur : commande corrigée, pas de doublon');
+for (const [m, x] of [['quantité', { articles: [{ ...pa.articles[0], qte: 0 }] }], ['panier vide', { articles: [] }], ['code du poste', { postes: ['ZZ'] }], ['référence', { ref: "CMD-1'; rm" }], ['nom absent', { nom: '' }]]) ok((await cmd({ ...pa, ...x })).status === 400, 'commande refusée : ' + m);
+const sknc = (x = {}) => 'SKNC.' + Buffer.from(JSON.stringify({ v: 1, ref: 'CMD-20261223-LIC234', offre: 'ens-1a', edition: 'enseignant', jours: 365, qte: 1, email: 'prof@ecole.test', nom: 'Aïcha Koné', org: '', date: '2026-12-23', ...x })).toString('base64url');
+ok((await cmd({ code: sknc(), declare: 'Wave' })).status === 200, 'commande de licence enregistrée');
+k = await une('CMD-20261223-LIC234');
+ok(k.total === 15000 && k.nom === 'Aïcha Koné' && JSON.parse(Buffer.from(k.code.slice(5), 'base64url')).jours === 365, 'commande de licence : montant officiel et code vérifié');
+for (const [m, x] of [['durée falsifiée', { jours: 3660 }], ['offre inconnue', { offre: 'gratuit' }], ['3 postes pour une école', { offre: 'etab-1a', edition: 'etablissement', qte: 3 }], ['e-mail piégé', { email: "a'b@c.ci" }]]) ok((await cmd({ code: sknc({ ...x, ref: 'CMD-20261223-FAUX23' }) })).status === 400, 'licence refusée : ' + m);
+const suivi = (ref, c) => admin('commandes/' + ref, 'PUT', c);
+ok((await suivi(k.ref, { statut: 'payee', version: k.version })).status === 400, 'payée sans montant reçu : refusé');
+ok((await suivi(k.ref, { statut: 'payee', montant: 15000, moyen: 'Wave', version: k.version })).status === 200 && (await une(k.ref)).payee_le > 0, 'commande payée, date gardée');
+ok((await suivi(k.ref, { statut: 'livree', montant: 15000, version: k.version })).status === 409, 'deux fenêtres ouvertes : pas d’écrasement');
+ok((await cmd({ code: sknc({ nom: 'Autre' }) })).status === 409 && (await une(k.ref)).nom === 'Aïcha Koné', 'commande payée : le client ne peut plus la modifier');
+ok((await suivi(k.ref, { statut: 'livree', montant: 15000, version: k.version + 1 })).status === 200 && (await une(k.ref)).livree_le > 0, 'commande livrée');
+ok((await admin('commandes/' + k.ref, 'DELETE')).status === 409, 'commande livrée : suppression refusée');
+ok((await admin('commandes', 'POST', { nom: 'Kofi', article: 'Clé USB', prix: 4000, qte: 2 })).status === 200 && (await cmds()).some((x) => x.origine === 'admin' && x.total === 8000), 'commande ajoutée à la main');
+ok((await admin('commandes', 'POST', { code: 'Bonjour ' + sknc() })).status === 409, 'commande déjà au registre : pas de doublon');
+k = await une(pa.ref); await suivi(pa.ref, { statut: 'annulee', version: k.version });
+ok((await admin('commandes/' + pa.ref, 'DELETE')).status === 200 && !(await une(pa.ref)), 'commande annulée puis supprimée');
+let der; for (let i = 0; i < 21; i++) der = (await cmd({ ...pa, ref: 'CMD-20261223-SER' + (100 + i) })).status;
+ok(der === 429, 'commandes en série : bloquées');
+
+// 7. Panne de la base : la page fixe reste servie
 const muet = console.error; console.error = () => {};
 r = await traiter({ env: {}, next: async () => new Response('PAGE FIXE', { headers: { 'content-type': 'text/html' } }), request: new Request(V + '/bio/') });
 console.error = muet;
