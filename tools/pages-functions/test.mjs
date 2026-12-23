@@ -55,11 +55,16 @@ ok(await qui(sansSignature) === null && await qui('x.y.z') === null && await qui
 for (const k of ['ACCESS_EQUIPE', 'ACCESS_AUD', 'ADMIN_EMAILS']) ok(await qui(await jeton(), { ...env, [k]: '' }) === null, `réglage ${k} manquant : refus`);
 ok(await qui('', { ...env, ADMIN_LOCAL: 'oui' }) === null, 'le mode d’essai local ne marche pas sur le vrai site');
 let r = await appel(env, '/admin/', {}, V);
-ok(r.status === 403 && !(await r.text()).includes('PAGE ADMIN'), 'page admin sans connexion : 403');
+ok(r.status === 403 && !(await r.text()).includes('admin.js'), 'page admin sans connexion : 403');
 for (const [m, c] of [['GET', 'etat'], ['POST', 'elements'], ['DELETE', 'elements/x'], ['PUT', 'medias/x/480.webp'], ['PUT', 'reglages/education']]) {
   const s = (await appel(env, '/api/admin/' + c, { m, ...(m === 'GET' || m === 'DELETE' ? {} : { c: {} }), h: { origin: V, 'x-zinta': '1' } }, V)).status;
   ok(s === 401, `${m} ${c} sans connexion : 401`);
 }
+for (const [c, type, extrait] of [['/admin/', 'text/html', 'admin.js'], ['/admin/admin.css', 'text/css', '{'], ['/admin/admin.js', 'text/javascript', '/api/admin/']]) {
+  r = await appel(local, c); ok(r.status === 200 && r.headers.get('content-type').startsWith(type) && (await r.text()).includes(extrait), `${c} : servi à l’administrateur connecté`);
+}
+ok((await appel(local, '/admin/constructor')).status === 404, 'fichier admin inconnu : 404');
+ok(!fs.existsSync(new URL('../../site/admin', import.meta.url)), 'aucun fichier de l’admin parmi les fichiers publics du site');
 
 // 2. Demandes venant d'un autre site
 const P = { section: 'electronique', type: 'produit', titre_fr: 'Clé USB', prix: 4500, statut: 'publie' };

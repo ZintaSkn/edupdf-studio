@@ -39,7 +39,7 @@ if (cmd === 'init') {
   console.log('Clé publique à placer dans src/license.js :\n' + pub);
 } else if (cmd === 'commande') {
   // Commande reçue (WhatsApp, e-mail, page, Mobile Money) → licence(s) en ligne + message à renvoyer au client.
-  //   node tools/licence.js commande <dossier-prive> SKNC.xxxx --paye [--jours N] [--postes N]
+  //   node tools/licence.js commande <dossier-prive> SKNC.xxxx --paye [--jours N] [--postes N] [--forcer]
   if (!fs.existsSync(keyFile)) die('clé privée introuvable : lancez d\'abord « init ».');
   const m = /SKNC\.([A-Za-z0-9_-]+)/.exec(rest.join(' ')); if (!m) die('collez le code de commande (il commence par « SKNC. »).');
   let c; try { c = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')); } catch { die('code de commande illisible.'); }
@@ -47,6 +47,18 @@ if (cmd === 'init') {
   const days = Number(arg('jours', c.jours)); const qte = Math.max(1, Math.min(500, Number(arg('postes', c.qte || 1))));
   if (!Number.isInteger(days) || days < 1 || days > 3660) die('durée invalide (--jours pour la corriger).');
   console.log(`Commande ${c.ref} du ${c.date} — ${c.edition}, ${days} jours × ${qte} — ${c.email}${c.nom ? ' — ' + c.nom : ''}${c.org ? ' — ' + c.org : ''} (poste ${c.poste || '?'})`);
+  // Le code de commande est préparé chez le client : il est toujours comparé aux offres et aux prix officiels
+  const { offres, devise } = require('../package.json').commercial;
+  const o = offres.find((x) => x.id === c.offre), ecarts = [];
+  if (!o) ecarts.push(`offre inconnue (${c.offre || 'non précisée'})`);
+  else {
+    if (o.edition !== c.edition) ecarts.push(`édition ${c.edition} au lieu de ${o.edition}`);
+    if (days !== o.jours) ecarts.push(`${days} jours au lieu de ${o.jours}`);
+    if (!o.parPoste && qte > 1) ecarts.push(`${qte} licences pour une offre individuelle`);
+    if (o.parPoste && qte < (o.min || 1)) ecarts.push(`${qte} poste(s) au lieu de ${o.min} au minimum`);
+    console.log(`MONTANT À AVOIR REÇU : ${(Number(String(o.prix).replace(/\D/g, '')) * qte).toLocaleString('fr-FR')} ${devise} (${o.libelle}${qte > 1 ? ' × ' + qte : ''})`);
+  }
+  if (ecarts.length && !rest.includes('--forcer')) die(`commande différente des offres : ${ecarts.join(' ; ')}. Vérifiez avec le client ; ajoutez --forcer seulement si c'est voulu.`);
   if (!rest.includes('--paye')) die('vérifiez d\'abord le paiement, puis relancez la commande avec --paye.');
   const priv = crypto.createPrivateKey(fs.readFileSync(keyFile)); const keys = [];
   for (let i = 1; i <= qte; i++) {
