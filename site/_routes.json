@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "include": [
+    "/",
+    "/en/",
+    "/education/",
+    "/en/education/",
+    "/electronique/",
+    "/en/electronics/",
+    "/bio/",
+    "/en/organic/",
+    "/fournitures/",
+    "/en/supplies/",
+    "/admin",
+    "/admin/*",
+    "/api/*",
+    "/medias/*",
+    "/video/*"
+  ],
+  "exclude": []
+}

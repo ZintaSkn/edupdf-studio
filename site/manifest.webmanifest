@@ -31,20 +31,20 @@
   ],
   "shortcuts": [
     {
-      "name": "Logiciels pédagogiques",
-      "url": "/logiciels/"
+      "name": "Éducation",
+      "url": "/education/"
     },
     {
-      "name": "Fournitures scolaires",
-      "url": "/fournitures/"
+      "name": "Électronique",
+      "url": "/electronique/"
+    },
+    {
+      "name": "Bio santé",
+      "url": "/bio/"
     },
     {
       "name": "Votre panier",
       "url": "/panier/"
-    },
-    {
-      "name": "Simulateur de devis",
-      "url": "/etablissements/#simulateur"
     }
   ]
 }

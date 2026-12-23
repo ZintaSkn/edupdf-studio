@@ -12,3 +12,7 @@ userdata/
 admin.json
 ai.json
 
+
+# espace admin en local (tools/pages-functions)
+.dev.vars
+.wrangler/
