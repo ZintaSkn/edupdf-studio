@@ -24,6 +24,7 @@ jobs:
       - run: node server/test-core.js
       - run: node server/test-relay.js
       - run: node server/test-exam.js
+      - run: node server/test-essai.js
       # Auto-test complet (édition, polices, PDF protégés, OCR, formulaires, conversions, IA, administration, affichage)
       - name: Auto-test
         shell: pwsh

@@ -17,6 +17,20 @@ Code : dossier `server/` (`core.js` = règles, testées par `node server/test-co
 Pour chaque licence : sa référence, l'adresse e-mail, l'édition, la durée, le temps déjà consommé et le poste qui l'utilise
 (identifiant de poste anonyme, dérivé de l'identifiant de Windows). Rien d'autre : ni nom de fichier, ni document.
 
+Pour l'essai gratuit de SknIADetector (route `POST /v1/essai`, `server/essai-core.js`) : le nom du logiciel, le code du
+poste (16 caractères, dérivé de l'identifiant de Windows) et la date de début de l'essai. Ni nom, ni e-mail, ni document.
+
+## Essai en ligne de SknIADetector
+
+- Le logiciel envoie `{ produit: "sknia-detector", poste, nonce }`. Le premier appel fixe la date de début ; elle ne
+  change plus : effacer les traces sur l'ordinateur ne relance pas l'essai.
+- La réponse est signée avec la clé du service déjà en place (`SERVER_PRIVATE_KEY`) : aucune nouvelle clé ni nouveau
+  secret. La signature porte sur `SKNE.<données>` ; un jeton d'essai ne peut donc pas servir de jeton SknEDU-studio
+  (`SKNT.…`, signé sur les données seules), ni l'inverse. Le nonce renvoyé empêche de rejouer une ancienne réponse.
+- Limite de débit : 120 vérifications par heure et par adresse, en plus de la limite générale de 60 par minute.
+- Les routes de SknEDU-studio (`/v1/activate`, `/v1/deactivate`, `/v1/status`) ne changent pas.
+- Tests : `node server/test-essai.js`.
+
 ## Étapes (déjà faites le 8 novembre 2026 ; à refaire seulement sur un autre compte)
 
 1. Créez un compte gratuit sur https://dash.cloudflare.com (activez la double authentification).
@@ -51,7 +65,8 @@ Envoyez la clé `SKN1.…` (ou le fichier `.sknlic`) au client : il la colle dan
 
 ## Mettre à jour le service
 
-Après une modification de `server/core.js` ou `server/worker.js` : `node server/test-core.js`, puis, dans `server` :
+Après une modification de `server/core.js`, `server/essai-core.js` ou `server/worker.js` : `node server/test-core.js` et
+`node server/test-essai.js`, puis, dans `server` :
 `npx --yes wrangler@4 deploy`. Les licences et activations enregistrées sont conservées.
 
 ## Limites à connaître
