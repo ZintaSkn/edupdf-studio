@@ -344,8 +344,8 @@ ${iconifier(body)}
 `;
 }
 
-function pageHead(title, lead, { cls = '' } = {}) {
-  return `<section class="pagehead ${cls}"><div class="wrap"><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div></section>`;
+function pageHead(title, lead, { cls = '', dessin = '' } = {}) {
+  return `<section class="pagehead ${cls}${dessin ? ' illustre' : ''}"><div class="wrap"><h1>${title}</h1>${dessin}${lead ? `<p class="lead">${lead}</p>` : ''}</div></section>`;
 }
 
 /** Commande en 3 étapes (produits). */
@@ -400,8 +400,8 @@ function scenes(lang, etab) {
 
 // ---------------------------------------------------------------- Accueil : trois panneaux animés de même taille
 // Éducation : 9 cases + 16 cases = 25 cases (3² + 4² = 5²). Électronique : une puce alimente les appareils. Bio santé : une plante pousse d'une gélule.
-function trio(lang) {
-  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+/** Dessins des trois sections : panneaux de l'accueil et bandeaux des pages. */
+function dessins() {
   const U = 28, cases = (n, jaunes, dx, dy) => Array.from({ length: n * n }, (_, i) => `<rect class="r${Math.floor(i / n)}" x="${dx + (i % n) * U + 1.5}" y="${dy + Math.floor(i / n) * U + 1.5}" width="${U - 3}" height="${U - 3}" rx="3" fill="${i < jaunes ? '#ffd21f' : '#fff'}"/>`).join('');
   const svg = (cls, dans) => `<svg class="vs ${cls}" viewBox="0 0 400 420" aria-hidden="true" focusable="false">${dans}</svg>`;
   const edu = svg('vs-edu', `<g class="q qa">${cases(3, 9, 66, 166)}</g><g class="q qb">${cases(4, 0, 150, 250)}</g><g transform="matrix(.8 .6 .6 -.8 150 166)"><g class="q qc">${cases(5, 9, 0, 0)}</g></g>
@@ -419,6 +419,11 @@ function trio(lang) {
     <g class="plante"><path class="tige" pathLength="1" d="M200 312C196 250 214 206 202 150 197 122 200 96 206 72"/>
     ${feuille(200, 268, 0, 1, '#8be8b0', 1)}${feuille(203, 236, 206, .98, '#2dd4bf', 2)}${feuille(207, 198, -14, .92, '#5edc95', 3)}${feuille(204, 162, 214, .84, '#a7f3d0', 4)}${feuille(200, 126, -24, .72, '#2dd4bf', 5)}${feuille(206, 76, -78, .66, '#8be8b0', 6)}</g>
     <path d="M150 306h100v40a50 50 0 0 1-100 0z" fill="#fff"/><path d="M164 316v32a36 36 0 0 0 10 24" fill="none" stroke="#c8efe3" stroke-width="7" stroke-linecap="round"/><g class="capuchon"><path d="M-46-26h52a26 26 0 0 1 0 52h-52z" fill="#2dd4bf"/></g>`);
+  return { edu, elec, bio };
+}
+
+function trio(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en); const { edu, elec, bio } = dessins();
   const V = [
     ['education', 'education', 'v-edu', edu, 'Éducation', 'Education', 'Logiciels pour enseigner et gérer l\'école, fournitures pour toute la classe.', 'Software to teach and run a school, supplies for the whole class.', 'Voir logiciels et fournitures', 'See software and supplies'],
     ['electronique', 'electronique', 'v-elec', elec, 'Électronique', 'Electronics', 'Accessoires informatiques, stockage, charge et réseau.', 'Computer accessories, storage, charging and networking.', 'Voir l\'électronique', 'See electronics'],
@@ -438,9 +443,9 @@ ${V.map(([k, s, cls, dessin, nf, ne, af, ae, lf, le]) => `    <a class="volet ${
 /** Formulaire de commentaire : publié seulement après validation dans l'espace admin. */
 function commenter(section, lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
-  return `<section class="sec sec-alt" id="commenter">
+  return `<section class="sec sec-tight" id="commenter">
   <div class="wrap narrow">
-    <h2>${tr('Laisser un commentaire', 'Leave a comment')}</h2>
+    <details class="pli-avis"><summary class="btn btn-line">${tr('Laisser un commentaire', 'Leave a comment')}</summary>
     <form class="card form-avis" data-commentaire="${section}">
       <label>${tr('Votre nom', 'Your name')}<input name="nom" maxlength="60" required autocomplete="name"></label>
       <label>${tr('Votre commentaire ou question', 'Your comment or question')}<textarea name="texte" maxlength="1000" rows="4" required></textarea></label>
@@ -448,7 +453,7 @@ function commenter(section, lang) {
       <p class="muted small">${tr('Publié après validation, avec votre nom. N\'écrivez ni numéro de téléphone ni information médicale.', 'Published after approval, with your name. Do not include phone numbers or medical information.')} <a href="${PAGES.privacy[lang]}">${tr('Confidentialité', 'Privacy')}</a></p>
       <button class="btn btn-gold" type="submit">${tr('Envoyer le commentaire', 'Send comment')}</button>
       <p role="status" data-etat></p>
-    </form>
+    </form></details>
   </div>
 </section>`;
 }
@@ -512,6 +517,26 @@ ${commenter('education', lang)}`;
     desc: tr('Logiciels pour enseignants et établissements, fournitures scolaires et de bureau. Commande par WhatsApp, paiement Wave ou MTN MoMo.', 'Software for teachers and schools, school and office supplies. Order on WhatsApp, pay with Wave or MTN MoMo.') });
 }
 
+/** Accueil : les cinq logiciels, avec leur prix. */
+function bandeLogiciels(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en);
+  const L = [
+    ['sknedu-studio', '<img src="/img/logo-96.webp" width="40" height="40" alt="" loading="lazy">', 'SknEDU-studio', tr('Modifier les PDF et corriger les copies', 'Edit PDFs and mark papers'), tr(`dès ${price(offre('ens-3m').prix, 'fr')}`, `from ${price(offre('ens-3m').prix, 'en')}`)],
+    ['sknia-detector', '🔎', 'SknIADetector', tr('Similitude et écriture IA d\'un mémoire', 'Similarity and AI writing in a thesis'), tr(`${price(PRIX_SKNIA, 'fr')} par an`, `${price(PRIX_SKNIA, 'en')} per year`)],
+    ['vacations', '🧮', tr('Calculateur des vacations', 'Teaching hours calculator'), tr('Heures et paie des vacataires', 'Hours and pay for part-time teachers'), tr(`${price(PRIX_VACATIONS, 'fr')} par an`, `${price(PRIX_VACATIONS, 'en')} per year`)],
+    ['suivi-financier', '💰', tr('Suivi financier', 'Financial tracker'), tr('Recettes, dépenses et scolarité', 'Income, expenses and tuition'), tr(`${price(5000, 'fr')}, une seule fois`, `${price(5000, 'en')}, one-time`)],
+    ['sge', '🏫', 'SGE', tr('Gestion complète d\'un établissement', 'Complete school management'), tr(`${price(50000, 'fr')} par an`, `${price(50000, 'en')} per year`)],
+  ];
+  return `<section class="sec u-soft">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Nos logiciels', 'Our software')}</h2>
+    <ul class="logi">
+${L.map(([id, ic, nom, quoi, prix]) => `      <li><a href="${PAGES.logiciels[lang]}#${id}"><span class="sw-ic" aria-hidden="true">${ic}</span><span class="logi-txt"><b>${nom}</b><span>${quoi}</span></span><span class="logi-prix">${prix}</span></a></li>`).join('\n')}
+    </ul>
+  </div>
+</section>`;
+}
+
 function home(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const address = { '@type': 'PostalAddress', addressCountry: 'CI', ...(ADRESSE ? { streetAddress: ADRESSE } : {}) };
@@ -521,6 +546,7 @@ function home(lang) {
   const body = `
 ${trio(lang)}
 <div data-zone="une"></div>
+${bandeLogiciels(lang)}
 <section class="sec sec-alt">
   <div class="wrap">
     <h2 class="h2c">${tr('Commander, c\'est simple', 'Ordering is simple')}</h2>
@@ -561,6 +587,46 @@ function ecoles(lang) {
   const devis = tr(devisFr, devisEn);
   const ex = [10, 25, 50].map((n) => `<li><span>${n} ${tr('postes', 'seats')}</span><b>${price(etab.prix * n, lang)}</b><small>${tr('par an', 'per year')}</small></li>`).join('');
   const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🏫</span> ${tr('Pour les établissements', 'For schools')}`, tr('Équipez vos enseignants avec SknEDU-studio et commandez fournitures et matériel informatique chez un seul interlocuteur, avec un devis clair et un paiement en Mobile Money.', 'Equip your teachers with SknEDU-studio and order supplies and IT equipment from a single contact, with a clear quote and Mobile Money payment.'))}
+<section class="sec sec-alt" id="simulateur">
+  <div class="wrap">
+    <h2 class="h2c">${tr('Simulateur et devis', 'Quote calculator')}</h2>
+    <p class="lead-c">${tr('Indiquez le nombre de postes et d\'enseignants : le prix et le temps gagné s\'affichent aussitôt, et le devis est prêt à imprimer ou à enregistrer en PDF.', 'Enter the number of seats and teachers: the price and the time saved appear at once, and the quote is ready to print or save as PDF.')}</p>
+    <div class="simu" data-simu data-prix="${etab.prix}" data-min="${etab.min}" data-wa="${WA}" data-vendeur="${esc(VENDEUR)}" data-email="${esc(EMAIL)}" data-tel="${esc(PHONE)}">
+      <form class="form simu-form" novalidate>
+        <fieldset>
+          <legend>${tr('Votre établissement', 'Your school')}</legend>
+          <label>${tr(`Postes équipés (ordinateurs, ${etab.min} minimum)`, `Equipped seats (computers, ${etab.min} minimum)`)}<input name="postes" type="number" inputmode="numeric" min="1" max="5000" value="${etab.min}"></label>
+          <label>${tr('Enseignants qui l\'utiliseront', 'Teachers who will use it')}<input name="ens" type="number" inputmode="numeric" min="1" max="5000" value="20"></label>
+          <label class="full">${tr('Heures gagnées par enseignant et par semaine (votre estimation)', 'Hours saved per teacher per week (your estimate)')}<input name="heures" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="1"></label>
+          <label>${tr('Nom de l\'établissement', 'School name')}<input name="nom" autocomplete="organization" maxlength="120"></label>
+          <label>${tr('Ville', 'Town')}<input name="ville" autocomplete="address-level2" maxlength="80"></label>
+        </fieldset>
+      </form>
+      <div class="simu-out" aria-live="polite">
+        <div class="simu-kpis">
+          <div><span>${tr('Total par an', 'Total per year')}</span><b data-out="total">—</b></div>
+          <div><span>${tr('Par enseignant et par mois', 'Per teacher per month')}</span><b data-out="mois">—</b></div>
+          <div><span>${tr('Heures gagnées par an', 'Hours saved per year')}</span><b data-out="heures">—</b></div>
+        </div>
+        <p class="simu-note" data-out="note"></p>
+        <div class="cta">
+          <button type="button" class="btn btn-gold" data-simu-print>${tr('Imprimer ou enregistrer le devis en PDF', 'Print or save the quote as PDF')}</button>
+          <button type="button" class="btn btn-line" data-simu-wa>${ICON.wa} ${tr('Envoyer sur WhatsApp', 'Send on WhatsApp')}</button>
+        </div>
+        <p class="sw-meta">${tr('Les heures gagnées sont votre propre estimation, sur 32 semaines de cours par an. Rien n\'est envoyé tant que vous ne cliquez pas sur WhatsApp.', 'Hours saved are your own estimate, over 32 teaching weeks a year. Nothing is sent until you click WhatsApp.')}</p>
+      </div>
+      <article class="devis" id="devis" hidden>
+        <header class="devis-head"><div><b>${esc(VENDEUR)}</b><br>${esc(PHONE)} · ${esc(EMAIL)}<br>zintaservices.com</div><div class="devis-ref"><b>${tr('DEVIS ESTIMATIF', 'ESTIMATE')}</b><br><span data-out="ref"></span><br><span data-out="date"></span></div></header>
+        <p><b>${tr('Client', 'Customer')} :</b> <span data-out="client"></span></p>
+        <table><thead><tr><th>${tr('Désignation', 'Item')}</th><th>${tr('Quantité', 'Quantity')}</th><th>${tr('Prix unitaire', 'Unit price')}</th><th>${tr('Montant', 'Amount')}</th></tr></thead>
+        <tbody><tr><td>${tr('Licence SknEDU-studio Établissement — 1 an par poste (mises à jour, support prioritaire et formation inclus)', 'SknEDU-studio School licence — 1 year per seat (updates, priority support and training included)')}</td><td data-out="qte"></td><td data-out="pu"></td><td data-out="montant"></td></tr></tbody>
+        <tfoot><tr><th colspan="3">${tr('Total (FCFA)', 'Total (FCFA)')}</th><th data-out="total2"></th></tr></tfoot></table>
+        <p>${tr('Devis valable 30 jours. Paiement par Wave ou MTN Mobile Money ; la licence est émise après réception du paiement.', 'Quote valid for 30 days. Payment by Wave or MTN Mobile Money; the licence is issued once payment is received.')}</p>
+        <div class="devis-sign"><div>${tr('Pour', 'For')} ${esc(VENDEUR)}</div><div>${tr('Bon pour accord — date, nom, signature et cachet du client', 'Approved — customer date, name, signature and stamp')}</div></div>
+      </article>
+    </div>
+  </div>
+</section>
 <section class="sec">
   <div class="wrap">
     <h2 class="h2c">${tr('L\'offre en un coup d\'œil', 'The offer at a glance')}</h2>
@@ -608,46 +674,6 @@ function ecoles(lang) {
       <li>${tr('pour l\'édition Établissement : l\'administration des postes, le nom de l\'établissement dans l\'application, le support prioritaire et la formation', 'for the School edition: workstation administration, your school\'s name in the app, priority support and training')}</li>
     </ul>
     <p><a href="${PAGES.pricing[lang]}">${tr('Comparer les éditions et les tarifs', 'Compare editions and pricing')} →</a></p>
-  </div>
-</section>
-<section class="sec sec-alt" id="simulateur">
-  <div class="wrap">
-    <h2 class="h2c">${tr('Simulateur et devis', 'Quote calculator')}</h2>
-    <p class="lead-c">${tr('Indiquez le nombre de postes et d\'enseignants : le prix et le temps gagné s\'affichent aussitôt, et le devis est prêt à imprimer ou à enregistrer en PDF.', 'Enter the number of seats and teachers: the price and the time saved appear at once, and the quote is ready to print or save as PDF.')}</p>
-    <div class="simu" data-simu data-prix="${etab.prix}" data-min="${etab.min}" data-wa="${WA}" data-vendeur="${esc(VENDEUR)}" data-email="${esc(EMAIL)}" data-tel="${esc(PHONE)}">
-      <form class="form simu-form" novalidate>
-        <fieldset>
-          <legend>${tr('Votre établissement', 'Your school')}</legend>
-          <label>${tr('Nom de l\'établissement', 'School name')}<input name="nom" autocomplete="organization" maxlength="120"></label>
-          <label>${tr('Ville', 'Town')}<input name="ville" autocomplete="address-level2" maxlength="80"></label>
-          <label>${tr(`Postes équipés (ordinateurs, ${etab.min} minimum)`, `Equipped seats (computers, ${etab.min} minimum)`)}<input name="postes" type="number" inputmode="numeric" min="1" max="5000" value="${etab.min}"></label>
-          <label>${tr('Enseignants qui l\'utiliseront', 'Teachers who will use it')}<input name="ens" type="number" inputmode="numeric" min="1" max="5000" value="20"></label>
-          <label class="full">${tr('Heures gagnées par enseignant et par semaine (votre estimation)', 'Hours saved per teacher per week (your estimate)')}<input name="heures" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="1"></label>
-        </fieldset>
-      </form>
-      <div class="simu-out" aria-live="polite">
-        <div class="simu-kpis">
-          <div><span>${tr('Total par an', 'Total per year')}</span><b data-out="total">—</b></div>
-          <div><span>${tr('Par enseignant et par mois', 'Per teacher per month')}</span><b data-out="mois">—</b></div>
-          <div><span>${tr('Heures gagnées par an', 'Hours saved per year')}</span><b data-out="heures">—</b></div>
-        </div>
-        <p class="simu-note" data-out="note"></p>
-        <div class="cta">
-          <button type="button" class="btn btn-gold" data-simu-print>${tr('Imprimer ou enregistrer le devis en PDF', 'Print or save the quote as PDF')}</button>
-          <button type="button" class="btn btn-line" data-simu-wa>${ICON.wa} ${tr('Envoyer sur WhatsApp', 'Send on WhatsApp')}</button>
-        </div>
-        <p class="sw-meta">${tr('Les heures gagnées sont votre propre estimation, sur 32 semaines de cours par an. Rien n\'est envoyé tant que vous ne cliquez pas sur WhatsApp.', 'Hours saved are your own estimate, over 32 teaching weeks a year. Nothing is sent until you click WhatsApp.')}</p>
-      </div>
-      <article class="devis" id="devis" hidden>
-        <header class="devis-head"><div><b>${esc(VENDEUR)}</b><br>${esc(PHONE)} · ${esc(EMAIL)}<br>zintaservices.com</div><div class="devis-ref"><b>${tr('DEVIS ESTIMATIF', 'ESTIMATE')}</b><br><span data-out="ref"></span><br><span data-out="date"></span></div></header>
-        <p><b>${tr('Client', 'Customer')} :</b> <span data-out="client"></span></p>
-        <table><thead><tr><th>${tr('Désignation', 'Item')}</th><th>${tr('Quantité', 'Quantity')}</th><th>${tr('Prix unitaire', 'Unit price')}</th><th>${tr('Montant', 'Amount')}</th></tr></thead>
-        <tbody><tr><td>${tr('Licence SknEDU-studio Établissement — 1 an par poste (mises à jour, support prioritaire et formation inclus)', 'SknEDU-studio School licence — 1 year per seat (updates, priority support and training included)')}</td><td data-out="qte"></td><td data-out="pu"></td><td data-out="montant"></td></tr></tbody>
-        <tfoot><tr><th colspan="3">${tr('Total (FCFA)', 'Total (FCFA)')}</th><th data-out="total2"></th></tr></tfoot></table>
-        <p>${tr('Devis valable 30 jours. Paiement par Wave ou MTN Mobile Money ; la licence est émise après réception du paiement.', 'Quote valid for 30 days. Payment by Wave or MTN Mobile Money; the licence is issued once payment is received.')}</p>
-        <div class="devis-sign"><div>${tr('Pour', 'For')} ${esc(VENDEUR)}</div><div>${tr('Bon pour accord — date, nom, signature et cachet du client', 'Approved — customer date, name, signature and stamp')}</div></div>
-      </article>
-    </div>
   </div>
 </section>
 ${temoignages(lang)}
@@ -774,8 +800,8 @@ function logiciels(lang) {
   const btn = (f, label, primary) => `<a class="btn ${primary ? 'btn-gold' : 'btn-line'} dl" href="${f.url}"${onZinta(f) ? '' : ' rel="noopener"'}>${ICON.down} <span>${label}</span><small class="dl-meta">${esc(f.nom)} — ${size(f.taille, lang)}</small></a>`;
   const meta = (id) => `<p class="sw-meta">${tr('Version', 'Version')} <b>${esc(DL[id].version)}</b> — ${tr('publiée le', 'released on')} ${day(DL[id].date, lang)}</p>`;
   const ajout = (id, nom, prix) => (AJOUTS[lang].push({ t: nom, d: price(prix, lang), u: PAGES.logiciels[lang], s: 'logiciels', a: { id: 'logiciel:' + id, nom, prix } }), `<button type="button" class="btn btn-line" data-panier-ajout data-id="logiciel:${id}" data-nom="${esc(nom)}" data-prix="${prix}">🛒 ${tr('Ajouter au panier', 'Add to cart')}</button>`);
-  const card = ({ id, ic, name, tags, text, dls, links }) => `<article class="sw card" id="${id}">
-      <div class="sw-head"><span class="sw-ic" aria-hidden="true">${ic}</span><div><h2>${name}</h2><p class="sw-tags">${tags.map((t) => `<span class="tag tag-p">${t}</span>`).join(' ')}</p></div></div>
+  const card = ({ id, ic, name, prix, par, tags, text, dls, links }) => `<article class="sw card" id="${id}">
+      <div class="sw-head"><span class="sw-ic" aria-hidden="true">${ic}</span><div><h2>${name}</h2><p class="sw-tags">${tags.map((t) => `<span class="tag tag-p">${t}</span>`).join(' ')}</p></div><p class="sw-prix"><b>${prix}</b><small>${par}</small></p></div>
       <p>${text}</p>
       ${dls}
       <p class="sw-links">${links.map(([href, label]) => `<a href="${href}">${label}</a>`).join(' · ')}</p>
@@ -783,38 +809,42 @@ function logiciels(lang) {
   const S = (cle) => dlFile('sknedu-studio', cle); const I = (cle) => dlFile('sknia-detector', cle);
   const cards = [
     card({ id: 'sknedu-studio', ic: '<img src="/img/logo-96.webp" width="48" height="48" alt="">', name: 'SknEDU-studio',
-      tags: [tr(`Essai 30 jours, puis dès ${price(offre('ens-3m').prix, 'fr')}`, `30-day trial, then from ${price(offre('ens-3m').prix, 'en')}`), 'Windows · macOS · Linux'],
+      prix: tr(`dès ${price(offre('ens-3m').prix, 'fr')}`, `from ${price(offre('ens-3m').prix, 'en')}`), par: tr('pour 3 mois', 'for 3 months'),
+      tags: [tr('Essai gratuit 30 jours', '30-day free trial'), 'Windows · macOS · Linux'],
       text: tr('L\'éditeur PDF hors ligne des enseignants : modifier les sujets dans leur police d\'origine, corriger les copies, OCR, conversions Word / Excel / PowerPoint, assistant IA.', 'The offline PDF editor for teachers: edit worksheets in their original font, grade papers, OCR, Word / Excel / PowerPoint conversions, AI assistant.'),
       dls: `${meta('sknedu-studio')}
       <div class="sw-dls">${dlBouton(lang, 'btn btn-gold')}<a class="btn btn-line" href="${PAGES.pricing[lang]}">${ICON.cart} ${tr('Choisir une offre', 'Choose a plan')}</a></div>
       <details class="autres"><summary>${tr('Autres systèmes et fichiers', 'Other systems and files')}</summary><div class="sw-dls">${btn(S('win-setup'), tr('Windows — installateur', 'Windows — installer'))}${btn(S('win-zip'), tr('Windows — sans installation', 'Windows — no install'))}${btn(S('mac-arm'), 'macOS Apple Silicon')}${btn(S('mac-x64'), 'macOS Intel')}${btn(S('linux'), 'Linux AppImage')}</div></details>`,
       links: [[PAGES.download[lang], tr('Guide d\'installation', 'Installation guide')], [PAGES.pricing[lang], tr('Tarifs', 'Pricing')], [PAGES.logiciel[lang], tr('Présentation', 'Overview')]] }),
     card({ id: 'sknia-detector', ic: '🔎', name: 'SknIADetector',
-      tags: [tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an`, `${num(PRIX_SKNIA, 'en')} FCFA per year`), tr(`Essai gratuit ${ESSAI_SKNIA} jours, en ligne uniquement`, `${ESSAI_SKNIA}-day free trial, online only`), 'Windows'],
+      prix: price(PRIX_SKNIA, lang), par: tr('par an', 'per year'),
+      tags: [tr(`Essai gratuit ${ESSAI_SKNIA} jours, en ligne uniquement`, `${ESSAI_SKNIA}-day free trial, online only`), 'Windows'],
       text: tr('Mesure le taux de similitude et repère les marques d\'écriture IA dans un mémoire ou une thèse avant le dépôt, avec un bilan selon le seuil de 20 % du CAMES. L\'analyse se fait sur votre ordinateur.', 'Measures the similarity rate and spots signs of AI writing in a dissertation or thesis before submission, with a report against the CAMES 20% threshold. The analysis runs on your computer.'),
       dls: `${meta('sknia-detector')}
-      <div class="sw-dls">${btn(I('win-zip'), tr('Windows — sans installation', 'Windows — no install'), true)}</div>
-      <div class="sw-dls"><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>${ajout('sknia-detector', tr('SknIADetector — licence 1 an', 'SknIADetector — 1-year licence'), PRIX_SKNIA)}</div>`,
+      <div class="sw-dls"><a class="btn btn-gold" href="${I('win-zip').url}"${onZinta(I('win-zip')) ? '' : ' rel="noopener"'}>${ICON.down} ${tr('Télécharger pour Windows', 'Download for Windows')} (.zip, ${size(I('win-zip').taille, lang)})</a>${ajout('sknia-detector', tr('SknIADetector — licence 1 an', 'SknIADetector — 1-year licence'), PRIX_SKNIA)}</div>`,
       links: [[PAGES.sknia[lang], tr('Présentation et installation', 'Overview and installation')]] }),
     card({ id: 'vacations', ic: '🧮', name: tr('Calculateur des vacations', 'Teaching hours calculator'),
-      tags: [tr(`${num(PRIX_VACATIONS, 'fr')} FCFA par école et par an`, `${num(PRIX_VACATIONS, 'en')} FCFA per school per year`), tr('Application en ligne', 'Web app'), tr('Fonctionne hors connexion', 'Works offline')],
+      prix: price(PRIX_VACATIONS, lang), par: tr('par école et par an', 'per school per year'),
+      tags: [tr('Application en ligne', 'Web app'), tr('Fonctionne hors connexion', 'Works offline')],
       text: tr('Calcule automatiquement les vacations des enseignants d\'un établissement. Rien à télécharger : l\'application s\'ouvre dans le navigateur, et Chrome ou Edge proposent de l\'installer sur l\'ordinateur pour l\'utiliser hors connexion.', 'Automatically calculates the extra teaching hours paid to a school\'s teachers. Nothing to download: the app opens in the browser, and Chrome or Edge offer to install it on the computer to use it offline.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a><a class="btn btn-line" href="${waCommande(lang, `Bonjour, je souhaite acheter le Calculateur des vacations pour mon école (${num(PRIX_VACATIONS, 'fr')} FCFA par an).`, `Hello, I would like to buy the Teaching hours calculator for my school (${num(PRIX_VACATIONS, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>${ajout('calculateur-vacations', tr('Calculateur des vacations — 1 an, par école', 'Teaching hours calculator — 1 year, per school'), PRIX_VACATIONS)}</div>
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${VACATIONS}" rel="noopener">${tr('Ouvrir l\'application', 'Open the app')}</a>${ajout('calculateur-vacations', tr('Calculateur des vacations — 1 an, par école', 'Teaching hours calculator — 1 year, per school'), PRIX_VACATIONS)}</div>
       <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo.', 'Pay with Wave or MTN MoMo.')}</p>`,
       links: [[PAGES.contact[lang], tr('Mise en place pour votre établissement', 'Set-up for your school')]] }),
     card({ id: 'suivi-financier', ic: '💰', name: tr('Suivi financier', 'Financial tracker'),
-      tags: [tr(`${num(5000, 'fr')} FCFA, paiement unique`, `${num(5000, 'en')} FCFA, one-time payment`), tr('Fonctionne dans le navigateur', 'Runs in the browser')],
+      prix: price(5000, lang), par: tr('une seule fois', 'one-time payment'),
+      tags: [tr('Fonctionne dans le navigateur', 'Runs in the browser')],
       text: tr('Suivez les recettes, les dépenses et la scolarité de votre établissement en FCFA : caisse, effectifs et tarif par classe, reste à encaisser, sauvegardes et export CSV. Un seul fichier, sans installation ; les données restent sur votre ordinateur.', 'Track your school\'s income, expenses and tuition in FCFA: cash book, enrolment and fees per class, amount still due, backups and CSV export. A single file, no installation; the data stays on your computer.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite acheter le logiciel Suivi financier (5 000 FCFA).', 'Hello, I would like to buy the Financial tracker software (5,000 FCFA).'))}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a><a class="btn btn-line" href="${SUIVI_DEMO}"${lang === 'fr' ? '' : ' hreflang="fr"'}>${tr('Essayer la démonstration', 'Try the demo (in French)')}</a>${ajout('suivi-financier', tr('Suivi financier — licence définitive', 'Financial tracker — lifetime licence'), 5000)}</div>
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="${SUIVI_DEMO}"${lang === 'fr' ? '' : ' hreflang="fr"'}>${tr('Essayer la démonstration', 'Try the demo (in French)')}</a>${ajout('suivi-financier', tr('Suivi financier — licence définitive', 'Financial tracker — lifetime licence'), 5000)}</div>
       <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo ; le fichier vous est envoyé après le paiement. La démonstration s\'ouvre dans le navigateur avec des données fictives ; rien n\'y est enregistré.', 'Pay with Wave or MTN MoMo; the file is sent to you after payment. The demo opens in the browser with sample data; nothing is saved.')}</p>`,
       links: [[PAGES.contact[lang], tr('Une question ? Contactez-nous', 'A question? Contact us')]] }),
     card({ id: 'sge', ic: '🏫', name: tr('SGE — gestion d\'établissement', 'SGE — school management'),
-      tags: [tr(`${num(50000, 'fr')} FCFA par établissement et par an`, `${num(50000, 'en')} FCFA per school per year`), tr('Installation et formation incluses', 'Set-up and training included')],
+      prix: price(50000, lang), par: tr('par établissement et par an', 'per school per year'),
+      tags: [tr('Installation et formation incluses', 'Set-up and training included')],
       text: tr('Le logiciel de gestion complet d\'un établissement secondaire : inscriptions, scolarité et caisse (même hors connexion), notes et bulletins, fichiers AGFNE du ministère, vie scolaire, personnel et paie, comptabilité SYSCOHADA, espace parents. Il fonctionne sur un serveur : nous le mettons en service pour vous.', 'Complete management software for a secondary school: enrolment, tuition and cash desk (even offline), marks and report cards, ministry AGFNE files, school life, staff and payroll, SYSCOHADA accounting, parent portal. It runs on a server: we set it up for you.'),
       dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a>${ajout('sge', tr('SGE — 1 an, par établissement', 'SGE — 1 year, per school'), 50000)}</div>`,
       links: [[PAGES.ecoles[lang], tr('Offre établissements', 'School offer')]] }),
   ].join('\n    ');
-  const body = `${pageHead(tr('Logiciels pédagogiques', 'Teaching software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'))}
+  const body = `${pageHead(tr('Logiciels pédagogiques', 'Teaching software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'), { dessin: dessins().edu })}
 <section class="sec">
   <div class="wrap sw-list">
     ${cards}
@@ -854,7 +884,14 @@ const CATS = {
       ['🧮', 'Calculatrices', 'Calculators', 'Calculatrices de poche, de bureau et scientifiques.', 'Pocket, desk and scientific calculators.'],
     ],
     extra: (tr, lang) => `<div class="cols2">
-      <div class="card card-accent"><h2>📋 ${tr('Votre liste de rentrée', 'Your back-to-school list')}</h2><p>${tr('Envoyez-nous la liste de fournitures de l\'école, en photo ou en texte : nous vous répondons avec la disponibilité et le prix de chaque article.', 'Send us the school\'s supply list, as a photo or text: we reply with the availability and price of each item.')}</p><p><a class="btn btn-wa" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour ZintaServices, voici ma liste de fournitures :', 'Hello ZintaServices, here is my supply list:'))}" rel="noopener">${ICON.wa} ${tr('Envoyer ma liste sur WhatsApp', 'Send my list on WhatsApp')}</a></p></div>
+      <div class="photo-liste" data-photo>
+          <h2>📋 ${tr('Votre liste de rentrée', 'Your back-to-school list')}</h2>
+          <p>${tr('Prenez-la en photo et envoyez-la sur WhatsApp : nous vous répondons avec un devis chiffré.', 'Take a photo and send it on WhatsApp: we reply with a priced quote.')}</p>
+          <label class="btn btn-gold photo-btn">${tr('📷 Photographier la liste', '📷 Photograph the list')}<input type="file" accept="image/*" capture="environment" hidden></label>
+          <div class="photo-apercu" hidden><img alt="${tr('Photo de la liste', 'Photo of the list')}"><button type="button" class="btn btn-wa" data-photo-send>${ICON.wa} ${tr('Envoyer la photo sur WhatsApp', 'Send the photo on WhatsApp')}</button></div>
+          <p class="muted small" data-photo-aide hidden>${tr(`Votre appareil ne permet pas l'envoi direct : ouvrez WhatsApp et envoyez la photo au ${PHONE}.`, `Your device cannot send it directly: open WhatsApp and send the photo to ${PHONE}.`)} <a href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je vous envoie la photo de ma liste de fournitures pour un devis.', 'Hello, I am sending the photo of my supplies list for a quote.'))}" rel="noopener">${tr('Ouvrir WhatsApp', 'Open WhatsApp')}</a></p>
+          <p class="muted small">${tr('La photo ne passe pas par notre site : c\'est vous qui l\'envoyez depuis WhatsApp.', 'The photo does not go through our site: you send it yourself from WhatsApp.')}</p>
+        </div>
       <div class="card"><h2>🏫 ${tr('Établissements et entreprises', 'Schools and businesses')}</h2><p>${tr('Commandes en quantité pour une classe, un établissement ou un bureau : indiquez les articles et les quantités, nous vous adressons un devis.', 'Bulk orders for a class, a school or an office: list the items and quantities and we will send you a quote.')}</p><p>${tr('Équipez aussi vos enseignants avec', 'Also equip your teachers with')} <a href="${PAGES.logiciel[lang]}">SknEDU-studio</a>.</p></div>
     </div>`,
   },
@@ -903,12 +940,13 @@ function category(key, lang) {
     const id = key + ':' + tf.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const nom = `${court} — ${tr(tf, te)}`;
     AJOUTS[lang].push({ t: tr(tf, te), d: `${tr(df, de)} ${tr('Prix sur devis.', 'Price on quote.')}`, u: PAGES[key][lang] + '#familles', s: key, a: { id, nom, prix: 0 } });
-    return `<article class="feat"><span class="ic" aria-hidden="true">${ic}</span><h3>${tr(tf, te)}</h3><p>${tr(df, de)}</p>
+    return `<article class="famille"><span class="fam-vis" aria-hidden="true">${ic}</span><div class="fam-txt"><h3>${tr(tf, te)}</h3><p>${tr(df, de)}</p>
+        <details><summary>${tr('Ajouter à ma demande', 'Add to my request')}<span class="sr-only"> : ${tr(tf, te)}</span></summary>
         <div class="ajout-libre" data-ajout-libre>
-          <label><span class="sr-only">${tr('Précisez l\'article', 'Describe the item')} (${tr(tf, te)})</span><input type="text" maxlength="80" placeholder="${tr('Précisez (facultatif)', 'Details (optional)')}"></label>
-          <label><span class="sr-only">${tr('Quantité', 'Quantity')} (${tr(tf, te)})</span><input type="number" min="1" max="999" value="1" inputmode="numeric"></label>
-          <button type="button" class="btn btn-line btn-sm" data-panier-ajout data-libre data-id="${esc(id)}" data-nom="${esc(nom)}" data-prix="0">${tr('Ajouter à ma demande', 'Add to my request')}</button>
-        </div></article>`;
+          <label>${tr('Article souhaité', 'Item wanted')}<input type="text" maxlength="80" placeholder="${tr('Facultatif', 'Optional')}"></label>
+          <label>${tr('Quantité', 'Quantity')}<input type="number" min="1" max="999" value="1" inputmode="numeric"></label>
+          <button type="button" class="btn btn-gold btn-sm" data-panier-ajout data-libre data-id="${esc(id)}" data-nom="${esc(nom)}" data-prix="0">${tr('Ajouter', 'Add')}</button>
+        </div></details></div></article>`;
   }).join('\n');
   const produits = CATALOGUE.filter((p) => p.section === key);
   const fiche = (p) => { const nom = lang === 'en' && p.nom_en ? p.nom_en : p.nom; const unite = lang === 'en' && p.unite_en ? p.unite_en : p.unite; const desc = lang === 'en' && p.description_en ? p.description_en : p.description;
@@ -929,14 +967,14 @@ function category(key, lang) {
   const ldProduits = produits.filter((p) => p.photo).map((p) => ({ '@context': 'https://schema.org', '@type': 'Product', name: lang === 'en' && p.nom_en ? p.nom_en : p.nom, sku: p.reference,
     image: `${BASE}/img/produits/${p.photo}`, description: (lang === 'en' && p.description_en ? p.description_en : p.description) || undefined, brand: { '@type': 'Brand', name: VENDEUR },
     offers: { '@type': 'Offer', price: String(p.prix), priceCurrency: 'XOF', availability: p.dispo ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: `${BASE}${PAGES[key][lang]}#p-${p.reference}` } }));
-  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">${c.ic}</span> ${u[lang][0]}`, L.lead, { cls: c.cls })}
+  const body = `${pageHead(u[lang][0], L.lead, { cls: c.cls, dessin: dessins()[{ fournitures: 'edu', electronique: 'elec', bio: 'bio' }[key]] })}
 <div data-zone="${key === 'fournitures' ? 'fournitures' : 'section'}"></div>
 ${catalogue}
 <section class="sec" id="familles">
   <div class="wrap">
     <h2 class="h2c">${tr('Ce que nous proposons', 'What we offer')}</h2>
-    <p class="intro">${tr('Précisez l\'article et la quantité, ajoutez-le à votre demande, puis envoyez tout le panier en une fois : <b>nous vous répondons avec les prix et la disponibilité</b>.', 'Describe the item and the quantity, add it to your request, then send the whole cart at once: <b>we reply with prices and availability</b>.')}</p>
-    <div class="feats">
+    <p class="intro">${tr('Ajoutez ce qui vous intéresse : <b>nous vous répondons avec les prix et la disponibilité</b>.', 'Add what you are interested in: <b>we reply with prices and availability</b>.')}</p>
+    <div class="familles">
 ${fams}
     </div>
   </div>
@@ -948,34 +986,19 @@ ${fams}
 </section>
 <section class="sec sec-alt" id="demande">
   <div class="wrap">
-    <h2 class="h2c">${tr('Faire une demande', 'Make a request')}</h2>
-    ${howToOrder(lang)}
-    <div class="order-grid">
-      <div class="card">
-        <h2>${tr('Votre demande', 'Your request')}</h2>
-        ${key === 'fournitures' ? `<div class="photo-liste" data-photo>
-          <h3>${tr('Vous avez la liste sur papier ?', 'Got the list on paper?')}</h3>
-          <p>${tr('Prenez-la en photo et envoyez-la sur WhatsApp : nous vous répondons avec un devis chiffré.', 'Take a photo and send it on WhatsApp: we reply with a priced quote.')}</p>
-          <label class="btn btn-gold photo-btn">${tr('📷 Photographier la liste', '📷 Photograph the list')}<input type="file" accept="image/*" capture="environment" hidden></label>
-          <div class="photo-apercu" hidden><img alt="${tr('Photo de la liste', 'Photo of the list')}"><button type="button" class="btn btn-wa" data-photo-send>${ICON.wa} ${tr('Envoyer la photo sur WhatsApp', 'Send the photo on WhatsApp')}</button></div>
-          <p class="muted small" data-photo-aide hidden>${tr(`Votre appareil ne permet pas l'envoi direct : ouvrez WhatsApp et envoyez la photo au ${PHONE}.`, `Your device cannot send it directly: open WhatsApp and send the photo to ${PHONE}.`)} <a href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je vous envoie la photo de ma liste de fournitures pour un devis.', 'Hello, I am sending the photo of my supplies list for a quote.'))}" rel="noopener">${tr('Ouvrir WhatsApp', 'Open WhatsApp')}</a></p>
-          <p class="muted small">${tr('La photo ne passe pas par notre site : c\'est vous qui l\'envoyez depuis WhatsApp.', 'The photo does not go through our site: you send it yourself from WhatsApp.')}</p>
-        </div>` : ''}
-        <p>${tr('Ajoutez les articles à votre panier : logiciels, produits et familles de cette page. Vous envoyez ensuite <b>une seule demande</b>, sur WhatsApp ou par e-mail, depuis le panier.', 'Add items to your cart: software, products and the families on this page. You then send <b>a single request</b>, on WhatsApp or by e-mail, from the cart.')}</p>
-        <p><a class="btn btn-gold" href="${PAGES.panier[lang]}" data-panier-lien>${ICON.cart} ${tr('Voir ma demande', 'View my request')}</a></p>
+    <div class="card envoi">
+      <div>
+        <h2>${tr('Envoyer votre demande', 'Send your request')}</h2>
+        <ol>
+          <li>${tr('Ajoutez vos articles : tout arrive dans un seul panier.', 'Add your items: everything goes into one cart.')}</li>
+          <li>${tr('Envoyez le panier sur WhatsApp ou par e-mail. Nous confirmons les prix et la livraison.', 'Send the cart on WhatsApp or by e-mail. We confirm prices and delivery.')}</li>
+          <li>${tr(`Payez ensuite par Wave ou MTN MoMo au <b class="nw">${PHONE}</b>.`, `Then pay by Wave or MTN MoMo to <b class="nw">${PHONE}</b>.`)}</li>
+        </ol>
       </div>
-      <aside class="order-side">
-        <div class="card card-navy">
-          <h2>${tr('Paiement', 'Payment')}</h2>
-          <p>${tr(`Après confirmation de la disponibilité et du prix : <b>Wave</b> ou <b>MTN MoMo</b> au <b>${PHONE}</b> (${VENDEUR}).`, `Once availability and price are confirmed: <b>Wave</b> or <b>MTN MoMo</b> to <b>${PHONE}</b> (${VENDEUR}).`)}</p>
-          <p><button class="btn btn-sm btn-gold" type="button" data-copy="${esc(C.whatsapp)}">${ICON.copy} ${tr('Copier le numéro', 'Copy the number')}</button></p>
-        </div>
-        <div class="card">
-          <h2>${tr('Une question ?', 'A question?')}</h2>
-          <p><a class="btn btn-wa btn-block" href="https://wa.me/${WA}" rel="noopener" aria-label="WhatsApp ${PHONE}">${ICON.wa} <span class="nw">${PHONE}</span></a></p>
-          <p><a class="btn btn-line btn-block" href="mailto:${EMAIL}">${ICON.mail} ${EMAIL}</a></p>
-        </div>
-      </aside>
+      <div class="envoi-cta">
+        <a class="btn btn-gold" href="${PAGES.panier[lang]}" data-panier-lien>${ICON.cart} ${tr('Voir ma demande', 'View my request')}</a>
+        <a class="btn btn-line" href="https://wa.me/${WA}" rel="noopener">${ICON.wa} ${tr('Poser une question', 'Ask a question')}</a>
+      </div>
     </div>
   </div>
 </section>

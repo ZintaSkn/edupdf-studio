@@ -27,9 +27,9 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/assets/site.css?v=e48f62554c">
+<link rel="stylesheet" href="/assets/site.css?v=71eb756aaf">
 <script>document.documentElement.classList.add('js')</script>
-<script src="/assets/site.js?v=e48f62554c" defer></script>
+<script src="/assets/site.js?v=71eb756aaf" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Skip to content</a>
@@ -48,6 +48,46 @@
 
 <main id="contenu">
 <section class="pagehead "><div class="wrap"><h1><span class="ph-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6 M5 9v11h14V9 M10 20v-5h4v5"/></svg></span> For schools</h1><p class="lead">Equip your teachers with SknEDU-studio and order supplies and IT equipment from a single contact, with a clear quote and Mobile Money payment.</p></div></section>
+<section class="sec sec-alt" id="simulateur">
+  <div class="wrap">
+    <h2 class="h2c">Quote calculator</h2>
+    <p class="lead-c">Enter the number of seats and teachers: the price and the time saved appear at once, and the quote is ready to print or save as PDF.</p>
+    <div class="simu" data-simu data-prix="7000" data-min="10" data-wa="2250506848164" data-vendeur="ZintaServices" data-email="contact@zintaservices.com" data-tel="+225 05 06 84 81 64">
+      <form class="form simu-form" novalidate>
+        <fieldset>
+          <legend>Your school</legend>
+          <label>Equipped seats (computers, 10 minimum)<input name="postes" type="number" inputmode="numeric" min="1" max="5000" value="10"></label>
+          <label>Teachers who will use it<input name="ens" type="number" inputmode="numeric" min="1" max="5000" value="20"></label>
+          <label class="full">Hours saved per teacher per week (your estimate)<input name="heures" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="1"></label>
+          <label>School name<input name="nom" autocomplete="organization" maxlength="120"></label>
+          <label>Town<input name="ville" autocomplete="address-level2" maxlength="80"></label>
+        </fieldset>
+      </form>
+      <div class="simu-out" aria-live="polite">
+        <div class="simu-kpis">
+          <div><span>Total per year</span><b data-out="total">—</b></div>
+          <div><span>Per teacher per month</span><b data-out="mois">—</b></div>
+          <div><span>Hours saved per year</span><b data-out="heures">—</b></div>
+        </div>
+        <p class="simu-note" data-out="note"></p>
+        <div class="cta">
+          <button type="button" class="btn btn-gold" data-simu-print>Print or save the quote as PDF</button>
+          <button type="button" class="btn btn-line" data-simu-wa><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg> Send on WhatsApp</button>
+        </div>
+        <p class="sw-meta">Hours saved are your own estimate, over 32 teaching weeks a year. Nothing is sent until you click WhatsApp.</p>
+      </div>
+      <article class="devis" id="devis" hidden>
+        <header class="devis-head"><div><b>ZintaServices</b><br>+225 05 06 84 81 64 · contact@zintaservices.com<br>zintaservices.com</div><div class="devis-ref"><b>ESTIMATE</b><br><span data-out="ref"></span><br><span data-out="date"></span></div></header>
+        <p><b>Customer :</b> <span data-out="client"></span></p>
+        <table><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Amount</th></tr></thead>
+        <tbody><tr><td>SknEDU-studio School licence — 1 year per seat (updates, priority support and training included)</td><td data-out="qte"></td><td data-out="pu"></td><td data-out="montant"></td></tr></tbody>
+        <tfoot><tr><th colspan="3">Total (FCFA)</th><th data-out="total2"></th></tr></tfoot></table>
+        <p>Quote valid for 30 days. Payment by Wave or MTN Mobile Money; the licence is issued once payment is received.</p>
+        <div class="devis-sign"><div>For ZintaServices</div><div>Approved — customer date, name, signature and stamp</div></div>
+      </article>
+    </div>
+  </div>
+</section>
 <section class="sec">
   <div class="wrap">
     <h2 class="h2c">The offer at a glance</h2>
@@ -97,46 +137,6 @@
     <p><a href="/en/sknedu-studio/pricing/">Compare editions and pricing →</a></p>
   </div>
 </section>
-<section class="sec sec-alt" id="simulateur">
-  <div class="wrap">
-    <h2 class="h2c">Quote calculator</h2>
-    <p class="lead-c">Enter the number of seats and teachers: the price and the time saved appear at once, and the quote is ready to print or save as PDF.</p>
-    <div class="simu" data-simu data-prix="7000" data-min="10" data-wa="2250506848164" data-vendeur="ZintaServices" data-email="contact@zintaservices.com" data-tel="+225 05 06 84 81 64">
-      <form class="form simu-form" novalidate>
-        <fieldset>
-          <legend>Your school</legend>
-          <label>School name<input name="nom" autocomplete="organization" maxlength="120"></label>
-          <label>Town<input name="ville" autocomplete="address-level2" maxlength="80"></label>
-          <label>Equipped seats (computers, 10 minimum)<input name="postes" type="number" inputmode="numeric" min="1" max="5000" value="10"></label>
-          <label>Teachers who will use it<input name="ens" type="number" inputmode="numeric" min="1" max="5000" value="20"></label>
-          <label class="full">Hours saved per teacher per week (your estimate)<input name="heures" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="1"></label>
-        </fieldset>
-      </form>
-      <div class="simu-out" aria-live="polite">
-        <div class="simu-kpis">
-          <div><span>Total per year</span><b data-out="total">—</b></div>
-          <div><span>Per teacher per month</span><b data-out="mois">—</b></div>
-          <div><span>Hours saved per year</span><b data-out="heures">—</b></div>
-        </div>
-        <p class="simu-note" data-out="note"></p>
-        <div class="cta">
-          <button type="button" class="btn btn-gold" data-simu-print>Print or save the quote as PDF</button>
-          <button type="button" class="btn btn-line" data-simu-wa><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg> Send on WhatsApp</button>
-        </div>
-        <p class="sw-meta">Hours saved are your own estimate, over 32 teaching weeks a year. Nothing is sent until you click WhatsApp.</p>
-      </div>
-      <article class="devis" id="devis" hidden>
-        <header class="devis-head"><div><b>ZintaServices</b><br>+225 05 06 84 81 64 · contact@zintaservices.com<br>zintaservices.com</div><div class="devis-ref"><b>ESTIMATE</b><br><span data-out="ref"></span><br><span data-out="date"></span></div></header>
-        <p><b>Customer :</b> <span data-out="client"></span></p>
-        <table><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Amount</th></tr></thead>
-        <tbody><tr><td>SknEDU-studio School licence — 1 year per seat (updates, priority support and training included)</td><td data-out="qte"></td><td data-out="pu"></td><td data-out="montant"></td></tr></tbody>
-        <tfoot><tr><th colspan="3">Total (FCFA)</th><th data-out="total2"></th></tr></tfoot></table>
-        <p>Quote valid for 30 days. Payment by Wave or MTN Mobile Money; the licence is issued once payment is received.</p>
-        <div class="devis-sign"><div>For ZintaServices</div><div>Approved — customer date, name, signature and stamp</div></div>
-      </article>
-    </div>
-  </div>
-</section>
 
 <section class="band">
   <div class="wrap band-row">
@@ -180,7 +180,7 @@
   <a href="/en/cart/" data-panier-lien><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><span>Cart</span><b class="panier-nb" data-panier-nb hidden>0</b></a>
   <a href="https://wa.me/2250506848164" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg><span>WhatsApp</span></a>
 </nav>
-<dialog class="recherche" id="recherche" aria-label="Search the site" data-index="/recherche-en.json?v=e48f62554c">
+<dialog class="recherche" id="recherche" aria-label="Search the site" data-index="/recherche-en.json?v=71eb756aaf">
   <form method="dialog" class="recherche-barre" role="search"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="text" name="q" enterkeyhint="search" autocomplete="off" placeholder="A product, software, a question…" aria-label="Your search"><button class="outil" value="fermer" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
   <ul class="recherche-res" id="recherche-res" aria-label="Results"></ul>
   <p class="sr" role="status" data-recherche-annonce></p>
