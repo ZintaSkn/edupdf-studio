@@ -525,7 +525,7 @@ function bandeLogiciels(lang) {
     ['sknia-detector', '🔎', 'SknIADetector', tr('Similitude et écriture IA d\'un mémoire', 'Similarity and AI writing in a thesis'), tr(`${price(PRIX_SKNIA, 'fr')} par an`, `${price(PRIX_SKNIA, 'en')} per year`)],
     ['vacations', '🧮', tr('Calculateur des vacations', 'Teaching hours calculator'), tr('Heures et paie des vacataires', 'Hours and pay for part-time teachers'), tr(`${price(PRIX_VACATIONS, 'fr')} par an`, `${price(PRIX_VACATIONS, 'en')} per year`)],
     ['suivi-financier', '💰', tr('Suivi financier', 'Financial tracker'), tr('Recettes, dépenses et scolarité', 'Income, expenses and tuition'), tr(`${price(5000, 'fr')}, une seule fois`, `${price(5000, 'en')}, one-time`)],
-    ['sge', '🏫', 'SGE', tr('Gestion complète d\'un établissement', 'Complete school management'), tr(`${price(50000, 'fr')} par an`, `${price(50000, 'en')} per year`)],
+    ['sge', '🏫', 'SGE', tr('Gestion complète d\'un établissement', 'Complete school management'), tr(`${price(PRIX_SGE, 'fr')} par an`, `${price(PRIX_SGE, 'en')} per year`)],
   ];
   return `<section class="sec u-soft">
   <div class="wrap">
@@ -704,7 +704,7 @@ function appLd(lang, { name, desc, cat = 'EducationalApplication', os, url, prix
   return ld;
 }
 const ldScript = (o) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>\n`;
-const PRIX_SKNIA = 3000, ESSAI_SKNIA = 15, PRIX_VACATIONS = 5000;
+const PRIX_SKNIA = 3000, ESSAI_SKNIA = 15, PRIX_VACATIONS = 5000, PRIX_SGE = 99000;
 const dlBouton = (lang, cls = 'btn btn-gold btn-lg') => {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
   const f = (k) => dlFile('sknedu-studio', k);
@@ -838,10 +838,10 @@ function logiciels(lang) {
       <p class="sw-meta">${tr('Paiement Wave ou MTN MoMo ; le fichier vous est envoyé après le paiement. La démonstration s\'ouvre dans le navigateur avec des données fictives ; rien n\'y est enregistré.', 'Pay with Wave or MTN MoMo; the file is sent to you after payment. The demo opens in the browser with sample data; nothing is saved.')}</p>`,
       links: [[PAGES.contact[lang], tr('Une question ? Contactez-nous', 'A question? Contact us')]] }),
     card({ id: 'sge', ic: '🏫', name: tr('SGE — gestion d\'établissement', 'SGE — school management'),
-      prix: price(50000, lang), par: tr('par établissement et par an', 'per school per year'),
+      prix: price(PRIX_SGE, lang), par: tr('par établissement et par an', 'per school per year'),
       tags: [tr('Installation et formation incluses', 'Set-up and training included')],
       text: tr('Le logiciel de gestion complet d\'un établissement secondaire : inscriptions, scolarité et caisse (même hors connexion), notes et bulletins, fichiers AGFNE du ministère, vie scolaire, personnel et paie, comptabilité SYSCOHADA, espace parents. Il fonctionne sur un serveur : nous le mettons en service pour vous.', 'Complete management software for a secondary school: enrolment, tuition and cash desk (even offline), marks and report cards, ministry AGFNE files, school life, staff and payroll, SYSCOHADA accounting, parent portal. It runs on a server: we set it up for you.'),
-      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a>${ajout('sge', tr('SGE — 1 an, par établissement', 'SGE — 1 year, per school'), 50000)}</div>`,
+      dls: `<div class="sw-dls"><a class="btn btn-gold" href="https://wa.me/${WA}?text=${encodeURIComponent(tr('Bonjour, je souhaite une démonstration du logiciel SGE pour mon établissement.', 'Hello, I would like a demonstration of the SGE software for my school.'))}" rel="noopener">${ICON.wa} ${tr('Demander une démonstration', 'Request a demo')}</a>${ajout('sge', tr('SGE — 1 an, par établissement', 'SGE — 1 year, per school'), PRIX_SGE)}</div>`,
       links: [[PAGES.ecoles[lang], tr('Offre établissements', 'School offer')]] }),
   ].join('\n    ');
   const body = `${pageHead(tr('Logiciels pédagogiques', 'Teaching software'), tr('Tous les logiciels ZintaServices au même endroit : à télécharger, à ouvrir en ligne ou à commander. Chaque fichier est indiqué avec sa version et sa taille.', 'All ZintaServices software in one place: to download, open online or order. Each file is listed with its version and size.'), { dessin: dessins().edu })}
@@ -860,7 +860,7 @@ function logiciels(lang) {
       desc: tr('Calcul des heures de vacation des enseignants, utilisable dans le navigateur.', 'Computes teachers\' extra teaching hours, in the browser.') }),
     appLd(lang, { name: tr('Suivi financier', 'Financial tracker'), cat: 'FinanceApplication', os: tr('Navigateur web', 'Web browser'), prix: 5000, url: BASE + PAGES.logiciels[lang] + '#suivi-financier',
       desc: tr('Scolarités, versements et dépenses d\'un établissement, hors connexion. Paiement unique.', 'School fees, payments and expenses of a school, offline. One-time payment.') }),
-    appLd(lang, { name: tr('SGE — gestion d\'établissement', 'SGE — school management'), cat: 'BusinessApplication', prix: 50000, url: BASE + PAGES.logiciels[lang] + '#sge',
+    appLd(lang, { name: tr('SGE — gestion d\'établissement', 'SGE — school management'), cat: 'BusinessApplication', prix: PRIX_SGE, url: BASE + PAGES.logiciels[lang] + '#sge',
       desc: tr('Gestion complète d\'un établissement, par établissement et par an, installation incluse.', 'Complete school management, per school per year, installation included.') }),
   ];
   const ldList = { '@type': 'ItemList', itemListElement: apps.map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })) };
@@ -1529,7 +1529,7 @@ function contact(lang) {
     ['mémoire thèse plagiat similitude ia sknia detector thesis plagiarism similarity ai', tr('Vérifier un mémoire ou une thèse', 'Check a dissertation or thesis'),
       tr(`SknIADetector mesure le taux de similitude et repère les marques d'écriture IA. 3 000 FCFA par an, 15 jours d'essai gratuit en ligne. ${L(PAGES.sknia.fr, 'En savoir plus')}.`, `SknIADetector measures the similarity rate and spots signs of AI writing. 3,000 FCFA per year, 15-day free online trial. ${L(PAGES.sknia.en, 'Learn more')}.`)],
     ['école gestion finances scolarité vacations sge suivi school management finance fees', tr('Logiciels de gestion pour les écoles', 'School management software'),
-      tr(`Calculateur des vacations (5 000 FCFA par école et par an), Suivi financier (5 000 FCFA, paiement unique) et SGE (50 000 FCFA par établissement et par an). ${L(PAGES.logiciels.fr, 'Voir tous les logiciels')}.`, `Teaching hours calculator (5,000 FCFA per school per year), Financial tracker (5,000 FCFA, one-time) and SGE (50,000 FCFA per school per year). ${L(PAGES.logiciels.en, 'See all software')}.`)],
+      tr(`Calculateur des vacations (5 000 FCFA par école et par an), Suivi financier (5 000 FCFA, paiement unique) et SGE (${price(PRIX_SGE, 'fr')} par établissement et par an). ${L(PAGES.logiciels.fr, 'Voir tous les logiciels')}.`, `Teaching hours calculator (5,000 FCFA per school per year), Financial tracker (5,000 FCFA, one-time) and SGE (${price(PRIX_SGE, 'en')} per school per year). ${L(PAGES.logiciels.en, 'See all software')}.`)],
     ['fournitures cahiers liste rentrée matériel ordinateur supplies notebooks list equipment', tr('Fournitures et matériel', 'Supplies and equipment'),
       tr(`Envoyez votre liste, ou sa photo, depuis la ${L(PAGES.fournitures.fr + '#demande', 'page Fournitures')} : nous répondons avec un devis.`, `Send your list, or a photo of it, from the ${L(PAGES.fournitures.en + '#demande', 'Supplies page')}: we reply with a quote.`)],
   ];
