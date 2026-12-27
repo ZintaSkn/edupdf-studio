@@ -25,7 +25,8 @@ export class LicenceStore extends DurableObject {
   async keys() {
     if (!this.k) this.k = {
       priv: await crypto.subtle.importKey('pkcs8', pemToBytes(this.env.SERVER_PRIVATE_KEY), { name: 'Ed25519' }, false, ['sign']),
-      pub: await crypto.subtle.importKey('spki', pemToBytes(this.env.LICENCE_PUBLIC_KEY), { name: 'Ed25519' }, false, ['verify'])
+      // clé principale de l'éditeur et clé du coffre en ligne (dossier coffre/)
+      pubs: await Promise.all([this.env.LICENCE_PUBLIC_KEY, this.env.LICENCE_PUBLIC_KEY_EN_LIGNE].filter(Boolean).map((p) => crypto.subtle.importKey('spki', pemToBytes(p), { name: 'Ed25519' }, false, ['verify'])))
     };
     return this.k;
   }
@@ -88,7 +89,7 @@ export class LicenceStore extends DurableObject {
     const service = createService({
       store: { get: async (key) => (await st.get(key)) || null, put: async (key, v) => st.put(key, v) },
       now: () => Date.now(),
-      verifyLicence: async (data, sig) => { try { return await crypto.subtle.verify({ name: 'Ed25519' }, k.pub, fromB64u(sig), enc.encode(data)); } catch { return false; } },
+      verifyLicence: async (data, sig) => { for (const p of k.pubs) { try { if (await crypto.subtle.verify({ name: 'Ed25519' }, p, fromB64u(sig), enc.encode(data))) return true; } catch { /* clé suivante */ } } return false; },
       sign: async (data) => b64u(await crypto.subtle.sign({ name: 'Ed25519' }, k.priv, enc.encode(data)))
     });
     return this.ctx.blockConcurrencyWhile(() => handle(service, method, pathname, body));
