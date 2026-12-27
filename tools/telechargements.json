@@ -3,44 +3,44 @@
   "logiciels": {
     "sknedu-studio": {
       "nom": "SknEDU-studio",
-      "version": "1.16.0",
-      "date": "2026-12-12",
+      "version": "1.16.1",
+      "date": "2026-12-27",
       "depot": "https://github.com/ZintaSkn/edupdf-studio",
       "fichiers": [
         {
           "cle": "win-setup",
-          "nom": "SknEDU-studio-Setup-1.16.0.exe",
-          "taille": 141591851,
-          "sha256": "5d1ee254709d4237a261663e00a4473e5d44f7d1fa2a32265f9ea5b5a91ee96a",
-          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-Setup-1.16.0.exe"
+          "nom": "SknEDU-studio-Setup-1.16.1.exe",
+          "taille": 141592007,
+          "sha256": "b72a352c8dc52ba79fbe16eecc2c41cdedcf30c65ad10784ab00130443bd1859",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.1/SknEDU-studio-Setup-1.16.1.exe"
         },
         {
           "cle": "win-zip",
-          "nom": "SknEDU-studio-1.16.0-win.zip",
-          "taille": 175546443,
-          "sha256": "70db38e94834f88a691bd876159af145c19cfa6e10572b76eed03406c8e00cd6",
-          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0-win.zip"
+          "nom": "SknEDU-studio-1.16.1-win.zip",
+          "taille": 175546526,
+          "sha256": "c73a374ee12ea380303414734bcd5c35f6f3b1160933c5993d248ef0b27ffcc6",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.1/SknEDU-studio-1.16.1-win.zip"
         },
         {
           "cle": "mac-arm",
-          "nom": "SknEDU-studio-1.16.0-arm64.dmg",
-          "taille": 148969552,
-          "sha256": "27eb8984a7b627ebbc1d6b9871001ee42c156eedb0d77f2e2cba85a3b4d78db2",
-          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0-arm64.dmg"
+          "nom": "SknEDU-studio-1.16.1-arm64.dmg",
+          "taille": 148969477,
+          "sha256": "52a88f465139093bba838fa7314ef92bd84bc6ebf296a57c6a3243af82654ede",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.1/SknEDU-studio-1.16.1-arm64.dmg"
         },
         {
           "cle": "mac-x64",
-          "nom": "SknEDU-studio-1.16.0.dmg",
-          "taille": 151987779,
-          "sha256": "b23234c0ffb62a623b3912474265915be9cfe0e380650c6940dc713f9994ddf9",
-          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0.dmg"
+          "nom": "SknEDU-studio-1.16.1.dmg",
+          "taille": 151987900,
+          "sha256": "403e8d8c50a801b265c671b781e98eda104926244f066ee56643a0c4c66033a2",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.1/SknEDU-studio-1.16.1.dmg"
         },
         {
           "cle": "linux",
-          "nom": "SknEDU-studio-1.16.0.AppImage",
-          "taille": 129897147,
-          "sha256": "a75d6c69c6fa0ca8f12715207406f02cd2e360e1d8da41bb9dd645e58baedece",
-          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.0/SknEDU-studio-1.16.0.AppImage"
+          "nom": "SknEDU-studio-1.16.1.AppImage",
+          "taille": 129897184,
+          "sha256": "a0b77ac97bab59c3290b9df01b1e0aedb82bd6aa53025405d3f3a0e8e8fde781",
+          "url": "https://telechargements.zintaservices.com/sknedu-studio/1.16.1/SknEDU-studio-1.16.1.AppImage"
         }
       ]
     },
