@@ -1,33 +1,23 @@
 // Coffre des licences : logique commune (Node pour les tests, Cloudflare en ligne).
+//  - seule l'adresse de l'administrateur, prouvée par Cloudflare Access et vérifiée par le coffre, est acceptée,
+//    depuis n'importe quel appareil, navigateur ou lieu ;
 //  - une licence n'est signée que pour une commande payée, avec la durée et la quantité de la commande ;
-//  - chaque signature est confirmée par une clé d'accès (empreinte, visage, code), vérifiée ICI, pour ces licences précises ;
-//  - une commande ne donne qu'une fois ses licences : les redemander redonne les mêmes ;
-//  - enregistrer ou retirer un appareil demande un code gardé hors ligne, bloqué une heure après 5 erreurs.
-import { b64u, sha256, egaux, verifierCreation, verifierAccord } from './webauthn.js';
+//  - les clés sortent une par une, séparées d'un délai fixe, chacune avec sa date et son heure exactes (horloge du serveur) ;
+//  - une commande ne donne qu'une fois ses licences : les redemander redonne les mêmes.
 import { PRODUITS, Refus } from './produits.js';
 export { Refus };
 
-const TE = new TextEncoder(), DUREE = 5 * 60e3, HEURE = 3600e3, JOUR = 864e5;
+const TE = new TextEncoder(), DUREE = 5 * 60e3, JOUR = 864e5;
+const b64u = (o) => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** Côte d'Ivoire = temps universel, toute l'année. */
+export const heure = (t) => { const [j, h] = new Date(t).toISOString().split('T'); return `${j.split('-').reverse().join('/')} à ${h.slice(0, 8)}`; };
 
 /** Dépendances : store { get, put, delete, list(prefixe) → [[clé, valeur]] }, now(), lireCommande(ref), signer(nomCle, texte) → base64url, aCle(nomCle), alerter(texte). */
-export function creerCoffre({ store, now, lireCommande, signer, aCle, alerter, reglages: { origine, rpId, code, limite = 20 } }) {
-  const appareils = () => store.list('app:');
-  async function nouveauDefi(d) {
-    const t = now(); for (const [k, v] of await store.list('defi:')) if (v.fin < t) await store.delete(k);
-    const defi = b64u(crypto.getRandomValues(new Uint8Array(32))); await store.put('defi:' + defi, { ...d, fin: t + DUREE }); return defi;
-  }
-  /** Un défi ne sert qu'une fois, réussi ou non. */
-  async function prendreDefi(defi, type) {
-    const k = 'defi:' + String(defi).slice(0, 60), d = await store.get(k); if (d) await store.delete(k);
-    if (!d || d.type !== type || d.fin < now()) throw new Refus('Cette confirmation a expiré. Recommencez.', 409); return d;
-  }
-  async function exigerCode(saisi) {
-    const t = now(), e = (await store.get('echecs')) || { n: 0, le: 0 }, n = t - e.le > HEURE ? 0 : e.n;
-    if (!code || code.length < 20) throw new Refus('Le coffre n’est pas encore configuré.', 503);
-    if (n >= 5) throw new Refus('Trop d’essais. Réessayez dans une heure.', 429);
-    const net = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (egaux(await sha256(net(saisi)), await sha256(net(code)))) { await store.delete('echecs'); return; }
-    await store.put('echecs', { n: n + 1, le: t }); throw new Refus('Code du coffre incorrect.', 403);
+export function creerCoffre({ store, now, lireCommande, signer, aCle, alerter, reglages: { admin, limite = 20, delai = 60e3 } }) {
+  const nomLicence = (ref, logiciel) => `lic:${ref}:${logiciel}`;
+  function exigerAdmin(qui) {
+    if (!admin) throw new Refus('Le coffre n’est pas encore configuré.', 503);
+    if (!qui || String(qui).toLowerCase() !== String(admin).toLowerCase()) throw new Refus('Ce compte ne peut pas créer de licence.', 403);
   }
   async function commandePayee(ref) {
     const c = /^CMD-[\w-]{4,40}$/.test(String(ref)) ? await lireCommande(ref) : null; if (!c) throw new Refus('Commande introuvable.', 404);
@@ -36,44 +26,58 @@ export function creerCoffre({ store, now, lireCommande, signer, aCle, alerter, r
     return c;
   }
   const produit = (k) => { const p = Object.hasOwn(PRODUITS, String(k)) && PRODUITS[k]; if (!p) throw new Refus('Logiciel inconnu.'); if (!aCle(p.cle)) throw new Refus(`La création en ligne n’est pas activée pour ${p.nom}.`, 503); return p; };
+  /** Heure de la prochaine clé, ou null si rien n'attend. */
+  async function prochaine() { return ((await store.get('attente')) || []).length ? Math.max(now(), ((await store.get('dernier')) || 0) + delai) : null; }
+  /** Crée au plus UNE clé, seulement si le délai depuis la précédente est écoulé. Renvoie l'heure de la suivante. */
+  async function avancer() {
+    const file = (await store.get('attente')) || [], t = now(); if (!file.length) return null;
+    if (t < ((await store.get('dernier')) || 0) + delai) return prochaine();
+    const { ref, logiciel } = file[0], p = PRODUITS[logiciel], k = nomLicence(ref, logiciel), l = await store.get(k);
+    try { produit(logiciel); await commandePayee(ref); } catch (e) {
+      if (!(e instanceof Refus)) throw e;
+      await store.put('attente', file.slice(1)); if (l.faites.length) await store.put(k, { ...l, arret: e.message }); else await store.delete(k);
+      await alerter(`Création arrêtée : ${p.nom}, commande ${ref}. ${e.message}`); return prochaine();
+    }
+    const x = { ...p.dater(l.prevues[l.faites.length], t), creee: new Date(t).toISOString() }, faites = [...l.faites, x], fini = faites.length === l.prevues.length;
+    await store.put('dernier', t); await store.put(k, { ...l, faites }); if (fini) await store.put('attente', file.slice(1));
+    if (faites.length === 1 || fini) await alerter(`Licence créée le ${heure(t)} (heure d’Abidjan) : ${p.nom}, commande ${ref}, clé ${faites.length} sur ${l.prevues.length}. ${p.resume(faites)}. Demandée par ${l.qui}.`);
+    return prochaine();
+  }
+  const suivi = async (ref, logiciel, l) => ({ ref, logiciel, le: l.le, nb: l.faites.length, total: l.prevues.length, heures: l.faites.map((x) => Date.parse(x.creee)), arret: l.arret || null });
 
   return {
-    async etat() {
-      return { logiciels: Object.keys(PRODUITS).filter((k) => aCle(PRODUITS[k].cle)), rpId, appareils: (await appareils()).map(([id, a]) => ({ id: id.slice(4), nom: a.nom, le: a.le })),
-        emises: (await store.list('lic:')).map(([k, v]) => { const [, ref, logiciel] = k.split(':'); return { ref, logiciel, le: v.le, nb: v.contenus.length }; }) };
-    },
-    async defi() { return { defi: await nouveauDefi({ type: 'enroler' }), rpId, appareils: (await appareils()).map(([k]) => k.slice(4)) }; },
-    async enroler({ code: saisi, nom, defi, reponse }) {
-      await exigerCode(saisi); await prendreDefi(defi, 'enroler');
-      if ((await appareils()).length >= 5) throw new Refus('Cinq appareils au plus : retirez-en un d’abord.', 409);
-      let compteur; try { compteur = await verifierCreation(reponse, { defi, origine, rpId }); } catch { throw new Refus('Cet appareil n’a pas pu être vérifié. Recommencez.', 403); }
-      if (await store.get('app:' + reponse.id)) throw new Refus('Cet appareil est déjà enregistré.', 409);
-      const n = String(nom || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60) || 'Appareil';
-      await store.put('app:' + reponse.id, { nom: n, cle: reponse.cle, alg: reponse.alg, compteur, le: now() });
-      await alerter(`Un appareil peut maintenant confirmer les licences : ${n}.`); return { nom: n };
-    },
-    async retirer({ code: saisi, id }) {
-      await exigerCode(saisi); const a = await store.get('app:' + id); if (!a) throw new Refus('Appareil introuvable.', 404);
-      await store.delete('app:' + id); await alerter(`Appareil retiré du coffre des licences : ${a.nom}.`); return { nom: a.nom };
+    avancer, prochaine,
+    async etat(_c, qui) {
+      exigerAdmin(qui);
+      return { logiciels: Object.keys(PRODUITS).filter((k) => aCle(PRODUITS[k].cle)), delai, maintenant: now(), prochaine: await prochaine(),
+        emises: await Promise.all((await store.list('lic:')).map(([k, l]) => suivi(...k.split(':').slice(1), l))) };
     },
     /** Première étape : les licences exactes à signer sont figées ici, puis montrées à l'administrateur. */
-    async preparer({ ref, logiciel, postes }) {
-      const p = produit(logiciel), c = await commandePayee(ref), l = c.articles.filter(p.concerne); if (!l.length) throw new Refus(`Cette commande ne contient pas ${p.nom}.`);
-      const app = await appareils(); if (!app.length) throw new Refus('Enregistrez d’abord un appareil de confirmation.', 409);
-      const deja = await store.get(`lic:${ref}:${logiciel}`), contenus = deja ? deja.contenus : p.contenus(c, l, postes, now());
-      return { defi: await nouveauDefi({ type: 'creer', ref, logiciel, contenus }), rpId, appareils: app.map(([k]) => k.slice(4)), nom: p.nom, resume: p.resume(contenus), deja: deja ? deja.le : null };
+    async preparer({ ref, logiciel, postes }, qui) {
+      exigerAdmin(qui); const p = produit(logiciel), c = await commandePayee(ref), l = c.articles.filter(p.concerne); if (!l.length) throw new Refus(`Cette commande ne contient pas ${p.nom}.`);
+      if (await store.get(nomLicence(ref, logiciel))) throw new Refus('Les licences de cette commande sont déjà créées ou en cours.', 409);
+      const t = now(), contenus = p.contenus(c, l, postes, t); for (const [k, v] of await store.list('accord:')) if (v.fin < t) await store.delete(k);
+      const accord = b64u(crypto.getRandomValues(new Uint8Array(24))); await store.put('accord:' + accord, { ref, logiciel, contenus, fin: t + DUREE });
+      return { accord, nom: p.nom, resume: p.resume(contenus), nb: contenus.length, delai };
     },
-    async creer({ defi, reponse }) {
-      const d = await prendreDefi(defi, 'creer'), k = 'app:' + String(reponse && reponse.id).slice(0, 1400), a = await store.get(k);
-      if (!a) throw new Refus('Cet appareil n’est pas enregistré.', 403);
-      let compteur; try { compteur = await verifierAccord(reponse, a, { defi, origine, rpId }); } catch { throw new Refus('Confirmation refusée. Recommencez.', 403); }
-      await store.put(k, { ...a, compteur });
-      const p = produit(d.logiciel), c = await commandePayee(d.ref), cle = `lic:${d.ref}:${d.logiciel}`, deja = await store.get(cle), contenus = deja ? deja.contenus : d.contenus, t = now();
-      if (!deja && (await store.list('lic:')).filter(([, v]) => t - v.le < JOUR).length >= limite) throw new Refus(`Limite de sécurité atteinte : ${limite} commandes livrées en 24 heures.`, 429);
-      const cles = []; for (const x of contenus) { const s = b64u(TE.encode(JSON.stringify(x))); cles.push(`SKN1.${s}.${await signer(p.cle, s)}`); }
-      if (!deja) await store.put(cle, { le: t, contenus, appareil: a.nom });
-      await alerter(`${deja ? 'Clé affichée de nouveau' : 'Licence créée'} : ${p.nom}, commande ${d.ref}. ${p.resume(contenus)}. Confirmée avec : ${a.nom}.`);
-      return { ref: d.ref, nom: p.nom, cles, deja: !!deja, message: p.message(c, contenus, cles) };
+    /** Deuxième étape : la demande entre dans la file ; la première clé sort aussitôt si le délai est écoulé. */
+    async creer({ accord }, qui) {
+      exigerAdmin(qui); const k = 'accord:' + String(accord).slice(0, 60), d = await store.get(k); if (d) await store.delete(k);
+      if (!d || d.fin < now()) throw new Refus('Cette confirmation a expiré. Recommencez.', 409);
+      const p = produit(d.logiciel), cle = nomLicence(d.ref, d.logiciel), t = now(); await commandePayee(d.ref);
+      if (await store.get(cle)) throw new Refus('Les licences de cette commande sont déjà créées ou en cours.', 409);
+      if ((await store.list('lic:')).filter(([, v]) => t - v.le < JOUR).length >= limite) throw new Refus(`Limite de sécurité atteinte : ${limite} commandes livrées en 24 heures.`, 429);
+      await store.put(cle, { le: t, qui, prevues: d.contenus, faites: [] }); await store.put('attente', [...((await store.get('attente')) || []), { ref: d.ref, logiciel: d.logiciel }]);
+      await avancer(); const l = await store.get(cle); if (!l) throw new Refus('Création arrêtée : la commande n’est plus payée.', 409);
+      return { nom: p.nom, ...await suivi(d.ref, d.logiciel, l), prochaine: await prochaine() };
+    },
+    async revoir({ ref, logiciel }, qui) {
+      exigerAdmin(qui); const p = produit(logiciel), c = await commandePayee(ref), l = await store.get(nomLicence(ref, logiciel)); if (!l) throw new Refus('Aucune licence créée pour cette commande.', 404);
+      if (!l.faites.length) throw new Refus('La première clé n’est pas encore prête.', 409);
+      if (l.faites.length < l.prevues.length && !l.arret) throw new Refus(`Création en cours : ${l.faites.length} clé(s) sur ${l.prevues.length}.`, 409);
+      const cles = []; for (const x of l.faites) { const s = b64u(TE.encode(JSON.stringify(x))); cles.push(`SKN1.${s}.${await signer(p.cle, s)}`); }
+      await alerter(`Clé affichée : ${p.nom}, commande ${ref}, le ${heure(now())}, par ${qui}.`);
+      return { ref, nom: p.nom, cles, heures: l.faites.map((x) => Date.parse(x.creee)), message: p.message(c, l.faites, cles) };
     },
   };
 }

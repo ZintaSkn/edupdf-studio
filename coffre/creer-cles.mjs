@@ -1,5 +1,5 @@
 // À lancer UNE fois sur le PC du vendeur : node coffre/creer-cles.mjs <dossier-prive>
-// Crée une clé de signature en ligne par logiciel et le code du coffre. Ne remplace jamais un fichier existant et
+// Crée une clé de signature en ligne par logiciel. Ne remplace jamais un fichier existant et
 // n'affiche que les clés publiques (à intégrer aux logiciels). Ne touche pas à cle-privee-licences.pem.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -15,5 +15,3 @@ for (const [k, p] of Object.entries(PRODUITS)) {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519'), f = `cle-en-ligne-${k}.pem`;
   if (ecrire(f, privateKey.export({ type: 'pkcs8', format: 'pem' }))) console.log(`${p.nom} : ${f} (secret ${p.cle})\nClé publique à intégrer au logiciel :\n${publicKey.export({ type: 'spki', format: 'pem' })}`);
 }
-const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = Array.from({ length: 6 }, () => Array.from({ length: 5 }, () => A[crypto.randomInt(A.length)]).join('')).join('-');
-if (ecrire('code-coffre.txt', code + '\n')) console.log('Code du coffre : code-coffre.txt. Recopiez-le sur papier, puis gardez-le en lieu sûr.');

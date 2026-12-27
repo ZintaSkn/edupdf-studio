@@ -16,7 +16,7 @@
   }
   const bouton = (t, f, cls = '', a = {}) => h('button', { type: 'button', class: 'b ' + cls, onclick: f, ...a }, t);
   let minuterie; const dire = (t) => { $('#annonce').textContent = t; clearTimeout(minuterie); minuterie = setTimeout(() => { $('#annonce').textContent = ''; }, 5000); };
-  const jour = (t) => new Date(t).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+  const jour = (t) => new Date(t).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Abidjan' });
   const fcfa = (n) => Number(n).toLocaleString('fr-FR') + ' FCFA';
 
   async function api(m, chemin, corps) {
@@ -189,41 +189,23 @@
     let n = c.tel.replace(/^\+|^00/, '').replace(/\D/g, ''); if (/^0\d{9}$/.test(n)) n = '225' + n; if (n.length < 10) return null;
     return h('a', { class: 'b s', target: '_blank', rel: 'noopener', href: `https://wa.me/${n}?text=${encodeURIComponent(message || `Bonjour, au sujet de votre commande ${c.ref} chez ZintaServices : `)}` }, titre);
   }
-  // ---- coffre des licences : chaque clé est confirmée par l'empreinte, le visage ou le code d'un appareil enregistré
-  const enB64 = (o) => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), deB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  // ---- coffre des licences : réservé à l'adresse de l'administrateur, sur n'importe quel appareil ; une clé à la fois
   const enLigne = (k) => !!(E.coffre && E.coffre.logiciels.includes(k)), emise = (c, k) => E.coffre && E.coffre.emises.find((x) => x.ref === c.ref && x.logiciel === k);
-  const appareilRefus = (e) => new Error(e && e.name === 'InvalidStateError' ? 'Cet appareil est déjà enregistré.' : e && e.name === 'NotAllowedError' ? 'Confirmation annulée ou trop longue. Recommencez.' : (e && e.message) || 'Cet appareil ne peut pas confirmer.');
+  const exacte = (t) => new Date(t).toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' (heure d’Abidjan)';
+  const enCours = (x) => x.nb < x.total && !x.arret;
   /** Bouton d'une fenêtre : bloqué pendant l'action, l'erreur s'affiche à côté. */
   const action = (t, err, f) => { const b = bouton(t, async () => { b.disabled = true; err.textContent = ''; try { await f(); } catch (e) { err.textContent = e.message; } b.disabled = false; }, 'p'); return b; };
-  function ajouterAppareil(apres) {
-    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, h('p', { class: 'large' }, 'Cet appareil pourra confirmer la création des licences avec votre empreinte, votre visage ou son code de verrouillage.'),
-      champ('Nom de l’appareil', 'nom', '', { max: 60, ex: 'PC du bureau' }), champ('Code du coffre', 'code', '', { max: 80, ex: 'ABCDE-FGHJK-…' }, 'celui que vous gardez hors ligne'));
-    fenetre('Enregistrer cet appareil', f, (err) => action('Enregistrer cet appareil', err, async () => {
-      if (!window.PublicKeyCredential) throw new Error('Ce navigateur ne le permet pas. Utilisez Chrome, Edge ou Safari à jour.');
-      const v = Object.fromEntries(new FormData(f)), d = await api('POST', 'coffre/defi', {}); let r;
-      try {
-        r = await navigator.credentials.create({ publicKey: { challenge: deB64(d.defi), rp: { id: d.rpId, name: 'ZintaServices' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Licences ZintaServices', displayName: 'Licences ZintaServices' },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { userVerification: 'required', residentKey: 'discouraged' }, excludeCredentials: d.appareils.map((id) => ({ type: 'public-key', id: deB64(id) })), attestation: 'none', timeout: 120000 } });
-      } catch (e) { throw appareilRefus(e); }
-      const x = r.response; await api('POST', 'coffre/enroler', { code: v.code, nom: v.nom, defi: d.defi, reponse: { id: r.id, cle: enB64(x.getPublicKey()), alg: x.getPublicKeyAlgorithm(), client: enB64(x.clientDataJSON), auth: enB64(x.getAuthenticatorData()) } });
-      modifie = false; dlg.close(); await recharger(); dire('Appareil enregistré.'); if (apres) apres();
-    }));
-  }
-  function retirerAppareil(a) {
-    const f = h('form', { onsubmit: (x) => x.preventDefault() }, h('p', {}, `« ${a.nom} » ne pourra plus confirmer de licence.`), champ('Code du coffre', 'code', '', { max: 80 }));
-    fenetre('Retirer un appareil', f, (err) => action('Retirer l’appareil', err, async () => { await api('POST', 'coffre/retirer', { id: a.id, code: new FormData(f).get('code') }); modifie = false; dlg.close(); await recharger(); dire('Appareil retiré.'); }));
-  }
   async function creerLicence(c, k, postes) {
-    if (!E.coffre.appareils.length) return ajouterAppareil(() => creerLicence(c, k, postes));
-    let p; try { p = await api('POST', 'coffre/preparer', { ref: c.ref, logiciel: k, postes }); } catch (e) { return dire(e.message); }
-    fenetre(p.deja ? 'Revoir la clé' : 'Créer la licence', [h('p', {}, gras(p.nom), ' : ' + p.resume + '.'), h('p', { class: 'aide' }, `Commande ${c.ref}, ${c.nom || c.org || c.email}. ` + (p.deja ? `Déjà créée le ${jour(p.deja)} : la même clé sera affichée.` : 'Vérifiez ces informations : une licence créée ne se modifie plus.'))],
-      (err) => action('Confirmer avec cet appareil', err, async () => {
-        let r; if (!p) p = await api('POST', 'coffre/preparer', { ref: c.ref, logiciel: k, postes }); const defi = p.defi, liste = p.appareils, rpId = p.rpId; p = null; // un défi ne sert qu'une fois
-        try { r = await navigator.credentials.get({ publicKey: { challenge: deB64(defi), rpId, allowCredentials: liste.map((id) => ({ type: 'public-key', id: deB64(id) })), userVerification: 'required', timeout: 120000 } }); } catch (e) { throw appareilRefus(e); }
-        const x = r.response, o = await api('POST', 'coffre/creer', { defi, reponse: { id: r.id, client: enB64(x.clientDataJSON), auth: enB64(x.authenticatorData), sig: enB64(x.signature) } });
-        await recharger(); montrerCle(c, o);
+    let p; const demander = () => api('POST', 'coffre/preparer', { ref: c.ref, logiciel: k, postes }); try { p = await demander(); } catch (e) { dire(e.message); return recharger(); }
+    fenetre('Créer la licence', [h('p', {}, gras(p.nom), ' : ' + p.resume + '.'), h('p', { class: 'aide' }, `Commande ${c.ref}, ${c.nom || c.org || c.email}. Vérifiez ces informations : une licence créée ne se modifie plus.`),
+      h('p', { class: 'aide' }, `Les clés sont créées une par une, avec au moins ${p.delai / 1000} secondes entre deux clés.` + (p.nb > 1 ? ` Pour ${p.nb} clés, comptez environ ${Math.ceil((p.nb - 1) * p.delai / 60000)} minutes. Vous pouvez fermer la page.` : ''))],
+      (err) => action('Créer la licence', err, async () => {
+        if (!p) p = await demander(); const { accord } = p; p = null; // un accord ne sert qu'une fois
+        const o = await api('POST', 'coffre/creer', { accord }); modifie = false; dlg.close(); await recharger();
+        if (o.nb === o.total) return revoirCle(c, k); dire('Demande enregistrée : les clés se créent une par une.');
       }));
   }
+  async function revoirCle(c, k) { try { montrerCle(c, await api('POST', 'coffre/revoir', { ref: c.ref, logiciel: k })); } catch (e) { dire(e.message); } }
   function montrerCle(c, o) {
     const zone = h('textarea', { readonly: true, rows: 12, 'aria-label': 'Message à envoyer au client', value: o.message }), court = o.message.length < 3000;
     const fichier = () => { const u = URL.createObjectURL(new Blob([o.message], { type: 'text/plain;charset=utf-8' })); h('a', { href: u, download: `licence-${o.ref}.txt` }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
@@ -231,11 +213,13 @@
       () => [bouton('Copier le message', async () => { try { await navigator.clipboard.writeText(o.message); dire('Message copié.'); } catch { zone.select(); dire('Copie impossible : le texte est sélectionné, copiez-le à la main.'); } }, 'p'), court ? lienWa(c, o.message, 'Envoyer sur WhatsApp') : null,
         court && c.email ? h('a', { class: 'b s', href: `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('Votre licence ' + o.nom)}&body=${encodeURIComponent(o.message)}` }, 'Envoyer par e-mail') : null, o.cles.length > 1 ? bouton('Télécharger en fichier', fichier, 's') : null].filter(Boolean));
   }
-  /** Bouton de création, ou rappel de la licence déjà créée. */
-  const blocLicence = (c, k, postes) => { const x = emise(c, k); return h('div', { class: 'act licence' }, x ? h('p', { class: 'aide' }, `Créée le ${jour(x.le)}.`) : null, bouton(x ? 'Revoir la clé' : 'Créer la licence', () => creerLicence(c, k, postes), x ? 's' : 's p')); };
-  const vueAppareils = () => (E.coffre && E.coffre.logiciels.length ? h('details', { class: 'bloc guide', open: !E.coffre.appareils.length }, h('summary', {}, 'Appareils qui confirment les licences'),
-    h('p', {}, E.coffre.appareils.length ? 'Seuls ces appareils peuvent confirmer la création d’une licence.' : 'Aucun appareil enregistré : commencez par celui que vous utilisez maintenant.'),
-    E.coffre.appareils.length ? h('ul', { class: 'lignes' }, E.coffre.appareils.map((a) => h('li', {}, `${a.nom}, ajouté le ${jour(a.le)} `, bouton('Retirer', () => retirerAppareil(a), 's d', { 'aria-label': 'Retirer ' + a.nom })))) : null, h('div', { class: 'act' }, bouton('Enregistrer cet appareil', () => ajouterAppareil(), 's'))) : null);
+  /** Bouton de création, avancement, ou rappel de la licence déjà créée. */
+  function blocLicence(c, k, postes) {
+    const x = emise(c, k); if (!x) return h('div', { class: 'act licence' }, bouton('Créer la licence', () => creerLicence(c, k, postes), 's p'));
+    if (enCours(x)) return h('div', { class: 'act licence' }, h('p', { class: 'aide', role: 'status' }, `Création en cours : ${x.nb} clé(s) sur ${x.total}.` + (E.coffre.prochaine ? ` Prochaine clé vers ${exacte(E.coffre.prochaine)}.` : '')), bouton('Actualiser', recharger, 's'));
+    const h1 = x.heures[0], h2 = x.heures[x.heures.length - 1];
+    return h('div', { class: 'act licence' }, h('p', { class: x.arret ? 'alerte' : 'aide' }, x.arret ? `Arrêtée après ${x.nb} clé(s) sur ${x.total} : ${x.arret}` : h1 === h2 ? `Créée le ${exacte(h1)}.` : `${x.nb} clés créées, du ${exacte(h1)} au ${exacte(h2)}.`), bouton('Revoir la clé', () => revoirCle(c, k), 's'));
+  }
   // ---- guide de livraison : licences créées par le coffre s'il est activé, sinon sur le PC du vendeur
   const POSTE = /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/;
   const gras = (t) => h('b', {}, t), lien = (url, t) => h('a', { href: url, target: '_blank', rel: 'noopener' }, t);
@@ -244,7 +228,7 @@
   const envoiCle = (c) => ['Copiez tout le texte affiché sous « Message à envoyer au client », puis collez-le dans WhatsApp ou un e-mail', c ? ', avec les boutons en bas de cette commande.' : '.', ' Ne collez jamais la clé dans cet espace admin.'];
   const LOGICIELS = {
     sknedu: { nom: 'SknEDU-studio', etapes: (c) => (enLigne('sknedu') && !(c && !c.code) ? [
-      c ? ['Cliquez sur ce bouton, vérifiez le résumé, puis confirmez avec votre empreinte, votre visage ou le code de l’appareil.', blocLicence(c, 'sknedu')] : ['Dans la commande payée, cliquez sur ', gras('Créer la licence'), ', puis confirmez avec votre appareil.'],
+      c ? ['Cliquez sur ce bouton, puis vérifiez le résumé et confirmez.', blocLicence(c, 'sknedu')] : ['Dans la commande payée, cliquez sur ', gras('Créer la licence'), ', puis vérifiez le résumé.'],
       ['Envoyez au client le message préparé.'],
       ['Le client ouvre ', gras('Aide › Licence et édition'), ', colle la clé et clique sur ', gras('Activer'), '. Il lui faut Internet et l’adresse e-mail de sa commande', c && c.email ? ` (${c.email})` : '', '.'],
     ] : [
@@ -267,7 +251,7 @@
       const fin = ['Le client ouvre l’encadré ', gras('Licence'), ' en haut de la page du logiciel, clique sur ', gras('Activer une licence'), ', colle la clé, puis clique sur ', gras('Activer'), '. La licence dure un an.'];
       if (enLigne('sknia')) return [
         ['Il faut le code affiché dans l’encadré « Licence » du logiciel, sur l’ordinateur du client. S’il manque, demandez-le-lui.', c && !emise(c, 'sknia') ? h('label', {}, 'Code du poste', h('small', {}, qte > 1 ? ` — ${qte} codes, séparés par un espace` : ''), saisie) : null],
-        ['Cliquez sur ', gras(c && emise(c, 'sknia') ? 'Revoir la clé' : 'Créer la licence'), ', vérifiez le résumé, puis confirmez avec votre appareil.', c ? (emise(c, 'sknia') ? blocLicence(c, 'sknia') : zone) : null],
+        ['Cliquez sur ', gras(c && emise(c, 'sknia') ? 'Revoir la clé' : 'Créer la licence'), c && emise(c, 'sknia') ? '.' : ', puis vérifiez le résumé et confirmez.', c ? (emise(c, 'sknia') ? blocLicence(c, 'sknia') : zone) : null],
         ['Envoyez au client le message préparé.'], fin,
       ];
       return [
@@ -346,7 +330,7 @@
       liste.replaceChildren(l.length ? h('ul', { class: 'liste txt' }, l.map(commande)) : h('p', { class: 'vide' }, E.commandes.length ? 'Aucune commande ici.' : 'Aucune commande pour l’instant.'));
     };
     dessiner();
-    return [h('div', { class: 'tete' }, h('h1', {}, 'Commandes'), bouton('Ajouter une commande', nouvelleCommande)), h('p', { class: 'aide' }, `${nb('recue')} à vérifier, ${nb('payee')} à livrer. Une commande enregistrée ne prouve ni l’envoi du message, ni le paiement : vérifiez toujours l’argent reçu.`), vueAppareils(), aideGenerale(),
+    return [h('div', { class: 'tete' }, h('h1', {}, 'Commandes'), bouton('Ajouter une commande', nouvelleCommande)), h('p', { class: 'aide' }, `${nb('recue')} à vérifier, ${nb('payee')} à livrer. Une commande enregistrée ne prouve ni l’envoi du message, ni le paiement : vérifiez toujours l’argent reçu.`), aideGenerale(),
       h('div', { class: 'barre' }, h('input', { type: 'search', placeholder: 'Nom, téléphone, référence…', 'aria-label': 'Rechercher une commande', value: filtre.q, oninput: (e) => { filtre.q = e.target.value; dessiner(); } }),
         h('select', { 'aria-label': 'État des commandes', onchange: (e) => { filtre.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, 'À traiter'), Object.entries(SUIVI).map(([k, v]) => h('option', { value: k, selected: filtre.statut === k }, v)))), liste];
   }

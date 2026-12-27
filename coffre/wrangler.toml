@@ -23,10 +23,10 @@ database_id = "09f1b04e-ece0-43e8-a3f6-d62dce6ba8d4"
 name = "ALERTE"
 
 [vars]
-ORIGINE = "https://zintaservices.com"
-RP_ID = "zintaservices.com"
+# Délai entre deux clés, quelle que soit la commande
+DELAI_SECONDES = "60"
 LIMITE_JOUR = "20"
 ALERTE_DE = "licences@zintaservices.com"
 
-# Secrets (jamais ici) : CODE_COFFRE, CLE_SKNEDU, CLE_SKNIA, ALERTE_EMAIL.
+# Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAIL (une seule adresse), CLE_SKNEDU, CLE_SKNIA, ALERTE_EMAIL.
 # Sans la clé d'un logiciel, sa création en ligne reste désactivée.
