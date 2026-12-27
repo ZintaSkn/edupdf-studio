@@ -14,7 +14,7 @@ export const ARTICLES = {
  ],
  "logiciel:sge": [
   "SGE — 1 an, par établissement",
-  50000
+  99000
  ],
  "fournitures:ecriture": [
   "Fournitures scolaires — Écriture",
