@@ -22,6 +22,8 @@ panneaux de l'accueil. Le site se met à jour dès qu'on clique sur « Publier �
 
 ## Utilisation
 
+- **Se déconnecter** (en haut à droite) : ferme la session Cloudflare Access partout, y compris dans les autres onglets et sur les
+  autres appareils (en 30 secondes au plus), puis revient à l'accueil du site. Pour rentrer, il faut un nouveau code e-mail.
 - **Brouillon / Publier / Archiver** : un brouillon n'est visible que dans l'admin ; un contenu archivé quitte le site et peut
   être restauré ; seule une archive peut être supprimée définitivement.
 - **Dates** : une annonce ou une offre peut commencer et finir à une date choisie.
@@ -39,6 +41,10 @@ ajouter une à la main (téléphone, visite) ou en collant un message SknEDU-stu
 2. **Payée, à livrer** : pour une licence, l'admin affiche la commande à copier dans PowerShell. La clé est créée **sur le PC**,
    où se trouve la clé de signature ; elle n'est jamais envoyée au site ni enregistrée dans le registre.
 3. **Livrée** : une fois la clé ou les articles remis au client.
+
+Les étapes de livraison de chaque logiciel sont affichées dans la commande dès qu'elle est payée, et dans le « Guide » en haut
+de l'onglet. Elles sont écrites dans `tools/pages-functions/admin/admin.js` (`LOGICIELS`) : à tenir à jour si un outil, un dossier
+ou un menu change.
 
 Le total est recalculé par le serveur avec les prix officiels ; un prix différent affiché au client est signalé en rouge.
 Une commande annulée peut être supprimée définitivement, par exemple si un client demande l'effacement de ses données.
