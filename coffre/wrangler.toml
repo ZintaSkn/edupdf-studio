@@ -28,5 +28,5 @@ DELAI_SECONDES = "60"
 LIMITE_JOUR = "20"
 ALERTE_DE = "licences@zintaservices.com"
 
-# Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAIL (une seule adresse), CLE_SKNEDU, CLE_SKNIA, ALERTE_EMAIL.
+# Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAILS (adresses autorisées, séparées par des virgules), CLE_SKNEDU, CLE_SKNIA, ALERTE_EMAIL.
 # Sans la clé d'un logiciel, sa création en ligne reste désactivée.

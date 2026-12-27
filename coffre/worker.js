@@ -16,7 +16,7 @@ export class Coffre extends DurableObject {
       store: { get: (k) => s.get(k), put: (k, v) => s.put(k, v), delete: (k) => s.delete(k), list: async (prefix) => [...await s.list({ prefix })] },
       now: () => Date.now(), aCle: (n) => !!env[n], signer: (n, t) => this.signer(n, t), alerter: (t) => this.alerter(t),
       lireCommande: async (ref) => { const c = await env.DB.prepare('SELECT ref, statut, nom, org, email, articles, total, montant FROM commandes WHERE ref = ?').bind(ref).first(); return c && { ...c, articles: JSON.parse(c.articles) }; },
-      reglages: { admin: env.ADMIN_LOCAL === 'oui' ? 'essai local' : env.ADMIN_EMAIL, limite: Number(env.LIMITE_JOUR) || 20, delai: (Number(env.DELAI_SECONDES) || 60) * 1000 },
+      reglages: { admins: env.ADMIN_LOCAL === 'oui' ? 'local' : env.ADMIN_EMAILS, limite: Number(env.LIMITE_JOUR) || 20, delai: (Number(env.DELAI_SECONDES) || 60) * 1000 },
     });
   }
   async signer(nom, texte) {
@@ -47,9 +47,9 @@ export default {
     const op = new URL(request.url).pathname.slice(1); if (request.method !== 'POST' || !OPERATIONS.includes(op)) return new Response(null, { status: 404 });
     // l'identité est vérifiée ici, avec le jeton signé par Cloudflare Access : le site ne fait que le transmettre
     const jeton = request.headers.get('Cf-Access-Jwt-Assertion') || '', local = env.ADMIN_LOCAL === 'oui';
-    const qui = await administrateur(new Request(local ? 'http://localhost/' : 'https://coffre/', { headers: { 'Cf-Access-Jwt-Assertion': jeton } }), { ...env, ADMIN_EMAILS: env.ADMIN_EMAIL });
+    const qui = await administrateur(new Request(local ? 'http://localhost/' : 'https://coffre/', { headers: { 'Cf-Access-Jwt-Assertion': jeton } }), env);
     if (!qui) return Response.json({ erreur: 'Ce compte ne peut pas créer de licence.' }, { status: 403 });
-    const r = await env.COFFRE.get(env.COFFRE.idFromName('coffre')).operer(op, await request.json(), qui);
+    const r = await env.COFFRE.get(env.COFFRE.idFromName('coffre')).operer(op, await request.json(), local ? 'local' : qui);
     return Response.json(r.corps, { status: r.statut });
   },
 };

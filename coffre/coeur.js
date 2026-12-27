@@ -1,5 +1,5 @@
 // Coffre des licences : logique commune (Node pour les tests, Cloudflare en ligne).
-//  - seule l'adresse de l'administrateur, prouvée par Cloudflare Access et vérifiée par le coffre, est acceptée,
+//  - seules les adresses de l'administrateur, prouvées par Cloudflare Access et vérifiées par le coffre, sont acceptées,
 //    depuis n'importe quel appareil, navigateur ou lieu ;
 //  - une licence n'est signée que pour une commande payée, avec la durée et la quantité de la commande ;
 //  - les clés sortent une par une, séparées d'un délai fixe, chacune avec sa date et son heure exactes (horloge du serveur) ;
@@ -13,11 +13,12 @@ const b64u = (o) => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/
 export const heure = (t) => { const [j, h] = new Date(t).toISOString().split('T'); return `${j.split('-').reverse().join('/')} à ${h.slice(0, 8)}`; };
 
 /** Dépendances : store { get, put, delete, list(prefixe) → [[clé, valeur]] }, now(), lireCommande(ref), signer(nomCle, texte) → base64url, aCle(nomCle), alerter(texte). */
-export function creerCoffre({ store, now, lireCommande, signer, aCle, alerter, reglages: { admin, limite = 20, delai = 60e3 } }) {
+export function creerCoffre({ store, now, lireCommande, signer, aCle, alerter, reglages: { admins, limite = 20, delai = 60e3 } }) {
+  const permis = String(admins || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
   const nomLicence = (ref, logiciel) => `lic:${ref}:${logiciel}`;
   function exigerAdmin(qui) {
-    if (!admin) throw new Refus('Le coffre n’est pas encore configuré.', 503);
-    if (!qui || String(qui).toLowerCase() !== String(admin).toLowerCase()) throw new Refus('Ce compte ne peut pas créer de licence.', 403);
+    if (!permis.length) throw new Refus('Le coffre n’est pas encore configuré.', 503);
+    if (!permis.includes(String(qui || '').toLowerCase())) throw new Refus('Ce compte ne peut pas créer de licence.', 403);
   }
   async function commandePayee(ref) {
     const c = /^CMD-[\w-]{4,40}$/.test(String(ref)) ? await lireCommande(ref) : null; if (!c) throw new Refus('Commande introuvable.', 404);

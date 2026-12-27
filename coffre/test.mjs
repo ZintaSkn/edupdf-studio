@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('OK   ' + m); };
 const refuse = async (p, statut, m) => { let e; try { await p; } catch (x) { e = x; } ok(e && e.statut === statut, `${m} : ${e ? e.message : 'accepté !'}`); };
 
-const MOI = 'admin@zinta.test', cles = { CLE_SKNEDU: crypto.generateKeyPairSync('ed25519'), CLE_SKNIA: crypto.generateKeyPairSync('ed25519') };
+const MOI = 'admin@zinta.test', MOI2 = 'admin2@autre.test', cles = { CLE_SKNEDU: crypto.generateKeyPairSync('ed25519'), CLE_SKNIA: crypto.generateKeyPairSync('ed25519') };
 const cmd = (ref, x = {}) => ({ ref, statut: 'payee', nom: 'Aïcha Koné', org: '', email: 'prof@ecole.ci', articles: [{ id: 'offre:ens-1a', nom: 'Enseignant', prix: 15000, qte: 1 }], total: 15000, montant: 15000, ...x });
 const { OFFRES } = await import('../tools/pages-functions/lib/prix.js'), ecole = OFFRES.find((o) => o.parPoste);
 const A = 'CMD-20261227-AAAA', B = 'CMD-20261227-BBBB', ECOLE = 'CMD-20261227-ECOLE', IA = 'CMD-20261227-IADT', T0 = Date.parse('2026-12-27T10:00:07.250Z');
@@ -18,7 +18,7 @@ for (const c of [cmd(A), cmd(B), cmd('CMD-20261227-RECU', { statut: 'recue' }), 
   cmd(ECOLE, { org: 'Lycée X', articles: [{ id: 'offre:' + ecole.id, nom: 'École', prix: 7000, qte: 12 }], total: 84000, montant: 84000 }), cmd(IA, { articles: [{ id: 'logiciel:sknia-detector', nom: 'SknIADetector', prix: 3000, qte: 1 }], total: 3000, montant: 3000 })]) commandes.set(c.ref, c);
 const nouveau = (r = {}, actives = Object.keys(cles)) => { const m = new Map(); return creerCoffre({ store: { get: async (k) => structuredClone(m.get(k)), put: async (k, v) => void m.set(k, structuredClone(v)), delete: async (k) => m.delete(k), list: async (p) => [...m].filter(([k]) => k.startsWith(p)).map((x) => structuredClone(x)) },
   now: () => t, lireCommande: async (ref) => structuredClone(commandes.get(ref)), aCle: (k) => actives.includes(k), signer: async (k, s) => crypto.sign(null, Buffer.from(s), cles[k].privateKey).toString('base64url'), alerter: async (x) => void alertes.push(x),
-  reglages: { admin: MOI, limite: 20, delai: 60e3, ...r } }); };
+  reglages: { admins: `${MOI}, ${MOI2}`, limite: 20, delai: 60e3, ...r } }); };
 const lire = (cle) => JSON.parse(Buffer.from(cle.split('.')[1], 'base64url'));
 const prep = (co, ref = A, logiciel = 'sknedu', postes, qui = MOI) => co.preparer({ ref, logiciel, postes }, qui);
 const creer = async (co, ...x) => { const q = await prep(co, ...x); return { ...await co.creer({ accord: q.accord }, MOI), q }; };
@@ -29,13 +29,14 @@ let c = nouveau();
 for (const qui of ['', null, undefined, 'autre@zinta.test', 'admin@zinta.test.pirate.test']) { await refuse(prep(c, A, 'sknedu', undefined, qui ?? ''), 403, `compte « ${qui} », préparer`); }
 await refuse(c.etat({}, 'autre@zinta.test'), 403, 'autre compte, état'); await refuse(revoir(c, A, 'sknedu', 'autre@zinta.test'), 403, 'autre compte, revoir');
 { const q = await prep(c); await refuse(c.creer({ accord: q.accord }, 'autre@zinta.test'), 403, 'autre compte, créer'); }
-await refuse(prep(nouveau({ admin: '' })), 503, 'coffre sans adresse configurée');
+await refuse(prep(nouveau({ admins: ' , ' })), 503, 'coffre sans adresse configurée');
+{ const x = nouveau(), q = await prep(x, A, 'sknedu', undefined, MOI2); await x.creer({ accord: q.accord }, MOI2); ok((await revoir(x, A, 'sknedu', MOI)).cles[0] === (await revoir(x, A, 'sknedu', MOI2)).cles[0], 'les deux adresses : l’une crée, l’autre revoit la même clé'); await refuse(prep(x, B, 'sknedu', undefined, `${MOI}, ${MOI2}`), 403, 'liste d’adresses à la place d’une adresse'); }
 ok((await prep(c, A, 'sknedu', undefined, 'Admin@Zinta.test')).nb === 1, 'majuscules de l’adresse ignorées');
 { // jeton Cloudflare Access : vérifié par le coffre lui-même
-  const k = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), autre = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), env = { ACCESS_EQUIPE: 'essai', ACCESS_AUD: 'aud', ADMIN_EMAILS: MOI };
+  const k = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), autre = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), env = { ACCESS_EQUIPE: 'essai', ACCESS_AUD: 'aud', ADMIN_EMAILS: `${MOI}, ${MOI2}` };
   const u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), jeton = (x = {}, cle = k) => { const d = u({ alg: 'RS256', kid: '1' }) + '.' + u({ iss: 'https://essai.cloudflareaccess.com', aud: ['aud'], exp: Date.now() / 1000 + 600, email: MOI, ...x }); return d + '.' + crypto.sign('sha256', Buffer.from(d), cle.privateKey).toString('base64url'); };
   const qui = (j, a = {}) => administrateur(new Request('https://coffre/', { headers: { 'Cf-Access-Jwt-Assertion': j, ...a } }), env, async () => Response.json({ keys: [{ kid: '1', ...k.publicKey.export({ format: 'jwk' }) }] }));
-  ok(await qui(jeton()) === MOI && await qui(jeton(), { 'user-agent': 'Téléphone', 'cf-connecting-ip': '203.0.113.9' }) === MOI, 'même compte accepté depuis tout appareil et tout lieu');
+  ok(await qui(jeton({ email: MOI2 })) === MOI2 && await qui(jeton()) === MOI && await qui(jeton(), { 'user-agent': 'Téléphone', 'cf-connecting-ip': '203.0.113.9' }) === MOI, 'même compte accepté depuis tout appareil et tout lieu');
   ok(!await qui(jeton({ email: 'autre@zinta.test' })) && !await qui(jeton({ exp: 1 })) && !await qui(jeton({ aud: ['x'] })) && !await qui(jeton({}, autre)) && !await qui(''), 'jeton d’un autre compte, expiré, d’une autre application, falsifié ou absent : refusé');
 }
 

@@ -54,7 +54,7 @@ Une commande annulée peut être supprimée définitivement, par exemple si un c
 Le dossier `coffre/` est un service Cloudflare séparé, sans adresse publique. Seul l'espace admin peut l'appeler. Il garde les clés
 de signature en ligne, une par logiciel, différentes de la clé principale qui reste sur le PC.
 
-- **Une seule adresse** (`ADMIN_EMAIL`) peut créer ou revoir une licence, depuis n'importe quel ordinateur, téléphone, navigateur ou
+- **Seules les adresses autorisées** (`ADMIN_EMAILS`), l'une ou l'autre, peuvent créer ou revoir une licence, depuis n'importe quel ordinateur, téléphone, navigateur ou
   lieu. Le coffre vérifie lui-même la connexion Cloudflare Access ; aucun appareil n'est à enregistrer.
 - **Date et heure exactes** : chaque clé contient l'instant de sa création (champ `creee`), donné par l'horloge du serveur et
   affiché en heure d'Abidjan. L'heure de l'appareil utilisé ne compte pas.
@@ -72,10 +72,10 @@ de passe unique et la validation en deux étapes. Sur un appareil partagé, touj
 **Mise en service**, seulement quand une version publiée des logiciels et du service `server/` accepte les nouvelles clés publiques :
 
 1. `node coffre/creer-cles.mjs <dossier-prive>` sur le PC du vendeur, puis intégrer les clés publiques affichées aux logiciels.
-2. Depuis `coffre/` : `npx wrangler@4 secret put` pour `ACCESS_EQUIPE`, `ACCESS_AUD` (les mêmes que le site), `ADMIN_EMAIL`,
+2. Depuis `coffre/` : `npx wrangler@4 secret put` pour `ACCESS_EQUIPE`, `ACCESS_AUD` (les mêmes que le site), `ADMIN_EMAILS`,
    `CLE_SKNEDU`, `CLE_SKNIA` et `ALERTE_EMAIL` (adresse vérifiée dans Email Routing). Sans la clé d'un logiciel, l'admin affiche
    l'ancienne méthode, sur le PC.
-3. Autoriser la même adresse dans la règle **Allow** de Cloudflare Access et dans `ADMIN_EMAILS` du site.
+3. Autoriser les mêmes adresses dans la règle **Allow** de Cloudflare Access et dans `ADMIN_EMAILS` du site.
 
 Clé volée : supprimer le secret du logiciel concerné (la création s'arrête aussitôt), créer une autre clé, puis publier une version
 qui n'accepte plus l'ancienne. Ajouter un logiciel : une entrée dans `coffre/produits.js`. Tests : `node coffre/test.mjs`.
