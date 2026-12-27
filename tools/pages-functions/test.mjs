@@ -144,6 +144,17 @@ ok((await admin('commandes/' + pa.ref, 'DELETE')).status === 200 && !(await une(
 let der; for (let i = 0; i < 21; i++) der = (await cmd({ ...pa, ref: 'CMD-20261223-SER' + (100 + i) })).status;
 ok(der === 429, 'commandes en série : bloquées');
 
+// Coffre des licences (service séparé, simulé ici ; ses propres tests : coffre/test.mjs)
+{
+  ok((await (await admin('etat', 'GET')).json()).coffre === null && (await admin('coffre/preparer', 'POST', {})).status === 503, 'coffre absent : admin utilisable, création refusée');
+  const vus = [], avec = { ...local, COFFRE: { async fetch(u, o) { vus.push(new URL(u).pathname + o.body); return u.endsWith('/creer') ? Response.json({ nom: 'SknEDU-studio', ref: 'CMD-X', cles: ['SKN1.secret'] }) : Response.json({ erreur: 'non' }, { status: 403 }); } } };
+  const co = (op, h = {}, e = avec) => appel(e, '/api/admin/coffre/' + op, { m: 'POST', c: { a: 1 }, h: { origin: O, 'x-zinta': '1', ...h } });
+  ok((await co('creer', { origin: 'https://pirate.test' })).status === 403 && (await co('etat')).status === 404 && !vus.length, 'coffre : autre site et opération inconnue refusés');
+  ok((await appel({ ...avec, ADMIN_LOCAL: undefined }, '/api/admin/coffre/creer', { m: 'POST', c: {}, h: { origin: O, 'x-zinta': '1' } })).status === 401 && !vus.length, 'coffre : injoignable sans connexion');
+  ok((await co('preparer')).status === 403 && (await co('creer')).status === 200 && vus.length === 2, 'coffre : réponses et refus transmis');
+  const j = JSON.stringify((await (await admin('etat', 'GET')).json()).journal); ok(j.includes('licence créée') && !j.includes('SKN1.'), 'licence créée : notée au journal, sans la clé');
+}
+
 // 7. Panne de la base : la page fixe reste servie
 const muet = console.error; console.error = () => {};
 r = await traiter({ env: {}, next: async () => new Response('PAGE FIXE', { headers: { 'content-type': 'text/html' } }), request: new Request(V + '/bio/') });

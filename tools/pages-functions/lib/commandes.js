@@ -1,5 +1,5 @@
 // Registre des commandes : enregistrement depuis le site, suivi par l'administrateur.
-// Les prix envoyés par le navigateur ne font jamais foi : le total est recalculé ici. Les licences sont signées sur le PC du vendeur, jamais ici.
+// Les prix envoyés par le navigateur ne font jamais foi : le total est recalculé ici. Les licences sont signées sur le PC du vendeur ou par le coffre (dossier coffre/), jamais ici.
 import { Refus, texte, ligne, montant, nouvelId, empreinteDe, noter } from './contenus.js';
 import { ARTICLES, OFFRES } from './prix.js';
 

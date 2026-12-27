@@ -18,9 +18,17 @@ async function corps(request, max = 40000) {
 }
 const memeSite = (request, url) => request.headers.get('origin') === url.origin;
 
+/** Coffre des licences : service séparé, sans adresse publique. Absent ou en panne, l'admin reste utilisable (null). */
+async function coffre(env, op, c = {}) {
+  if (!env.COFFRE) throw new C.Refus('La création en ligne n’est pas activée.', 503);
+  const r = await env.COFFRE.fetch('https://coffre/' + op, { method: 'POST', body: JSON.stringify(c) }), o = await r.json();
+  if (!r.ok) throw new C.Refus(o.erreur || 'Le coffre ne répond pas.', r.status); return o;
+}
+const etatCoffre = (env) => coffre(env, 'etat').catch(() => null);
+
 async function apiAdmin(request, env, url, qui) {
   const m = request.method, p = url.pathname.slice('/api/admin/'.length).split('/'), db = env.DB;
-  if (m === 'GET' && p[0] === 'etat') return json({ qui, ...(await C.lireAdmin(db)), commandes: (await K.lire(db).all()).results.map(K.versCommande) });
+  if (m === 'GET' && p[0] === 'etat') { const [contenus, commandes, cof] = await Promise.all([C.lireAdmin(db), K.lire(db).all(), etatCoffre(env)]); return json({ qui, ...contenus, commandes: commandes.results.map(K.versCommande), coffre: cof }); }
   if (m === 'GET') return json({ erreur: 'Adresse inconnue.' }, 404);
   // modifications : seulement depuis la page admin du site (protection contre les pages tierces)
   if (!memeSite(request, url) || request.headers.get('x-zinta') !== '1') return json({ erreur: 'Demande refusée.' }, 403);
@@ -39,6 +47,11 @@ async function apiAdmin(request, env, url, qui) {
     if (m === 'POST' && !p[1]) return json(await K.ajouter(db, qui, await corps(request)));
     if (m === 'PUT' && p[1]) { await K.suivre(db, qui, p[1], await corps(request)); return ok; }
     if (m === 'DELETE' && p[1]) { await K.supprimer(db, qui, p[1]); return ok; }
+  }
+  if (p[0] === 'coffre' && m === 'POST' && ['defi', 'enroler', 'retirer', 'preparer', 'creer'].includes(p[1])) {
+    const o = await coffre(env, p[1], await corps(request));
+    const note = { enroler: ['appareil de confirmation ajouté', o.nom], retirer: ['appareil de confirmation retiré', o.nom], creer: [o.deja ? 'clé de licence revue' : 'licence créée', `${o.nom}, ${o.ref}`] }[p[1]];
+    if (note) await C.noter(db, qui, note[0], note[1], o.ref || '').run(); return json(o);
   }
   if (p[0] === 'medias') {
     if (m === 'POST' && !p[1]) return json(await C.creerMedia(db, await corps(request)));

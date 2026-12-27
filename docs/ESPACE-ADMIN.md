@@ -49,6 +49,29 @@ ou un menu change.
 Le total est recalculé par le serveur avec les prix officiels ; un prix différent affiché au client est signalé en rouge.
 Une commande annulée peut être supprimée définitivement, par exemple si un client demande l'effacement de ses données.
 
+## Licences créées en ligne (coffre)
+
+Le dossier `coffre/` est un service Cloudflare séparé, sans adresse publique. Seul l'espace admin peut l'appeler. Il garde les clés
+de signature en ligne, une par logiciel, différentes de la clé principale qui reste sur le PC. Il refuse de signer sans :
+
+- une commande payée, au montant complet ; la durée et la quantité viennent de la commande ;
+- la confirmation d'un appareil enregistré (empreinte, visage ou code), vérifiée par le coffre pour cette licence précise ;
+- moins de 20 commandes livrées dans les 24 heures (`LIMITE_JOUR`).
+
+Une commande ne donne ses licences qu'une fois ; « Revoir la clé » redonne la même, avec une nouvelle confirmation. Enregistrer ou
+retirer un appareil demande le code du coffre, gardé hors ligne. Chaque opération est notée au journal et envoyée par e-mail.
+Le coffre garde le contenu des licences créées (nom, e-mail ou code du poste), même si la commande est ensuite supprimée.
+
+**Mise en service**, seulement quand une version publiée des logiciels et du service `server/` accepte les nouvelles clés publiques :
+
+1. `node coffre/creer-cles.mjs <dossier-prive>` sur le PC du vendeur, puis intégrer les clés publiques affichées aux logiciels.
+2. Depuis `coffre/` : `npx wrangler@4 secret put` pour `CODE_COFFRE`, `CLE_SKNEDU`, `CLE_SKNIA` et `ALERTE_EMAIL` (adresse vérifiée
+   dans Email Routing). Sans la clé d'un logiciel, l'admin affiche l'ancienne méthode, sur le PC.
+3. Dans l'admin, onglet « Commandes » : « Enregistrer cet appareil », sur le PC puis sur le téléphone.
+
+Clé volée : supprimer le secret du logiciel concerné (la création s'arrête aussitôt), créer une autre clé, puis publier une version
+qui n'accepte plus l'ancienne. Ajouter un logiciel : une entrée dans `coffre/produits.js`. Tests : `node coffre/test.mjs`.
+
 ## Essai sur ce PC
 
 Créer `tools/pages-functions/.dev.vars` avec `ADMIN_LOCAL=oui` (ignoré par Git, sans effet hors de `localhost`), puis depuis
