@@ -50,7 +50,7 @@ async function apiAdmin(request, env, url, qui) {
   }
   if (p[0] === 'coffre' && m === 'POST' && ['preparer', 'creer', 'revoir'].includes(p[1])) {
     const o = await coffre(env, request, p[1], await corps(request));
-    const note = { creer: ['création de licence demandée', `${o.nom}, ${o.ref}, ${o.total} clé(s)`], revoir: ['clé de licence affichée', `${o.nom}, ${o.ref}`] }[p[1]];
+    const note = { creer: [o.remplacee ? 'remplacement de licence demandé' : 'création de licence demandée', `${o.nom}, ${o.ref}, ${o.total} clé(s)`], revoir: ['clé de licence affichée', `${o.nom}, ${o.ref}`] }[p[1]];
     if (note) await C.noter(db, qui, note[0], note[1], o.ref || '').run(); return json(o);
   }
   if (p[0] === 'medias') {

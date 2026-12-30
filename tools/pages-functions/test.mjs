@@ -116,10 +116,10 @@ ok((await appel(env, '/api/commentaires', { m: 'POST', c: '{', h: { origin: V } 
 // 6. Commandes
 const cmd = (c, h = {}) => appel(env, '/api/commandes', { m: 'POST', c, h: { origin: V, 'cf-connecting-ip': '198.51.100.1', ...h } }, V);
 const cmds = async () => (await (await admin('etat', 'GET')).json()).commandes, une = async (ref) => (await cmds()).find((c) => c.ref === ref);
-const pa = { ref: 'CMD-20261223-ABC234', nom: 'Awa', tel: '0506070809', postes: ['1A2B-3C4D-5E6F-7A8B'], articles: [{ id: 'logiciel:sknia-detector', nom: 'x', prix: 1, qte: 2 }, { id: 'zz:libre', nom: 'Cahiers', prix: 0, qte: 12 }] };
+const pa = { ref: 'CMD-20261223-ABC234', nom: 'Awa', tel: '0506070809', postes: ['1A2B-3C4D-5E6F-7A8B', 'AB2B-3C4D-5E6F-7A8B'], articles: [{ id: 'logiciel:sknia-detector', nom: 'x', prix: 1, qte: 2 }, { id: 'zz:libre', nom: 'Cahiers', prix: 0, qte: 12 }] };
 ok((await cmd(pa, { origin: 'https://pirate.test' })).status === 403, 'commande envoyée par un autre site : 403');
 ok((await cmd(pa)).status === 200, 'commande du panier enregistrée');
-let k = await une(pa.ref);
+let k = await une(pa.ref); ok(k.postes.join() === 'AB2B-3C4D-5E6F-7A8B', 'code d’exemple retiré de la commande');
 ok(k.total === 6000 && k.devis === 1 && k.articles[0].vu === 1 && k.articles[0].nom.startsWith('SknIADetector') && k.statut === 'recue', 'prix recalculé par le serveur, prix falsifié signalé');
 ok(!('empreinte' in k) && !JSON.stringify(k).includes('198.51.100'), 'commande : adresse IP jamais renvoyée');
 ok((await cmd({ ...pa, nom: 'Pirate' }, { 'cf-connecting-ip': '198.51.100.7' })).status === 409 && (await une(pa.ref)).nom === 'Awa', 'commande non modifiable par un autre visiteur');

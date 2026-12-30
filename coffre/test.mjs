@@ -44,7 +44,7 @@ ok((await prep(c, A, 'sknedu', undefined, 'Admin@Zinta.test')).nb === 1, 'majusc
 for (const [ref, s, m] of [['CMD-20261227-RECU', 409, 'commande non payée'], ['CMD-20261227-PEU', 409, 'montant insuffisant'], ['CMD-20261227-FAUX', 400, 'offre inventée'], ['CMD-20261227-RIEN', 404, 'commande inconnue'], [IA, 400, 'mauvais logiciel']]) await refuse(prep(c, ref), s, m);
 await refuse(prep(c, A, 'constructor'), 400, 'logiciel inventé');
 await refuse(prep(nouveau({}, ['CLE_SKNIA'])), 503, 'logiciel sans clé : désactivé');
-for (const postes of [[], ['1A2B'], ['1A2B-3C4D-5E6F-7A8B', '1A2B-3C4D-5E6F-7A8C']]) await refuse(prep(c, IA, 'sknia', postes), 400, 'SknIADetector, codes de poste');
+for (const postes of [[], ['1A2B'], ['1A2B-3C4D-5E6F-7A8B'], ['AB2B-3C4D-5E6F-7A8B', '1A2B-3C4D-5E6F-7A8C']]) await refuse(prep(c, IA, 'sknia', postes), 400, 'SknIADetector, codes de poste');
 
 // 3. Accord à usage unique
 await refuse(c.creer({ accord: 'inconnu' }, MOI), 409, 'accord inventé');
@@ -62,13 +62,27 @@ ok(lire(v1.cles[0]).creee === '2026-12-27T10:00:07.250Z' && lire(v1.cles[0]).iss
 t += 1000; const o2 = await creer(c, B); ok(o2.nb === 0 && o2.prochaine === T0 + 60e3, 'autre commande une seconde après : mise en attente'); await refuse(revoir(c, B), 409, 'clé en attente non visible');
 t = T0 + 59999; await c.avancer(); ok((await c.etat({}, MOI)).emises.find((x) => x.ref === B).nb === 0, '59,999 s : toujours rien');
 t = T0 + 60e3; await c.avancer(); await c.avancer(); ok((await revoir(c, B)).heures[0] === T0 + 60e3, '60 s : deuxième clé créée');
-t += 5000; await creer(c, IA, 'sknia', ['1a2b-3c4d-5e6f-7a8b']); const oe = await creer(c, ECOLE); ok(oe.nb === 0 && oe.total === 12, 'école : 12 clés en file, après la commande précédente');
+t += 5000; await creer(c, IA, 'sknia', ['ab2b-3c4d-5e6f-7a8b']); const oe = await creer(c, ECOLE); ok(oe.nb === 0 && oe.total === 12, 'école : 12 clés en file, après la commande précédente');
 { let tours = 0; for (let p; (p = await c.prochaine()) !== null; tours++) { t = p; await Promise.all([c.avancer()]); await c.avancer(); } ok(tours === 13, 'treize clés, treize créations séparées'); }
 const e = await revoir(c, ECOLE), i = await revoir(c, IA, 'sknia'), toutes = [...v1.heures, ...(await revoir(c, B)).heures, ...i.heures, ...e.heures].sort((a, b) => a - b);
 ok(e.cles.length === 12 && new Set(e.cles).size === 12, 'école : 12 licences différentes'); ok(toutes.length === 15 && toutes.every((x, k) => !k || x - toutes[k - 1] >= 60e3), 'jamais deux clés à moins de 60 secondes, toutes commandes confondues');
-t = Date.parse('2026-12-27T23:59:30Z'); { const x = nouveau(); await creer(x, A); await creer(x, IA, 'sknia', ['1A2B-3C4D-5E6F-7A8B']); t = await x.prochaine(); await x.avancer(); const l = lire((await revoir(x, IA, 'sknia')).cles[0]); ok(l.emise === '2026-12-28' && l.expire === '2027-12-28', 'clé créée après minuit : datée du bon jour'); }
+t = Date.parse('2026-12-27T23:59:30Z'); { const x = nouveau(); await creer(x, A); await creer(x, IA, 'sknia', ['AB2B-3C4D-5E6F-7A8B']); t = await x.prochaine(); await x.avancer(); const l = lire((await revoir(x, IA, 'sknia')).cles[0]); ok(l.emise === '2026-12-28' && l.expire === '2027-12-28', 'clé créée après minuit : datée du bon jour'); }
 { const x = nouveau(); await creer(x, ECOLE); t = await x.prochaine(); await x.avancer(); commandes.get(ECOLE).statut = 'annulee'; t = await x.prochaine(); await x.avancer(); const s = (await x.etat({}, MOI)).emises[0]; ok(s.nb === 2 && s.arret && await x.prochaine() === null, 'commande annulée en cours : la suite s’arrête'); await refuse(revoir(x, ECOLE), 409, 'commande annulée : clés non affichées'); commandes.get(ECOLE).statut = 'payee'; }
 { const x = nouveau({ limite: 1 }); await creer(x, A); t += 61e3; const q = await prep(x, B); await refuse(x.creer({ accord: q.accord }, MOI), 429, 'limite par jour'); ok((await revoir(x)).cles.length === 1, 'limite atteinte : une clé déjà créée reste consultable'); t += 864e5; ok((await creer(x, B)).nb === 1, 'limite levée le lendemain'); }
+
+// Remplacement : une seule fois, même échéance, autre poste
+{ const x = nouveau(), P1 = 'AAAA-0000-1111-2222', P2 = 'BBBB-0000-1111-2222', R = (postes, logiciel = 'sknia', ref = IA, qui = MOI) => x.preparer({ ref, logiciel, postes, remplacer: true }, qui); t = T0;
+  await refuse(R([P2]), 409, 'remplacer avant toute création'); await creer(x, IA, 'sknia', [P1]); const v = await revoir(x, IA, 'sknia'); ok((await x.etat({}, MOI)).emises[0].remplacable, 'licence remplaçable');
+  await refuse(R([P1]), 400, 'même poste'); await refuse(R(['1A2B-3C4D-5E6F-7A8B']), 400, 'code d’exemple'); await refuse(R([P2], 'sknia', IA, 'autre@zinta.test'), 403, 'autre compte, remplacer');
+  t += 40 * 864e5; const q = await R([P2]), q2 = await R([P2]); ok(q.resume.includes('27/12/2027') && q.resume.includes(P2), 'résumé : échéance d’origine et nouveau poste');
+  commandes.get(IA).statut = 'annulee'; await refuse(x.creer({ accord: q2.accord }, MOI), 409, 'remplacement d’une commande annulée'); commandes.get(IA).statut = 'payee';
+  const q3 = await R([P2]), o = await x.creer({ accord: q.accord }, MOI), w = await revoir(x, IA, 'sknia'), l = lire(w.cles[0]); ok(o.nb === 1 && o.remplacee && !o.remplacable && w.cles[0] !== v.cles[0], 'nouvelle clé créée');
+  ok(l.expire === lire(v.cles[0]).expire && l.emise === '2027-02-05' && l.postes.join() === P2 && l.ref === IA + '-R1' && w.message.includes('nouvelle clé'), 'échéance inchangée, nouveau poste, nouvelle date de création');
+  await refuse(R([P1]), 409, 'deuxième remplacement'); await refuse(x.creer({ accord: q3.accord }, MOI), 409, 'deuxième remplacement déjà préparé'); ok(alertes.at(-2).startsWith('Licence de remplacement créée'), 'remplacement signalé');
+  t += 61e3; await creer(x, A); await refuse(R(undefined, 'sknedu', A), 400, 'SknEDU-studio : pas de remplacement'); }
+{ const x = nouveau(); t = T0; await creer(x, IA, 'sknia', ['AAAA-0000-1111-2222']); const v = (await revoir(x, IA, 'sknia')).cles[0], q = await x.preparer({ ref: IA, logiciel: 'sknia', postes: ['BBBB-0000-1111-2222'], remplacer: true }, MOI), o = await x.creer({ accord: q.accord }, MOI); ok(o.nb === 0 && o.prochaine === T0 + 60e3, 'remplacement : même délai de 60 secondes');
+  commandes.get(IA).statut = 'annulee'; t += 60e3; await x.avancer(); commandes.get(IA).statut = 'payee'; const e1 = (await x.etat({}, MOI)).emises[0]; ok((await revoir(x, IA, 'sknia')).cles[0] === v && e1.remplacable, 'remplacement interrompu : la première licence revient'); }
+{ const x = nouveau({ limite: 1 }); t = T0; await creer(x, IA, 'sknia', ['AAAA-0000-1111-2222']); t += 61e3; const q = await x.preparer({ ref: IA, logiciel: 'sknia', postes: ['BBBB-0000-1111-2222'], remplacer: true }, MOI); await refuse(x.creer({ accord: q.accord }, MOI), 429, 'remplacement compté dans la limite du jour'); t += 400 * 864e5; await refuse(x.preparer({ ref: IA, logiciel: 'sknia', postes: ['BBBB-0000-1111-2222'], remplacer: true }, MOI), 409, 'licence expirée non remplaçable'); }
 
 // 5. Relecture par les vrais contrôles
 const pub = (k) => cles[k].publicKey.export({ type: 'spki', format: 'pem' });

@@ -63,6 +63,10 @@ de signature en ligne, une par logiciel, différentes de la clé principale qui 
 - **Commande payée**, au montant complet ; la durée et la quantité viennent de la commande. Une commande annulée arrête la suite.
 - Au plus 20 commandes livrées dans les 24 heures (`LIMITE_JOUR`), chacune une seule fois ; « Revoir la clé » redonne la même.
 
+**Mauvais code de poste ou nouvel ordinateur (SknIADetector)** : « Remplacer la licence », dans la commande, crée une nouvelle clé pour un
+autre poste. Une seule fois par commande, avec la même échéance. L'ancienne clé reste valable sur son ordinateur, car le logiciel
+fonctionne sans Internet. Le code d'exemple des anciens formulaires est refusé.
+
 Chaque demande et chaque affichage de clé sont notés au journal et signalés par e-mail. Le coffre garde le contenu des licences
 créées (nom, e-mail ou code du poste), même si la commande est ensuite supprimée.
 

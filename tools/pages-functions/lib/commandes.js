@@ -8,7 +8,8 @@ const refuser = (m, s) => { throw new Refus(m, s); };
 const REF = /^CMD-\d{8}-[A-Z0-9]{4,12}$/, POSTE = /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/, EMAIL = /^[^\s@<>()[\]\\,;:"']{1,64}@[^\s@<>()[\]\\,;:"']{1,180}\.[a-z]{2,}$/i;
 const b64u = (o) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const courriel = (v) => { const s = ligne(v, 254, 'E-mail').toLowerCase(); if (s && !EMAIL.test(s)) refuser('Adresse e-mail invalide.'); return s; };
-const lesPostes = (v) => { const l = [...new Set((Array.isArray(v) ? v : []).map((x) => String(x).toUpperCase()))]; if (l.length > 100 || l.some((x) => !POSTE.test(x))) refuser('Code du poste invalide.'); return l; };
+const lesPostes = (v) => { const l = [...new Set((Array.isArray(v) ? v : []).map((x) => String(x).toUpperCase()))].filter((x) => x !== '1A2B-3C4D-5E6F-7A8B'); // exemple des anciens formulaires, jamais un vrai poste
+  if (l.length > 100 || l.some((x) => !POSTE.test(x))) refuser('Code du poste invalide.'); return l; };
 const quantite = (v) => { const n = Number(v); if (!Number.isInteger(n) || n < 1 || n > 999) refuser('Quantité invalide.'); return n; };
 
 /** Code « SKNC.… » de SknEDU-studio : relu, comparé aux offres, puis réécrit avec les seules valeurs vérifiées. */
