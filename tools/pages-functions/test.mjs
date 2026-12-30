@@ -212,7 +212,15 @@ ok(der === 429, 'commandes en série : bloquées');
   ok((await en({ action: 'deverrouiller', confirme: 'autre' })).status === 400 && (await en({ action: 'deverrouiller', confirme: N })).status === 200 && !(await lu()).verrou, 'déverrouillage : seulement en retapant le numéro');
 }
 
-// 9. Panne de la base : la page fixe reste servie
+// 9. Alertes par e-mail (service séparé ; ses propres tests : alertes/test.mjs)
+{
+  const vus = [], file = [], poster = (ALERTES) => traiter({ env: { ...env, ALERTES }, next: async () => new Response(''), attendre: (p) => file.push(p), request: new Request(V + '/api/commentaires', { method: 'POST', headers: { origin: V, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.' + file.length }, body: JSON.stringify({ section: 'sante', nom: 'Awa', texte: 'Bonjour', site: '' }) }) });
+  ok((await poster({ fetch: async (u, o) => { vus.push([u, o.body]); return new Response(null, { status: 204 }); } })).status === 200 && vus.length === 1 && vus[0][1] === undefined, 'nouveau commentaire : service d’alertes prévenu, sans donnée du client');
+  const muet = console.error; console.error = () => {}; const r2 = await poster({ fetch: async () => { throw new Error('panne'); } }); await Promise.all(file); console.error = muet;
+  ok(r2.status === 200, 'service d’alertes en panne : le visiteur ne voit rien');
+}
+
+// 10. Panne de la base : la page fixe reste servie
 const muet = console.error; console.error = () => {};
 r = await traiter({ env: {}, next: async () => new Response('PAGE FIXE', { headers: { 'content-type': 'text/html' } }), request: new Request(V + '/bio/') });
 console.error = muet;

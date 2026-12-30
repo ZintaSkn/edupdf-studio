@@ -1,0 +1,23 @@
+# Alertes par e-mail au vendeur (docs/ESPACE-ADMIN.md). Publié par tools/publier-site.js, avant le site qui s'y relie.
+# Aucune adresse publique : seuls la liaison ALERTES du site et le minuteur l'appellent.
+name = "zinta-alertes"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zinta-contenus"
+database_id = "09f1b04e-ece0-43e8-a3f6-d62dce6ba8d4"
+
+[[send_email]]
+name = "COURRIER"
+
+[vars]
+DE = "alertes@zintaservices.com"
+
+# Secret (jamais ici) : ALERTE_EMAIL, l'adresse du vendeur. Sans elle, rien n'est envoyé ni marqué comme signalé.

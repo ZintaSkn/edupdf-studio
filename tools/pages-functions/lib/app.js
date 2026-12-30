@@ -108,17 +108,23 @@ async function page(request, env, url, suite) {
   const s = new Response(n.body, n); s.headers.delete('etag'); s.headers.delete('content-length'); s.headers.set('Cache-Control', 'no-cache'); return s;
 }
 
-export async function traiter({ request, env, next }) {
+/** Prévient le service d'alertes, sans faire attendre le client. Une panne ne bloque rien : son minuteur rattrape. */
+function signaler(env, attendre) {
+  if (!env.ALERTES || !attendre) return;
+  attendre(env.ALERTES.fetch('https://alertes/nouveau', { method: 'POST' }).catch((e) => console.error('alerte', e && e.message)));
+}
+
+export async function traiter({ request, env, next, attendre }) {
   const url = new URL(request.url), c = url.pathname;
   try {
     if (c.startsWith('/medias/')) return ['GET', 'HEAD'].includes(request.method) ? proteger(await C.servirMedia(env.MEDIAS, c, request)) : proteger(json({ erreur: 'Méthode refusée.' }, 405));
     if (c === '/api/commentaires' && request.method === 'POST') {
       if (!memeSite(request, url)) return proteger(json({ erreur: 'Demande refusée.' }, 403));
-      await C.commenter(env.DB, await corps(request, 8000), request.headers.get('cf-connecting-ip') || ''); return proteger(json({ ok: true }));
+      await C.commenter(env.DB, await corps(request, 8000), request.headers.get('cf-connecting-ip') || ''); signaler(env, attendre); return proteger(json({ ok: true }));
     }
     if (c === '/api/commandes' && request.method === 'POST') {
       if (!memeSite(request, url)) return proteger(json({ erreur: 'Demande refusée.' }, 403));
-      await K.commander(env.DB, await corps(request, 30000), request.headers.get('cf-connecting-ip') || ''); return proteger(json({ ok: true }));
+      await K.commander(env.DB, await corps(request, 30000), request.headers.get('cf-connecting-ip') || ''); signaler(env, attendre); return proteger(json({ ok: true }));
     }
     if (c === '/api/recherche' && request.method === 'GET') return proteger(json(R.indexRecherche(await S.appliquer(env.DB, await C.lirePublic(env.DB)), url.searchParams.get('lang') === 'en' ? 'en' : 'fr')));
     if (c === '/admin' || c.startsWith('/admin/') || c.startsWith('/api/admin/')) {

@@ -107,3 +107,12 @@ Tests automatiques : `node tools/pages-functions/test.mjs`.
 ## Entreprise (RCCM)
 
 Le RCCM et le siège s'affichent dans les mentions légales et les conditions de vente seulement après « Verrouiller et publier ». Pour les changer, il faut déverrouiller en retapant le numéro ; ils disparaissent du site jusqu'au prochain verrouillage. Chaque action est notée au journal.
+
+## Alertes par e-mail
+
+Le dossier `alertes/` est un service Cloudflare séparé, sans adresse publique. Il envoie au vendeur :
+
+- **une alerte** à chaque nouvelle commande ou nouveau commentaire, au plus une toutes les 10 minutes (le reste est regroupé dans la suivante) ;
+- **un résumé** chaque matin après 7 h (heure d'Abidjan), s'il y a quelque chose à faire : commandes à livrer ou à vérifier, ruptures, quantités à commander, péremptions, commentaires à valider.
+
+Ces e-mails ne contiennent ni nom, ni téléphone, ni message d'un client. En cas de panne d'envoi, un minuteur réessaie toutes les 10 minutes. Mise en service : depuis `alertes/`, `npx wrangler@4 secret put ALERTE_EMAIL` (adresse vérifiée dans Email Routing). Sans ce réglage, rien n'est envoyé. Tests : `node alertes/test.mjs`.
