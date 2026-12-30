@@ -94,3 +94,16 @@ Tests automatiques : `node tools/pages-functions/test.mjs`.
 ## Sauvegarde
 
 `npx wrangler@4 d1 export zinta-contenus --remote --output sauvegarde.sql` (à garder hors du dépôt : elle contient les commentaires et les commandes, donc des coordonnées de clients).
+
+## Stocks (produits physiques)
+
+- **Le stock ne se saisit pas** : il est la somme des mouvements (entrée, vente, perte, retour, comptage). Un mouvement ne se modifie ni ne s'efface ; une erreur se corrige par un comptage, avec sa raison.
+- **Lots** : une sortie prend d'abord le lot qui périme le plus tôt. Un lot périmé n'est plus compté comme disponible.
+- **Commandes** : « Marquer payée » réserve les produits, « Marquer livrée » les sort du stock, revenir en arrière les remet dans leurs lots. Sans stock suffisant, la livraison est refusée. Un produit relié à une fiche du site est reconnu seul ; les autres se choisissent dans la commande.
+- **Site** : une fiche reliée au stock passe seule en « indisponible » quand il n'en reste plus, et affiche « Plus que N en stock » sous le stock de sécurité.
+- **À commander** : rythme de vente sur 90 jours × délai du fournisseur + stock de sécurité. La quantité proposée couvre 30 jours après la livraison.
+- **Exemples** : codes à partir de 9001, jamais visibles sur le site. Un exemple modifié devient un vrai produit.
+
+## Entreprise (RCCM)
+
+Le RCCM et le siège s'affichent dans les mentions légales et les conditions de vente seulement après « Verrouiller et publier ». Pour les changer, il faut déverrouiller en retapant le numéro ; ils disparaissent du site jusqu'au prochain verrouillage. Chaque action est notée au journal.

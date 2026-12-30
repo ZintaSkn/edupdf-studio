@@ -2,6 +2,7 @@
 // Les prix envoyés par le navigateur ne font jamais foi : le total est recalculé ici. Les licences sont signées sur le PC du vendeur ou par le coffre (dossier coffre/), jamais ici.
 import { Refus, texte, ligne, montant, nouvelId, empreinteDe, noter } from './contenus.js';
 import { ARTICLES, OFFRES } from './prix.js';
+import { suiteCommande } from './stocks.js';
 
 export const ETATS = ['recue', 'payee', 'livree', 'annulee'];
 const refuser = (m, s) => { throw new Refus(m, s); };
@@ -56,8 +57,8 @@ export async function commander(db, b, ip) {
 }
 
 // ---------------------------------------------------------------- administrateur
-export const lire = (db) => db.prepare(`SELECT ref, statut, montant, moyen, transaction_ref, note, cree_le, payee_le, livree_le, version, ${CHAMPS.join(', ')} FROM commandes ORDER BY cree_le DESC LIMIT 1000`);
-export const versCommande = (l) => ({ ...l, articles: JSON.parse(l.articles), postes: JSON.parse(l.postes) });
+export const lire = (db) => db.prepare(`SELECT ref, statut, montant, moyen, transaction_ref, note, stock, cree_le, payee_le, livree_le, version, ${CHAMPS.join(', ')} FROM commandes ORDER BY cree_le DESC LIMIT 1000`);
+export const versCommande = (l) => ({ ...l, articles: JSON.parse(l.articles), postes: JSON.parse(l.postes), stock: JSON.parse(l.stock) });
 
 /** Commande reçue hors du site (téléphone, visite, demande préparée par le logiciel). */
 export async function ajouter(db, qui, b) {
@@ -79,8 +80,12 @@ export async function suivre(db, qui, ref, b) {
   if (!ETATS.includes(b.statut)) refuser('État inconnu.');
   const m = Date.now(), v = [montant(b.montant, 'Montant reçu'), ligne(b.moyen, 40, 'Moyen de paiement'), ligne(b.transaction_ref, 80, 'Transaction'), texte(b.note, 1000, 'Note')];
   if (['payee', 'livree'].includes(b.statut) && v[0] === null) refuser('Indiquez le montant reçu avant de marquer la commande payée.');
-  const r = await db.prepare(`UPDATE commandes SET statut = ?1, montant = ?2, moyen = ?3, transaction_ref = ?4, note = ?5, modifie_le = ?6, version = version + 1,
-    payee_le = CASE WHEN ?1 IN ('payee', 'livree') THEN coalesce(payee_le, ?6) ELSE NULL END, livree_le = CASE WHEN ?1 = 'livree' THEN coalesce(livree_le, ?6) ELSE NULL END WHERE ref = ?7 AND version = ?8`).bind(b.statut, ...v, m, ref, Number(b.version) || 0).run();
+  const c = await db.prepare('SELECT ref, statut, articles, stock, version FROM commandes WHERE ref = ?').bind(ref).first(), vue = Number(b.version) || 0;
+  if (!c || c.version !== vue) refuser('Cette commande a changé entre-temps. Rechargez la page.', 409);
+  // changement d'état et mouvements de stock dans la même transaction
+  const suite = await suiteCommande(db, qui, c, b.statut, [ref, vue + 1, m]);
+  const [r] = await db.batch([db.prepare(`UPDATE commandes SET statut = ?1, montant = ?2, moyen = ?3, transaction_ref = ?4, note = ?5, modifie_le = ?6, version = version + 1,
+    payee_le = CASE WHEN ?1 IN ('payee', 'livree') THEN coalesce(payee_le, ?6) ELSE NULL END, livree_le = CASE WHEN ?1 = 'livree' THEN coalesce(livree_le, ?6) ELSE NULL END WHERE ref = ?7 AND version = ?8`).bind(b.statut, ...v, m, ref, vue), ...suite]).catch((e) => { if (/CHECK/i.test(String(e && e.message))) refuser('Le stock a changé entre-temps. Rechargez la page.', 409); throw e; });
   if (!r.meta.changes) refuser('Cette commande a changé entre-temps. Rechargez la page.', 409);
   await noter(db, qui, 'commande ' + { recue: 'reçue', payee: 'payée', livree: 'livrée', annulee: 'annulée' }[b.statut], ref, ref).run();
 }
