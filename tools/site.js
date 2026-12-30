@@ -313,7 +313,8 @@ ${iconifier(body)}
         <li><a href="mailto:${EMAIL}">${ICON.mail} ${EMAIL}</a></li>
         <li><a href="${REPO}" rel="noopener">${ICON.gh} ${tr('SknEDU-studio sur GitHub', 'SknEDU-studio on GitHub')}</a></li>
       </ul>
-      <ul class="foot-mini">${siteLinks}</ul>
+      <ul class="foot-mini">${siteLinks}
+        <li><a class="foot-admin" href="/admin/" rel="nofollow"${lang === 'fr' ? '' : ' hreflang="fr"'}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>${tr('Espace admin', 'Admin area (French)')}</a></li></ul>
     </div>
   </div>
   <div class="wrap foot-legal">

@@ -1,7 +1,7 @@
 {
   "name": "edupdf-studio",
   "productName": "SknEDU-studio",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "description": "SknEDU-studio : éditeur PDF hors-ligne pour l'enseignement (créer, modifier, organiser, scanner, OCR, convertir, IA).",
   "main": "src/main.js",
   "author": "EduPDF",
@@ -235,6 +235,9 @@
     "contact": "",
     "licenceServer": "https://licences.zintaservices.com",
     "serverPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAAbc5P6OZlIqz/GIdztyqkficXQ3ASAQ6DbdQYnRL4x4=\n-----END PUBLIC KEY-----\n",
+    "licencePublicKeys": [
+      "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAaKj5X9Pyl/7ATGe959CIZGTsitb07G+v04ojrCZqocY=\n-----END PUBLIC KEY-----\n"
+    ],
     "vendeur": "ZintaServices",
     "whatsapp": "+2250506848164",
     "email": "contact@zintaservices.com",

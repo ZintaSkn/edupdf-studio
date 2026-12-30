@@ -4,6 +4,10 @@ Toutes les versions sont publiées sur https://github.com/ZintaSkn/edupdf-studio
 automatiquement sur les ordinateurs déjà équipés. Chaque version passe l'audit de sécurité des dépendances et
 l'auto-test complet avant publication.
 
+## [1.16.1] — Licences reçues plus vite après le paiement
+- **Licences** : le logiciel accepte aussi les clés créées dans l'espace de vente en ligne de ZintaServices. L'activation ne change
+  pas : Aide › Licence et édition › coller la clé › Activer. Les licences déjà actives restent valables
+
 ## [1.16.0] — Assistant IA aux derniers modèles, équations et lecture des scans modernisées
 - **Assistant IA** : ChatGPT propose les modèles GPT-6 (GPT-5, arrêté par OpenAI le 11 décembre 2026, ne répondait plus)
   et Gemini les modèles 3.8 Flash et 3.5 Flash-Lite (Gemini 2.5 arrêté par Google le 1er décembre) ; un modèle arrêté
