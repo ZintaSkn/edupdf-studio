@@ -319,7 +319,7 @@
       h('ul', { class: 'lignes' }, c.articles.map((a) => h('li', {}, `${a.qte} × ${a.nom} : ${a.prix ? fcfa(a.prix * a.qte) : 'sur devis'}`, a.vu !== undefined ? h('b', { class: 'alerte' }, ` Prix affiché au client : ${a.vu ? fcfa(a.vu) : 'sur devis'}`) : null))),
       h('p', {}, h('b', {}, 'Total : ' + totalDe(c)), c.montant === null ? null : h('span', { class: c.montant < c.total ? 'alerte' : null }, ` — reçu : ${fcfa(c.montant)}${c.montant < c.total ? `, il manque ${fcfa(c.total - c.montant)}` : ''}`)),
       h('div', {}, info('Téléphone', c.tel), info('E-mail', c.email), info('Ville', c.ville), info('Réception', c.reception), info('Remarque', c.remarque), info('Code du poste', c.postes.join(', ')), info('Paiement annoncé par le client, à vérifier', c.declare), info('Payée le', c.payee_le && jour(c.payee_le)), info('Livrée le', c.livree_le && jour(c.livree_le))),
-      ['payee', 'livree'].includes(c.statut) ? livraison(c) : null, c.statut === 'recue' && c.articles.some((a) => enLigne(guideDe(a))) ? h('p', { class: 'aide' }, 'Licence : le bouton ', gras('Créer la licence'), ' apparaîtra ici après ', gras('Marquer payée'), '.') : null, c.statut === 'annulee' ? null : h('details', { open: c.statut === 'recue' }, h('summary', {}, 'Paiement et note'), f),
+      stockCommande(c), ['payee', 'livree'].includes(c.statut) ? livraison(c) : null, c.statut === 'recue' && c.articles.some((a) => enLigne(guideDe(a))) ? h('p', { class: 'aide' }, 'Licence : le bouton ', gras('Créer la licence'), ' apparaîtra ici après ', gras('Marquer payée'), '.') : null, c.statut === 'annulee' ? null : h('details', { open: c.statut === 'recue' }, h('summary', {}, 'Paiement et note'), f),
       h('div', { class: 'act' }, lienWa(c), c.email ? h('a', { class: 'b s', href: `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('Votre commande ' + c.ref)}` }, 'Écrire par e-mail') : null,
         c.statut === 'annulee' ? [bouton('Rétablir', () => maj('recue', 'Commande rétablie.'), 's'), bouton('Supprimer', () => { if (confirm('Supprimer définitivement cette commande ? Cette action ne peut pas être annulée.')) agir(() => api('DELETE', 'commandes/' + c.ref), 'Commande supprimée.'); }, 's d')]
           : [bouton('Enregistrer', () => maj(c.statut, 'Commande enregistrée.'), 's'), c.statut === 'recue' ? bouton('Annuler la commande', () => maj('annulee', 'Commande annulée.'), 's') : bouton(c.statut === 'payee' ? 'Remettre en « reçue »' : 'Remettre en « payée »', () => maj(c.statut === 'payee' ? 'recue' : 'payee', 'État modifié.'), 's'),
@@ -342,6 +342,149 @@
       h('div', { class: 'barre' }, h('input', { type: 'search', placeholder: 'Nom, téléphone, référence…', 'aria-label': 'Rechercher une commande', value: filtre.q, oninput: (e) => { filtre.q = e.target.value; dessiner(); } }),
         h('select', { 'aria-label': 'État des commandes', onchange: (e) => { filtre.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, 'À traiter'), Object.entries(SUIVI).map(([k, v]) => h('option', { value: k, selected: filtre.statut === k }, v)))), liste];
   }
+  // ---------------------------------------------------------------- stocks
+  const RAYONS = { fournitures: 'Fournitures', bio: 'Produits bio', informatique: 'Informatique' }, RAYON_SECTION = { fournitures: 'education', bio: 'sante', informatique: 'electronique' };
+  const MVT = { entree: 'Entrée', vente: 'Vente', perte: 'Perte', retour: 'Retour client', inventaire: 'Comptage', annulation: 'Livraison annulée' };
+  const nb = (n) => Number(n).toLocaleString('fr-FR'), actifs = () => E.stocks.articles.filter((a) => a.actif), article = (id) => E.stocks.articles.find((a) => a.id === id);
+  const aujourdhui = () => new Date().toISOString().slice(0, 10), jourCourt = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+  /** Vitesse de comptage : les produits qui se vendent le plus sont vérifiés tous les 30 jours, les autres tous les 90. */
+  const aCompter = () => actifs().filter((a) => a.stock > 0 && Date.now() - (a.compte_le || a.cree_le) > (a.classe === 'A' ? 30 : 90) * 864e5).sort((x, y) => x.classe.localeCompare(y.classe) || y.valeur - x.valeur);
+  const ficheSite = (a) => a.element_id && E.elements.find((e) => e.id === a.element_id);
+  const ETAT_STOCK = { commander: ['À commander', (a) => a.commander > 0], rupture: ['En rupture', (a) => a.dispo <= 0], perime: ['Périmé ou bientôt', (a) => a.perimes > 0 || a.bientot > 0], dormant: ['Ne se vend plus', (a) => a.dormant], archive: ['Archivés', (a) => !a.actif] };
+
+  /** Fenêtre à un seul formulaire, enregistré par une requête. */
+  function saisir(titre, champs, bouton_, envoyer_, message) {
+    const f = h('form', { class: 'champs', onsubmit: (x) => { x.preventDefault(); dlg.querySelector('.f-pied .p').click(); } }, champs);
+    fenetre(titre, f, (err) => bouton(bouton_, async (ev) => {
+      err.textContent = ''; if (!f.reportValidity()) return; const b = ev.currentTarget; b.disabled = true;
+      try { await envoyer_(Object.fromEntries(new FormData(f))); modifie = false; dlg.close(); await recharger(); dire(message); } catch (e) { err.textContent = e.message; } finally { b.disabled = false; }
+    }, 'p'));
+    const p = f.querySelector('input:not([type=hidden]), select'); if (p) p.focus();
+  }
+  const choixDe = (l, nom, o, v, a = {}) => h('label', { class: a.large ? 'large' : null }, l, a.aide ? h('small', {}, ' — ' + a.aide) : null, h('select', { name: nom }, o.map(([k, t]) => h('option', { value: k, selected: k === v }, t))));
+  const nombre = (min = 0) => ({ type: 'number', min, step: 1, inputmode: 'numeric' });
+  function editerArticle(a, rayon) {
+    const neuf = !a; a = a || { rayon: rayon || 'fournitures', seuil: 5, delai: 7 };
+    const pris = new Set(E.stocks.articles.filter((x) => x.id !== a.id).map((x) => x.element_id)), fiches = E.elements.filter((e) => e.type === 'produit' && e.statut !== 'archive' && !pris.has(e.id));
+    const noms = (c) => [...new Set(E.stocks.articles.map((x) => x[c]).filter(Boolean))].map((x) => h('option', { value: x }));
+    saisir(neuf ? 'Nouveau produit' : 'Modifier : ' + a.nom, [a.exemple ? h('p', { class: 'large aide' }, 'Cet exemple deviendra un vrai produit. Faites ensuite un comptage pour corriger la quantité.') : null,
+      champ('Nom du produit', 'nom', a.nom, { max: 120, requis: true, large: true }), choixDe('Rayon', 'rayon', Object.entries(RAYONS), a.rayon), champ('Famille', 'famille', a.famille, { max: 40, list: 's-familles' }), h('datalist', { id: 's-familles' }, [...new Set(Object.values(FAMILLES).flat())].map((x) => h('option', { value: x }))),
+      champ('Prix de vente (FCFA)', 'prix', a.prix, nombre()), champ('Unité', 'unite', a.unite, { max: 40, ex: 'l’unité, la boîte de 50' }),
+      neuf ? [champ('Quantité en stock', 'qte', '', nombre(), 'maintenant'), champ('Prix d’achat unitaire (FCFA)', 'cout', '', nombre()), champ('Date de péremption', 'peremption', '', { type: 'date' }, 'produits bio'), champ('Numéro de lot', 'numero', '', { max: 40 }, 'facultatif')] : null,
+      champ('Stock de sécurité', 'seuil', a.seuil, nombre(), 'quantité à toujours garder'), champ('Délai du fournisseur', 'delai', a.delai, nombre(), 'en jours'),
+      champ('Fournisseur', 'fournisseur', a.fournisseur, { max: 100, list: 's-fournisseurs' }), h('datalist', { id: 's-fournisseurs' }, noms('fournisseur')), champ('WhatsApp du fournisseur', 'fournisseur_tel', a.fournisseur_tel, { max: 30, type: 'tel', ex: '+225…' }),
+      champ('Emplacement', 'emplacement', a.emplacement, { max: 60, ex: 'Étagère A1' }), champ('Code-barres du fabricant', 'code_barres', a.code_barres, { max: 40 }, 'facultatif'),
+      choixDe('Fiche sur le site', 'element_id', [['', 'Aucune'], ...fiches.map((e) => [e.id, e.titre_fr])], a.element_id || '', { large: true, aide: 'reliée, elle passe seule en « indisponible » quand le stock est vide' })],
+    neuf ? 'Ajouter' : 'Enregistrer', (v) => (neuf ? api('POST', 'stocks', v) : api('PUT', 'stocks/' + a.id, { ...v, version: a.version })), neuf ? 'Produit ajouté.' : 'Produit enregistré.');
+  }
+  function mouvement(a, type, defaut = {}) {
+    const lots = E.stocks.lots.filter((l) => l.article === a.id), nomLot = (l) => [l.numero || 'Lot du ' + jourCourt(new Date(l.recu_le).toISOString().slice(0, 10)), l.peremption && 'périme le ' + jourCourt(l.peremption), nb(l.restant) + ' restant(s)'].filter(Boolean).join(', ');
+    const qte = (l, aide, min = 1) => champ(l, 'qte', defaut.qte ?? '', { ...nombre(min), requis: true }, aide), motif = (l, requis, ex) => champ(l, 'motif', defaut.motif || '', { max: 200, large: true, requis, ex });
+    const C = {
+      entree: ['Entrée : ', () => [qte('Quantité reçue'), champ('Prix d’achat unitaire (FCFA)', 'cout', a.cout, nombre()), champ('Date de péremption', 'peremption', '', { type: 'date', requis: a.rayon === 'bio' }, a.rayon === 'bio' ? 'écrite sur le produit' : 'facultatif'), champ('Numéro de lot', 'numero', '', { max: 40 }, 'facultatif'), motif('Facture ou fournisseur', false, a.fournisseur)], 'Entrée enregistrée.'],
+      vente: ['Vente directe : ', () => [h('p', { class: 'large aide' }, 'Pour une vente hors du site. Les commandes du site sortent seules quand vous les marquez livrées.'), qte('Quantité vendue', nb(Math.max(0, a.dispo)) + ' disponible(s)'), motif('Client ou note', false)], 'Vente enregistrée.'],
+      perte: ['Perte : ', () => [qte('Quantité perdue'), choixDe('Lot', 'lot', [['', 'Le plus ancien'], ...lots.map((l) => [l.id, nomLot(l)])], defaut.lot || '', { large: true }), motif('Raison', true, 'casse, vol, périmé…')], 'Perte enregistrée.'],
+      retour: ['Retour client : ', () => [h('p', { class: 'large aide' }, 'Seulement si le produit est intact et peut être revendu.'), qte('Quantité rendue'), motif('Client et raison', false)], 'Retour enregistré.'],
+      inventaire: ['Comptage : ', () => [h('p', { class: 'large aide' }, `Comptez ce qui est réellement sur l’étagère${a.emplacement ? ' (' + a.emplacement + ')' : ''}, produits réservés et périmés compris. Quantité attendue : ${nb(a.stock)}.`), qte('Quantité comptée', '', 0), motif('Raison de l’écart', false, 'obligatoire si le compte est différent')], 'Comptage enregistré.'],
+    }[type];
+    saisir(C[0] + a.nom, C[1](), 'Enregistrer', (v) => api('POST', `stocks/${a.id}/mouvement`, { ...v, type }), C[2]);
+  }
+  const tableau = (tetes, lignes) => h('div', { class: 'defile' }, h('table', {}, h('thead', {}, h('tr', {}, tetes.map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, lignes.map((l) => h('tr', {}, l.map((x) => h('td', {}, x)))))));
+  const lignesMvt = (l, avecNom) => l.map((m) => [jour(m.le), ...(avecNom ? [(article(m.article) || {}).nom || ''] : []), MVT[m.type], (m.qte > 0 ? '+' : '') + nb(m.qte), [m.ref, m.motif].filter(Boolean).join(', '), m.qui]);
+  function historique(a) {
+    const l = E.stocks.mouvements.filter((m) => m.article === a.id), lots = E.stocks.lots.filter((x) => x.article === a.id);
+    fenetre('Historique : ' + a.nom, [h('h3', {}, 'Lots en stock'), lots.length ? tableau(['Lot', 'Reste', 'Péremption', 'Prix d’achat'], lots.map((x) => [x.numero || '—', nb(x.restant), x.peremption ? h('span', { class: x.peremption < aujourdhui() ? 'alerte' : null }, jourCourt(x.peremption)) : '—', x.cout === null ? '—' : fcfa(x.cout)])) : h('p', { class: 'aide' }, 'Aucun lot en stock.'),
+      h('h3', { class: 'suite' }, 'Mouvements'), tableau(['Quand', 'Type', 'Quantité', 'Détail', 'Par'], lignesMvt(l))], () => null);
+  }
+
+  /** Étiquette Code 39 : lisible par toutes les douchettes et par l'appareil photo du téléphone. */
+  const BARRES39 = ['nnwwn', 'wnnnw', 'nwnnw', 'wwnnn', 'nnwnw', 'wnwnn', 'nwwnn', 'nnnww', 'wnnwn', 'nwnwn'], RANGS39 = [['1234567890', 1], ['ABCDEFGHIJ', 2], ['KLMNOPQRST', 3], ['UVWXYZ-. *', 0]];
+  function motif39(c) { for (const [r, esp] of RANGS39) { const i = r.indexOf(c); if (i >= 0) { const b = BARRES39[(i + 1) % 10]; return [0, 1, 2, 3, 4].map((k) => b[k] + (k < 4 ? (k === esp ? 'w' : 'n') : '')).join(''); } } throw new Error('Caractère impossible dans un code-barres : ' + c); }
+  function codeBarres(t) {
+    const S = 'http://www.w3.org/2000/svg', g = document.createElementNS(S, 'svg'); let x = 10;
+    for (const c of `*${t}*`) { [...motif39(c)].forEach((m, i) => { const l = m === 'w' ? 3 : 1; if (i % 2 === 0) { const r = document.createElementNS(S, 'rect'); r.setAttribute('x', x); r.setAttribute('width', l); r.setAttribute('height', 40); g.append(r); } x += l; }); x += 1; }
+    g.setAttribute('viewBox', `0 0 ${x + 9} 40`); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', t); return g;
+  }
+  function etiquettes(l) {
+    const f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, champ('Étiquettes par produit', 'n', 1, { ...nombre(1), requis: true, large: true }, `${l.length} produit(s)`));
+    fenetre('Imprimer des étiquettes', f, () => bouton('Imprimer', () => {
+      const n = Math.min(100, Math.max(1, Number(new FormData(f).get('n')) || 1)); let z = $('#etiquettes'); if (!z) { z = h('div', { id: 'etiquettes' }); document.body.append(z); }
+      z.replaceChildren(...l.flatMap((a) => Array.from({ length: n }, () => h('div', { class: 'etiq' }, h('b', {}, a.nom), codeBarres(a.code), h('span', {}, a.code), a.prix ? h('strong', {}, fcfa(a.prix)) : null)))); modifie = false; dlg.close(); window.print();
+    }, 'p'));
+  }
+  /** Lecture d'un code-barres avec l'appareil photo (Chrome sur Android) ; une douchette USB écrit directement dans la recherche. */
+  async function scanner(trouve) {
+    let flux; try { flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { return dire('Appareil photo refusé ou absent. Tapez le code dans la recherche.'); }
+    const v = h('video', { class: 'camera', playsinline: true, 'aria-label': 'Image de l’appareil photo' }); v.muted = true; v.srcObject = flux; const lecteur = new window.BarcodeDetector();
+    fenetre('Scanner un produit', [h('p', { class: 'aide' }, 'Placez le code-barres au milieu de l’image.'), v], () => null); await v.play().catch(() => {});
+    const fin = () => flux.getTracks().forEach((t) => t.stop()); dlg.addEventListener('close', fin, { once: true });
+    while (dlg.open && v.isConnected) { let c = []; try { c = await lecteur.detect(v); } catch { /* image pas encore prête */ } if (c.length) { dlg.close(); return trouve(c[0].rawValue); } await new Promise((r) => setTimeout(r, 250)); }
+    fin();
+  }
+  function exporter(nom, tetes, lignes) {
+    // une cellule qui commence par = + - @ serait exécutée comme une formule par Excel
+    const c = (x) => { let s = String(x ?? ''); if (typeof x !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const u = URL.createObjectURL(new Blob(['\ufeff' + [tetes, ...lignes].map((l) => l.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); const l = h('a', { href: u, download: `${nom}-${aujourdhui()}.csv` }); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+  }
+
+  function carteStock(a) {
+    const e = ficheSite(a), px = e && (e.prix_promo ?? e.prix), suite = a.jours === null ? 'pas de vente récente' : a.dispo <= 0 ? 'rupture' : `rupture dans environ ${nb(a.jours)} jour(s)`;
+    return h('li', { class: a.commander ? 'urgent' : null }, h('div', {}, h('h3', {}, a.nom, a.exemple ? h('span', { class: 'etat brouillon' }, 'Exemple') : null), h('p', { class: 'meta' }, [a.code, RAYONS[a.rayon], a.famille, a.emplacement, a.prix ? fcfa(a.prix) : 'sans prix', 'classe ' + a.classe].filter(Boolean).join(', '))),
+      h('dl', { class: 'chiffres' }, [['Disponible', nb(a.dispo), a.dispo <= 0], ['En stock', nb(a.stock)], ['Réservé', nb(a.reserve)], ['Vendu en 30 jours', nb(a.v30)]].map(([t, v, r]) => h('div', {}, h('dt', {}, t), h('dd', { class: r ? 'alerte' : null }, v)))),
+      h('p', { class: 'meta' }, suite.charAt(0).toUpperCase() + suite.slice(1) + '.', a.commander ? h('b', { class: 'alerte' }, ` À commander : ${nb(a.commander)}.`) : null, a.perimes ? h('b', { class: 'alerte' }, ` ${nb(a.perimes)} périmé(s).`) : null, a.bientot ? h('b', {}, ` ${nb(a.bientot)} à écouler avant 90 jours.`) : null, a.prix && a.cout ? ` Marge : ${fcfa(a.prix - a.cout)} par unité.` : ''),
+      e && px !== a.prix ? h('p', { class: 'alerte' }, `Prix différent sur le site : ${px ? fcfa(px) : 'sur devis'}.`) : null,
+      h('div', { class: 'act' }, a.actif ? [bouton('Entrée', () => mouvement(a, 'entree'), 's p'), bouton('Vente', () => mouvement(a, 'vente'), 's'), bouton('Compter', () => mouvement(a, 'inventaire'), 's'), bouton('Perte', () => mouvement(a, 'perte'), 's'), bouton('Retour', () => mouvement(a, 'retour'), 's')] : null, bouton('Historique', () => historique(a), 's'), a.actif ? [bouton('Modifier', () => editerArticle(a), 's'), bouton('Étiquettes', () => etiquettes([a]), 's'),
+        e ? null : a.exemple ? null : bouton('Mettre en vente sur le site', () => agir(() => api('POST', `stocks/${a.id}/vitrine`, {}), `Fiche préparée en brouillon dans ${NOMS[RAYON_SECTION[a.rayon]]} : ajoutez une photo, puis publiez.`), 's'), a.stock ? null : bouton('Archiver', () => agir(() => api('POST', `stocks/${a.id}/actif`, { actif: false }), 'Produit archivé.'), 's')] : bouton('Restaurer', () => agir(() => api('POST', `stocks/${a.id}/actif`, { actif: true }), 'Produit restauré.'), 's')));
+  }
+  /** Ce qu'il y a à faire, calculé à chaque ouverture. */
+  function aFaire() {
+    const l = actifs(), blocs = [], cmd = l.filter((a) => a.commander), par = new Map(); for (const a of cmd) par.set(a.fournisseur || 'Fournisseur à préciser', [...(par.get(a.fournisseur || 'Fournisseur à préciser') || []), a]);
+    if (cmd.length) blocs.push(h('details', { open: true }, h('summary', {}, `Commander ${cmd.length} produit(s)`), [...par].map(([f, p]) => {
+      const texte = `Bonjour, je souhaite commander :\n${p.map((a) => `- ${a.commander} × ${a.nom}${a.unite ? ` (${a.unite})` : ''}`).join('\n')}\nMerci de confirmer le prix, la disponibilité et le délai de livraison.\nZintaServices`, tel = (p.find((a) => a.fournisseur_tel) || {}).fournisseur_tel, n = (tel || '').replace(/\D/g, ''), cout = p.reduce((s, a) => s + a.commander * (a.cout || 0), 0);
+      return h('div', { class: 'bon' }, h('h4', {}, f), h('ul', {}, p.map((a) => h('li', {}, `${nb(a.commander)} × ${a.nom}`))), cout ? h('p', { class: 'aide' }, `Environ ${fcfa(cout)} aux derniers prix d’achat.`) : null, h('div', { class: 'act' }, bouton('Copier le bon de commande', () => navigator.clipboard.writeText(texte).then(() => dire('Bon de commande copié.'), () => dire('Copie refusée par le navigateur.')), 's'), n.length >= 8 ? h('a', { class: 'b s', target: '_blank', rel: 'noopener', href: `https://wa.me/${n.length === 10 ? '225' + n : n}?text=${encodeURIComponent(texte)}` }, 'Envoyer sur WhatsApp') : null));
+    })));
+    const per = E.stocks.lots.filter((x) => x.peremption && x.peremption < aujourdhui() && article(x.article)); if (per.length) blocs.push(h('details', { open: true }, h('summary', {}, `Retirer ${per.length} lot(s) périmé(s)`), h('ul', { class: 'taches' }, per.map((x) => h('li', {}, `${article(x.article).nom} : ${nb(x.restant)}, périmé le ${jourCourt(x.peremption)}`, bouton('Retirer', () => mouvement(article(x.article), 'perte', { qte: x.restant, lot: x.id, motif: 'Périmé' }), 's'))))));
+    const bien = l.filter((a) => a.bientot); if (bien.length) blocs.push(h('details', {}, h('summary', {}, `Écouler ${bien.length} produit(s) avant péremption`), h('ul', { class: 'taches' }, bien.map((a) => h('li', {}, `${a.nom} : ${nb(a.bientot)} à vendre avant 90 jours. Une promotion peut aider.`)))));
+    const cpt = aCompter(); if (cpt.length) blocs.push(h('details', {}, h('summary', {}, `Compter ${Math.min(5, cpt.length)} produit(s) aujourd’hui`), h('ul', { class: 'taches' }, cpt.slice(0, 5).map((a) => h('li', {}, `${a.nom}${a.emplacement ? ', ' + a.emplacement : ''}`, bouton('Compter', () => mouvement(a, 'inventaire'), 's'))))));
+    const dor = l.filter((a) => a.dormant); if (dor.length) blocs.push(h('details', {}, h('summary', {}, `${dor.length} produit(s) sans vente depuis 90 jours`), h('ul', { class: 'taches' }, dor.map((a) => h('li', {}, `${a.nom} : ${nb(a.stock)} en stock${a.valeur ? ', ' + fcfa(a.valeur) + ' immobilisés' : ''}`)))));
+    return h('section', { class: 'bloc' }, h('h2', {}, 'À faire'), blocs.length ? blocs : h('p', { class: 'aide' }, 'Rien d’urgent : aucun produit à commander, à retirer ou à compter.'));
+  }
+  function vueStocks() {
+    const l = actifs(), ex = l.filter((a) => a.exemple).length, vide = !E.stocks.articles.length;
+    const exemples = () => agir(() => api('POST', 'stocks/exemples', {}), '12 exemples ajoutés. Modifiez-les ou retirez-les quand vous voulez.');
+    const tete = h('div', { class: 'tete' }, h('h1', {}, 'Stocks'), h('div', { class: 'act' }, bouton('Nouveau produit', () => editerArticle(null, filtre.type), 'p')));
+    if (vide) return [tete, h('div', { class: 'bloc vide' }, h('p', {}, 'Aucun produit pour l’instant. Ajoutez le premier, ou essayez avec 12 produits fictifs que vous pourrez modifier ou retirer.'), bouton('Charger les exemples', exemples))];
+    const liste = h('div'), visibles = () => { const q = filtre.q.trim().toLowerCase(), t = ETAT_STOCK[filtre.statut]; return E.stocks.articles.filter((a) => (filtre.statut === 'archive' ? !a.actif : a.actif) && (!t || t[1](a)) && (!filtre.type || a.rayon === filtre.type) && (!q || [a.nom, a.code, a.code_barres, a.famille, a.fournisseur, a.emplacement].join(' ').toLowerCase().includes(q))); };
+    const dessiner = () => { const v = visibles(); liste.replaceChildren(v.length ? h('ul', { class: 'liste txt' }, v.map(carteStock)) : h('p', { class: 'vide' }, 'Aucun produit ne correspond.')); };
+    const chercher = h('input', { type: 'search', placeholder: 'Nom, code ou code-barres', 'aria-label': 'Rechercher un produit du stock', value: filtre.q, oninput: (e) => { filtre.q = e.target.value; dessiner(); }, onkeydown: (e) => { if (e.key !== 'Enter') return; const v = visibles(); if (v.length === 1) mouvement(v[0], 'vente'); else dire(v.length ? 'Plusieurs produits correspondent.' : 'Code inconnu.'); } });
+    const choix = (nom, o, tous) => h('select', { 'aria-label': tous, onchange: (e) => { filtre[nom] = e.target.value; dessiner(); } }, h('option', { value: '' }, tous), Object.entries(o).map(([k, v]) => h('option', { value: k, selected: filtre[nom] === k }, [].concat(v)[0])));
+    const lu = (c) => { filtre.q = c; chercher.value = c; dessiner(); const v = visibles(); if (v.length !== 1) dire('Code inconnu : ' + c); };
+    dessiner();
+    return [tete, h('dl', { class: 'chiffres grands' }, [['Valeur du stock, au prix d’achat', fcfa(l.reduce((s, a) => s + a.valeur, 0))], ['Produits à commander', nb(l.filter((a) => a.commander).length)], ['En rupture', nb(l.filter((a) => a.dispo <= 0).length)], ['Ventes sur 30 jours', fcfa(l.reduce((s, a) => s + a.v30 * (a.prix || 0), 0))]].map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, v)))),
+      ex ? h('p', { class: 'bloc ligne' }, `${ex} produit(s) fictif(s) : ils n’apparaissent jamais sur le site, mais comptent dans les totaux ci-dessus.`, bouton('Retirer les exemples', () => { if (confirm('Retirer tous les produits fictifs et leurs mouvements ? Les produits que vous avez modifiés restent.')) agir(() => api('DELETE', 'stocks/exemples'), 'Exemples retirés.'); }, 's')) : null, aFaire(),
+      h('div', { class: 'barre' }, chercher, 'BarcodeDetector' in window ? bouton('Scanner', () => scanner(lu)) : null, choix('type', RAYONS, 'Tous les rayons'), choix('statut', ETAT_STOCK, 'Tous les états')), h('p', { class: 'aide' }, 'Avec une douchette, scannez dans la recherche : la fenêtre de vente s’ouvre seule.'), liste,
+      h('div', { class: 'barre' }, bouton('Étiquettes de la liste', () => etiquettes(visibles()), 's'), bouton('Exporter le stock', () => exporter('stock', ['Code', 'Produit', 'Rayon', 'Famille', 'Disponible', 'En stock', 'Réservé', 'À commander', 'Prix d’achat', 'Prix de vente', 'Valeur', 'Fournisseur', 'Emplacement'], visibles().map((a) => [a.code, a.nom, RAYONS[a.rayon], a.famille, a.dispo, a.stock, a.reserve, a.commander, a.cout, a.prix, a.valeur, a.fournisseur, a.emplacement])), 's'), bouton('Exporter les mouvements', () => exporter('mouvements', ['Date', 'Produit', 'Type', 'Quantité', 'Détail', 'Par'], lignesMvt(E.stocks.mouvements, true)), 's')),
+      h('details', { class: 'bloc' }, h('summary', {}, 'Derniers mouvements'), tableau(['Quand', 'Produit', 'Type', 'Quantité', 'Détail', 'Par'], lignesMvt(E.stocks.mouvements.slice(0, 50), true)))];
+  }
+  /** Dans une commande : les produits qui sortiront du stock à la livraison. */
+  function stockCommande(c) {
+    const lies = new Map(); for (const a of c.articles) if (a.id.startsWith('c:')) { const s = E.stocks.articles.find((x) => x.element_id === a.id.slice(2)); if (s) lies.set(s.id, (lies.get(s.id) || 0) + a.qte); }
+    if (c.statut === 'annulee' || !E.stocks.articles.length || (!lies.size && !c.stock.length && !c.articles.some((a) => guideDe(a) === 'autre'))) return null;
+    const enregistrer = (l) => agir(() => api('PUT', `commandes/${c.ref}/stock`, { lignes: l, version: c.version }), 'Produits de la commande enregistrés.'), ouverte = ['recue', 'payee'].includes(c.statut), restants = actifs().filter((a) => !c.stock.some((x) => x.article === a.id));
+    const dit = (id, n) => { const a = article(id) || { nom: 'Produit retiré' }, manque = ouverte && a.id && (c.statut === 'payee' ? a.dispo < 0 : a.dispo < n); return [`${nb(n)} × ${a.nom}`, manque ? h('b', { class: 'alerte' }, ' Stock insuffisant') : null]; };
+    const choix = h('select', { 'aria-label': 'Produit du stock' }, restants.map((a) => h('option', { value: a.id }, `${a.nom} (${nb(a.dispo)} disponible(s))`))), qte = h('input', { type: 'number', min: 1, step: 1, value: 1, inputmode: 'numeric', 'aria-label': 'Quantité' });
+    return h('div', { class: 'guide sortie' }, h('h4', {}, c.statut === 'livree' ? 'Produits sortis du stock' : 'Produits à sortir du stock'), h('ul', { class: 'taches' }, [...lies].map(([id, n]) => h('li', {}, dit(id, n))), c.stock.map((x) => h('li', {}, dit(x.article, x.qte), ouverte ? bouton('Retirer', () => enregistrer(c.stock.filter((y) => y !== x)), 's') : null))),
+      ouverte ? [restants.length ? h('div', { class: 'barre' }, choix, qte, bouton('Ajouter', () => { const n = Number(qte.value); if (Number.isInteger(n) && n > 0) enregistrer([...c.stock, { article: choix.value, qte: n }]); else dire('Quantité invalide.'); }, 's')) : null, h('p', { class: 'aide' }, 'Ils sont réservés dès « Marquer payée », puis sortent du stock avec « Marquer livrée ».')] : null);
+  }
+
+  // ---------------------------------------------------------------- entreprise
+  function vueEntreprise() {
+    const e = E.entreprise, f = h('form', { class: 'champs', onsubmit: (x) => x.preventDefault() }, champ('Numéro RCCM', 'rccm', e.rccm, { max: 40, ex: 'CI-ABJ-03-2026-B12-01234' }, 'recopié de votre registre'), champ('Adresse du siège', 'adresse', e.adresse, { max: 160, ex: 'Commune, quartier, ville' }));
+    const garder = (action, m) => agir(() => api('PUT', 'entreprise', { ...Object.fromEntries(new FormData(f)), action }), m);
+    return [h('div', { class: 'tete' }, h('h1', {}, 'Entreprise')), h('section', { class: 'bloc' }, h('h2', {}, 'Registre du commerce (RCCM)'), e.verrou
+      ? [h('p', {}, h('span', { class: 'etat publie' }, 'Verrouillé et publié')), h('p', {}, gras(e.rccm)), e.adresse ? h('p', {}, e.adresse) : null, h('p', { class: 'aide' }, `Verrouillé le ${jour(e.le)}. Affiché dans les mentions légales et les conditions de vente.`), bouton('Déverrouiller pour modifier', () => { const v = prompt('Le RCCM disparaîtra du site jusqu’au prochain verrouillage. Pour confirmer, retapez le numéro actuel :'); if (v !== null) agir(() => api('PUT', 'entreprise', { action: 'deverrouiller', confirme: v }), 'RCCM déverrouillé : il n’est plus affiché sur le site.'); }, 's d')]
+      : [h('p', { class: 'aide' }, 'Le numéro n’apparaît sur le site qu’après verrouillage. Verrouillé, il ne peut plus être changé par erreur.'), f, h('div', { class: 'act' }, bouton('Enregistrer sans publier', () => garder('', 'Enregistré, pas encore affiché sur le site.')), bouton('Verrouiller et publier', () => { const v = f.elements.rccm.value.trim().toUpperCase(); if (!v) dire('Saisissez d’abord le RCCM.'); else if (confirm(`Vérifiez le numéro : ${v}\n\nLe verrouiller et l’afficher sur le site ?`)) garder('verrouiller', 'RCCM verrouillé et publié.'); }, 'p'))])];
+  }
   function commentaire(c) {
     const rep = h('textarea', { maxlength: 1000, value: c.reponse, 'aria-label': 'Votre réponse à ' + c.nom }), maj = (statut, m) => agir(() => api('PUT', 'commentaires/' + c.id, { statut, reponse: rep.value }), m);
     return h('li', {}, h('div', {}, h('h3', {}, c.nom), h('p', { class: 'meta' }, h('span', { class: 'etat ' + c.statut }, ETATS[c.statut]), ` ${NOMS[c.section]}, ${jour(c.cree_le)}`), h('p', { class: 'pre' }, c.texte)),
@@ -357,11 +500,11 @@
       m.length ? [h('h2', {}, 'Médias'), h('ul', { class: 'vignettes' }, m.map((x) => h('li', {}, vignette(x, 'v'), x.nom, h('div', { class: 'act' }, bouton('Restaurer', () => agir(() => api('PUT', 'medias/' + x.id, { ...x, archive: false }), 'Média restauré.'), 's'), bouton('Supprimer', () => { if (confirm(`Supprimer définitivement « ${x.nom} » ? Cette action ne peut pas être annulée.`)) agir(() => api('DELETE', 'medias/' + x.id), 'Supprimé.'); }, 's d')))))] : null];
   }
   const vueJournal = () => [h('div', { class: 'tete' }, h('h1', {}, 'Journal')), h('div', { class: 'bloc' }, E.journal.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Quand', 'Qui', 'Action'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, E.journal.map((j) => h('tr', {}, h('td', {}, jour(j.le)), h('td', {}, j.qui), h('td', {}, j.action + (j.detail ? ' : ' + j.detail : '')))))) : h('p', { class: 'vide' }, 'Aucune action.'))];
-  const VUES = { commandes: ['Commandes', vueCommandes], education: ['Éducation', () => vueSection('education')], electronique: ['Électronique', () => vueSection('electronique')], sante: ['Bio santé', () => vueSection('sante')], medias: ['Médiathèque', vueMedias], commentaires: ['Commentaires', vueCommentaires], archives: ['Archives', vueArchives], journal: ['Journal', vueJournal] };
+  const VUES = { commandes: ['Commandes', vueCommandes], stocks: ['Stocks', vueStocks], education: ['Éducation', () => vueSection('education')], electronique: ['Électronique', () => vueSection('electronique')], sante: ['Bio santé', () => vueSection('sante')], medias: ['Médiathèque', vueMedias], commentaires: ['Commentaires', vueCommentaires], entreprise: ['Entreprise', vueEntreprise], archives: ['Archives', vueArchives], journal: ['Journal', vueJournal] };
   function afficher() {
-    if (!VUES[onglet]) onglet = 'education'; const n = E.commentaires.filter((c) => c.statut === 'attente').length, aFaire = E.commandes.filter((c) => ['recue', 'payee'].includes(c.statut)).length;
+    if (!VUES[onglet]) onglet = 'education'; const n = E.commentaires.filter((c) => c.statut === 'attente').length, aTraiter = E.commandes.filter((c) => ['recue', 'payee'].includes(c.statut)).length, urgents = actifs().filter((a) => a.commander && !a.exemple).length;
     $('#qui').textContent = E.qui;
-    $('#onglets').replaceChildren(...Object.entries(VUES).map(([k, [t]]) => h('button', { type: 'button', 'aria-current': k === onglet ? 'page' : null, onclick: () => { onglet = k; filtre = { q: '', type: '', statut: '' }; history.replaceState(null, '', '#' + k); afficher(); vue.focus(); } }, t, k === 'commentaires' && n ? h('b', { 'aria-label': n + ' à valider' }, String(n)) : null, k === 'commandes' && aFaire ? h('b', { 'aria-label': aFaire + ' à traiter' }, String(aFaire)) : null)));
+    $('#onglets').replaceChildren(...Object.entries(VUES).map(([k, [t]]) => h('button', { type: 'button', 'aria-current': k === onglet ? 'page' : null, onclick: () => { onglet = k; filtre = { q: '', type: '', statut: '' }; history.replaceState(null, '', '#' + k); afficher(); vue.focus(); } }, t, k === 'commentaires' && n ? h('b', { 'aria-label': n + ' à valider' }, String(n)) : null, k === 'commandes' && aTraiter ? h('b', { 'aria-label': aTraiter + ' à traiter' }, String(aTraiter)) : null, k === 'stocks' && urgents ? h('b', { 'aria-label': urgents + ' à commander' }, String(urgents)) : null)));
     vue.replaceChildren(...VUES[onglet][1]().flat(9).filter(Boolean));
   }
   // après « Se déconnecter », le bouton Retour ne doit pas remontrer une page gardée en mémoire

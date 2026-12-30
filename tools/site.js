@@ -53,6 +53,7 @@ const PAGES = {
   contact: { fr: '/contact/', en: '/en/contact/' },
   panier: { fr: '/panier/', en: '/en/cart/' },
   legal: { fr: '/mentions-legales/', en: '/en/legal-notice/' },
+  cgv: { fr: '/conditions-de-vente/', en: '/en/terms-of-sale/' },
   ecoles: { fr: '/etablissements/', en: '/en/schools/' },
   sknia: { fr: '/sknia-detector/', en: '/en/sknia-detector/' },
   logiciels: { fr: '/logiciels/', en: '/en/software/' },
@@ -256,7 +257,7 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.webp" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   // Les établissements font partie de l'éducation : juste après les logiciels et les fournitures
   const prodLinks = [...UNIVERS.slice(0, 2), { key: 'ecoles', cls: 'u-edu' }, ...UNIVERS.slice(2)].map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${label(u.key)}</a></li>`).join('');
-  const siteLinks = [['contact', 'Page contact', 'Contact page'], ['legal', 'Mentions légales', 'Legal notice'], ['privacy', 'Confidentialité', 'Privacy']]
+  const siteLinks = [['contact', 'Page contact', 'Contact page'], ['cgv', 'Conditions de vente', 'Terms of sale'], ['legal', 'Mentions légales', 'Legal notice'], ['privacy', 'Confidentialité', 'Privacy']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   // Ponctuation française et milliers : espaces insécables, pour ne jamais commencer une ligne par « ; » ou « » »
   if (lang === 'fr') body = body.replace(/>[^<]+/g, (x) => x.replace(/« /g, '«\u00a0').replace(/ (?=[»;:?!%])/g, '\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0'));
@@ -1434,6 +1435,7 @@ ${mm}
         <h2><span class="num">3</span> ${tr('Envoyez la demande et la preuve de paiement', 'Send the request and proof of payment')}</h2>
         <p>${tr('Le message s\'ouvre dans votre WhatsApp ou votre messagerie : vérifiez-le, ajoutez la capture du paiement, puis envoyez-le.', 'The message opens in your WhatsApp or e-mail app: check it, attach the payment screenshot, then send it.')}</p>
         <p id="o-error" class="error" role="alert" hidden></p>
+        <p class="muted small">${tr(`En envoyant votre commande, vous acceptez les <a href="${PAGES.cgv.fr}">conditions de vente</a>.`, `By sending your order, you accept the <a href="${PAGES.cgv.en}">terms of sale</a>.`)}</p>
         <div class="send">
           <button class="btn btn-wa" type="submit" form="order" data-send="wa">${ICON.wa} ${tr('Envoyer par WhatsApp', 'Send by WhatsApp')}</button>
           <button class="btn btn-navy" type="button" data-send="mail">${ICON.mail} ${tr('Envoyer par e-mail', 'Send by e-mail')}</button>
@@ -1581,6 +1583,60 @@ ${assistant}`;
     desc: tr(`Contactez ZintaServices : WhatsApp ${PHONE}, e-mail ${EMAIL}. Logiciel SknEDU-studio, fournitures, produits bio, électronique.`, `Contact ZintaServices: WhatsApp ${PHONE}, e-mail ${EMAIL}. SknEDU-studio software, supplies, organic products, electronics.`) });
 }
 
+// ------------------------------------------------------------------ Conditions de vente
+/** RCCM et siège : ajoutés par le serveur quand l'administrateur les a verrouillés (onglet Entreprise). */
+const IDENTITE = (tr) => `<span class="identite" data-entreprise="rccm" hidden>RCCM${tr(' : ', ': ')}</span><span class="identite" data-entreprise="adresse" hidden>${tr('Siège : ', 'Registered office: ')}</span>`;
+function cgv(lang) {
+  const tr = (fr, en) => (lang === 'fr' ? fr : en), li = (l) => `<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  const mail = `<a href="mailto:${EMAIL}">${EMAIL}</a>`, wa = `<a href="https://wa.me/${WA}" rel="noopener">WhatsApp ${PHONE}</a>`;
+  const body = `${pageHead(tr('Conditions de vente', 'Terms of sale'), tr('Livraison partout en Afrique, licences remises après paiement, 15 jours pour changer d\'avis sur un produit.', 'Delivery across Africa, licences sent after payment, 15 days to change your mind about a product.'))}
+<section class="sec">
+  <div class="wrap prose">
+    <h2>${tr('Vendeur', 'Seller')}</h2>
+    <p><b>${VENDEUR}</b>, ${TITULAIRE}, Côte d'Ivoire<br>${IDENTITE(tr)}${wa}<br>${mail}</p>
+    <p>${tr('Ces conditions s\'appliquent aux commandes passées sur ce site, par WhatsApp ou par e-mail. Commander signifie les accepter.', 'These terms apply to orders placed on this website, by WhatsApp or by e-mail. Placing an order means accepting them.')}</p>
+
+    <h2>${tr('Commande, prix et paiement', 'Order, price and payment')}</h2>
+    ${li([tr('Les prix sont en francs CFA (FCFA). Nous confirmons la disponibilité, le prix et les frais de livraison avant tout paiement.', 'Prices are in CFA francs (FCFA). We confirm availability, price and delivery cost before any payment.'),
+      tr(`Le paiement se fait par Wave ou MTN MoMo au ${PHONE} (${VENDEUR}). La commande est ferme quand nous avons vérifié le paiement.`, `Payment is made by Wave or MTN MoMo to ${PHONE} (${VENDEUR}). The order is final once we have checked the payment.`),
+      tr('Si un article payé n\'est plus disponible, vous choisissez entre un article équivalent et un remboursement complet.', 'If a paid item is no longer available, you choose between an equivalent item and a full refund.')])}
+
+    <h2>${tr('Livraison des produits', 'Product delivery')}</h2>
+    ${li([tr('Nous livrons partout en Afrique. Le retrait est aussi possible, sur rendez-vous.', 'We deliver across Africa. Pick-up by appointment is also possible.'),
+      tr('Les frais et le délai dépendent du pays, du poids et du transporteur. Ils vous sont indiqués par écrit avant le paiement.', 'Cost and delivery time depend on the country, weight and carrier. You receive them in writing before paying.'),
+      tr('Hors de Côte d\'Ivoire, les droits de douane et taxes du pays d\'arrivée sont à la charge du client.', 'Outside Côte d\'Ivoire, customs duties and taxes in the destination country are paid by the customer.'),
+      tr('Nous restons responsables du colis jusqu\'à sa remise. Vérifiez-le à l\'arrivée et signalez tout dommage, avec des photos si possible.', 'We remain responsible for the parcel until it is handed over. Check it on arrival and report any damage, with photos if possible.'),
+      tr('Si le colis n\'est pas livré 15 jours après la date annoncée, vous pouvez annuler la commande et être remboursé entièrement.', 'If the parcel is not delivered 15 days after the announced date, you can cancel the order and get a full refund.')])}
+
+    <h2>${tr('Remise des licences de logiciels', 'Software licence delivery')}</h2>
+    ${li([tr('La clé de licence, ou l\'accès au logiciel, est remis après vérification du paiement, par WhatsApp ou par e-mail.', 'The licence key, or access to the software, is provided once the payment is checked, by WhatsApp or e-mail.'),
+      tr('Aucune clé n\'est remise avant le paiement. Quand un essai gratuit existe, il permet de vérifier que le logiciel vous convient.', 'No key is provided before payment. Where a free trial exists, it lets you check that the software suits you.')])}
+
+    <h2>${tr('Changer d\'avis sur un produit', 'Changing your mind about a product')}</h2>
+    ${li([tr('Vous avez 15 jours après la réception pour nous demander un retour, sans donner de raison.', 'You have 15 days after receiving a product to ask for a return, without giving a reason.'),
+      tr('Le produit doit revenir complet, non utilisé et dans son emballage d\'origine. Les frais de retour sont à votre charge.', 'The product must come back complete, unused and in its original packaging. You pay the return cost.'),
+      tr('Pour des raisons d\'hygiène et de santé, les compléments alimentaires, aliments et produits de soin ouverts ne sont pas repris. Les articles fabriqués sur mesure non plus.', 'For hygiene and health reasons, opened food supplements, food and care products cannot be returned. Neither can made-to-order items.')])}
+
+    <h2>${tr('Produit abîmé, défectueux ou différent', 'Damaged, faulty or wrong product')}</h2>
+    <p>${tr('Écrivez-nous dès que vous le constatez, si possible dans les 7 jours après la réception. Nous échangeons le produit ou nous le remboursons, frais de retour compris. Les garanties prévues par la loi restent applicables après ce délai.', 'Write to us as soon as you notice it, if possible within 7 days of receiving it. We exchange or refund the product, including the return cost. Guarantees provided by law still apply after that period.')}</p>
+
+    <h2>${tr('Remboursement d\'une licence', 'Licence refunds')}</h2>
+    ${li([tr('Tant que la clé ou l\'accès n\'a pas été remis, vous pouvez annuler et être remboursé entièrement.', 'Until the key or access has been provided, you can cancel and get a full refund.'),
+      tr('Une fois la clé ou l\'accès remis, la licence n\'est plus remboursable, sauf si le logiciel ne fonctionne pas comme décrit et que nous ne corrigeons pas le problème dans les 15 jours.', 'Once the key or access has been provided, the licence is no longer refundable, unless the software does not work as described and we do not fix the problem within 15 days.')])}
+
+    <h2>${tr('Délai et moyen de remboursement', 'Refund time and method')}</h2>
+    <p>${tr('Nous remboursons par le moyen utilisé pour payer, dans les 14 jours qui suivent la réception du produit retourné ou, sans retour, l\'acceptation de votre demande.', 'We refund using the payment method you used, within 14 days of receiving the returned product or, when there is nothing to return, of accepting your request.')}</p>
+
+    <h2>${tr('Demander un retour ou faire une réclamation', 'Requesting a return or making a complaint')}</h2>
+    <p>${tr(`Écrivez-nous sur ${wa} ou à ${mail}, avec la référence de votre commande (CMD-…). Nous cherchons d'abord une solution avec vous. Sans accord, le droit ivoirien s'applique et les tribunaux compétents peuvent être saisis.`, `Write to us on ${wa} or at ${mail}, with your order reference (CMD-…). We first look for a solution with you. Failing agreement, the law of Côte d'Ivoire applies and the competent courts may be called upon.`)}</p>
+    <p>${tr('Ces conditions ne réduisent aucun droit que la loi vous accorde.', 'These terms do not reduce any right the law gives you.')}</p>
+    <p class="muted small">${tr('Version du 30 décembre 2026.', 'Version of 30 December 2026.')}</p>
+  </div>
+</section>`;
+  return layout({ lang, key: 'cgv', body, title: tr('Conditions de vente — ZintaServices', 'Terms of sale — ZintaServices'),
+    desc: tr('Conditions de vente de ZintaServices : livraison partout en Afrique, remise des licences après paiement, retours sous 15 jours et remboursements.', 'ZintaServices terms of sale: delivery across Africa, licences sent after payment, 15-day returns and refunds.') });
+}
+
 // ------------------------------------------------------------------ Mentions légales
 function legal(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en);
@@ -1588,7 +1644,7 @@ function legal(lang) {
 <section class="sec">
   <div class="wrap prose">
     <h2>${tr('Éditeur du site', 'Website publisher')}</h2>
-    <p><b>${VENDEUR}</b><br>${tr('Titulaire', 'Owner')} : ${TITULAIRE}<br>${ADRESSE ? `${esc(ADRESSE)}, ` : ''}Côte d'Ivoire<br>${RCCM ? `RCCM : ${esc(RCCM)}<br>` : ''}WhatsApp / ${tr('téléphone', 'phone')} : ${PHONE}<br>E-mail : <a href="mailto:${EMAIL}">${EMAIL}</a></p>
+    <p><b>${VENDEUR}</b><br>${tr('Titulaire', 'Owner')} : ${TITULAIRE}<br>${ADRESSE ? `${esc(ADRESSE)}, ` : ''}Côte d'Ivoire<br>${RCCM ? `RCCM : ${esc(RCCM)}<br>` : IDENTITE(tr)}WhatsApp / ${tr('téléphone', 'phone')} : ${PHONE}<br>E-mail : <a href="mailto:${EMAIL}">${EMAIL}</a></p>
     <p>${tr('Directeur de la publication', 'Publication director')} : ${TITULAIRE}.</p>
     <p>${tr('Activités : édition et vente du logiciel SknEDU-studio ; vente de fournitures scolaires et de bureau, de compléments alimentaires et produits bio, d\'appareils et accessoires électroniques et informatiques.', 'Activities: publishing and selling the SknEDU-studio software; selling school and office supplies, food supplements and organic products, electronic and computer devices and accessories.')}</p>
 
@@ -1599,7 +1655,7 @@ function legal(lang) {
     <h2>${tr('Vente de produits', 'Product sales')}</h2>
     <ul>
       <li>${tr('Les produits présentés sur ce site sont des exemples de ce que nous proposons. La disponibilité et le prix de chaque article sont communiqués sur demande (WhatsApp ou e-mail), avant toute commande.', 'The products shown on this website are examples of what we offer. The availability and price of each item are given on request (WhatsApp or e-mail), before any order.')}</li>
-      <li>${tr(`Le paiement se fait par Wave ou MTN MoMo au ${PHONE} (${VENDEUR}), après confirmation de la commande. La livraison ou le retrait sont convenus avec le client.`, `Payment is made by Wave or MTN MoMo to ${PHONE} (${VENDEUR}), once the order is confirmed. Delivery or pick-up is agreed with the customer.`)}</li>
+      <li>${tr(`Le paiement se fait par Wave ou MTN MoMo au ${PHONE} (${VENDEUR}), après confirmation de la commande. Livraison, retour et remboursement : voir les <a href="${PAGES.cgv.fr}">conditions de vente</a>.`, `Payment is made by Wave or MTN MoMo to ${PHONE} (${VENDEUR}), once the order is confirmed. Delivery, returns and refunds: see the <a href="${PAGES.cgv.en}">terms of sale</a>.`)}</li>
       <li>${tr('Compléments alimentaires : ce ne sont pas des médicaments ; ils ne remplacent ni une alimentation variée et équilibrée, ni un traitement médical. Respectez la dose journalière et demandez l\'avis d\'un professionnel de santé en cas de doute.', 'Food supplements: they are not medicines; they replace neither a varied and balanced diet nor medical treatment. Follow the daily dose and ask a health professional if in doubt.')}</li>
     </ul>
 
@@ -1689,6 +1745,7 @@ function panier(lang) {
           <label class="full">${tr('Réception', 'Receiving')}<select name="reception"><option>${tr('À convenir', 'To be agreed')}</option><option>${tr('Livraison', 'Delivery')}</option><option>${tr('Retrait', 'Pick-up')}</option></select></label>
           <label class="full">${tr('Remarque (facultatif)', 'Note (optional)')}<textarea name="note" rows="3"></textarea></label>
           <p class="error" role="alert" hidden></p>
+          <p class="muted small">${tr(`En envoyant votre commande, vous acceptez les <a href="${PAGES.cgv.fr}">conditions de vente</a>.`, `By sending your order, you accept the <a href="${PAGES.cgv.en}">terms of sale</a>.`)}</p>
           <div class="send">
             <button class="btn btn-wa" type="submit">${ICON.wa} ${tr('Envoyer par WhatsApp', 'Send by WhatsApp')}</button>
             <button class="btn btn-navy" type="button" data-panier-envoi="mail">${ICON.mail} ${tr('Envoyer par e-mail', 'Send by e-mail')}</button>
@@ -1706,7 +1763,7 @@ function build() {
   const css = fs.readFileSync(path.join(OUT, 'assets', 'site.css'));
   const js = fs.readFileSync(path.join(OUT, 'assets', 'site.js'));
   ASSET_V = crypto.createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
-  const builders = { home, education, ecoles, sknia, logiciels, logiciel, download, pricing, order, privacy, contact, legal, panier };
+  const builders = { home, education, ecoles, sknia, logiciels, logiciel, download, pricing, order, privacy, contact, legal, cgv, panier };
   for (const [k, fn] of Object.entries(builders)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], fn(lang));
   for (const k of Object.keys(CATS)) for (const lang of ['fr', 'en']) write(PAGES[k][lang], category(k, lang));
   write('/404.html', notFound());
@@ -1776,7 +1833,7 @@ self.addEventListener('fetch', (e) => {
   const inlineHash = crypto.createHash('sha256').update(INLINE_JS).digest('base64');
   const csp = `default-src 'self'; script-src 'self' 'sha256-${inlineHash}' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self'${STUDIO_ZINTA ? '' : ' https://api.github.com'} https://telechargements.zintaservices.com https://cloudflareinsights.com; font-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
   // Pages complétées à la demande par l'espace admin (tools/pages-functions) : mêmes en-têtes, et liste des adresses concernées
-  const dynamiques = ['home', 'education', 'electronique', 'bio', 'fournitures'].flatMap((k) => [PAGES[k].fr, PAGES[k].en]);
+  const dynamiques = ['home', 'education', 'electronique', 'bio', 'fournitures', 'legal', 'cgv'].flatMap((k) => [PAGES[k].fr, PAGES[k].en]);
   write('/_routes.json', JSON.stringify({ version: 1, include: [...dynamiques, '/admin', '/admin/*', '/api/*', '/medias/*', '/video/*'], exclude: [] }, null, 2) + '\n');
   // Fichiers de l'espace admin : intégrés au code protégé, jamais publiés comme fichiers du site
   const adm = (f) => JSON.stringify(fs.readFileSync(path.join(__dirname, 'pages-functions', 'admin', f), 'utf8').replace(/\r\n/g, '\n'));

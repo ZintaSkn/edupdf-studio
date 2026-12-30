@@ -9,6 +9,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('OK   ' + m)
 const base = new DatabaseSync(':memory:');
 for (const f of fs.readdirSync(new URL('./migrations/', import.meta.url)).sort()) base.exec(fs.readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8'));
 const req = (sql, a = []) => ({
+  lit: /^\s*SELECT/i.test(sql),
   bind: (...b) => req(sql, b),
   // les paramètres numérotés (?1) sont passés par nom, les autres dans l'ordre
   faire(f) { const s = base.prepare(sql); return /\?1/.test(sql) ? s[f](Object.fromEntries(a.map((v, i) => ['?' + (i + 1), v]))) : s[f](...a); },
@@ -16,7 +17,7 @@ const req = (sql, a = []) => ({
   async all() { return { results: this.faire('all') }; },
   async run() { return { meta: { changes: Number(this.faire('run').changes) } }; },
 });
-const DB = { prepare: (s) => req(s), async batch(l) { const r = []; for (const x of l) r.push(await x.all()); return r; } };
+const DB = { prepare: (s) => req(s), async batch(l) { base.exec('BEGIN'); try { const r = []; for (const x of l) r.push(x.lit ? { results: x.faire('all') } : { meta: { changes: Number(x.faire('run').changes) } }); base.exec('COMMIT'); return r; } catch (e) { base.exec('ROLLBACK'); throw e; } } };
 const seau = new Map();
 const MEDIAS = {
   async put(k, v) { const o = v instanceof ReadableStream ? new Uint8Array(await new Response(v).arrayBuffer()) : new Uint8Array(v); seau.set(k, o); return { size: o.length }; },
@@ -155,7 +156,63 @@ ok(der === 429, 'commandes en série : bloquées');
   const j = JSON.stringify((await (await admin('etat', 'GET')).json()).journal); ok(j.includes('création de licence demandée') && !j.includes('SKN1.'), 'licence créée : notée au journal, sans la clé');
 }
 
-// 7. Panne de la base : la page fixe reste servie
+// 7. Stocks
+{
+  const st = async () => (await etat()).stocks, art = async (i) => (await st()).articles.find((x) => x.id === i), mv = (i, c) => admin(`stocks/${i}/mouvement`, 'POST', c), dans = (j) => new Date(Date.now() + j * 864e5).toISOString().slice(0, 10);
+  const A = { nom: 'Miel', rayon: 'bio', prix: 4000, seuil: 3, delai: 10 };
+  ok((await admin('stocks', 'POST', A, { origin: 'https://pirate.test' })).status === 403, 'stock : autre site refusé');
+  for (const [m, x] of [['rayon inconnu', { rayon: 'x' }], ['nom vide', { nom: '' }], ['seuil négatif', { seuil: -1 }], ['code-barres piégé', { code_barres: '<b>' }]]) ok((await admin('stocks', 'POST', { ...A, ...x })).status === 400, 'stock, ' + m + ' : refusé');
+  const a = (await (await admin('stocks', 'POST', { ...A, code_barres: '3017', qte: 5, cout: 2000, peremption: dans(200) })).json()).id;
+  let x = await art(a); ok(x.code === 'ZS-BIO-0001' && x.stock === 5 && x.valeur === 10000, 'produit créé : code automatique, stock de départ, valeur');
+  ok((await admin('stocks', 'POST', { ...A, code_barres: '3017' })).status === 409, 'code-barres en double : refusé');
+  ok((await mv(a, { type: 'entree', qte: 4, cout: 2100, peremption: dans(-1) })).status === 400, 'lot déjà périmé : refusé');
+  ok((await mv(a, { type: 'entree', qte: 4, cout: 2100, numero: 'L2', peremption: dans(30) })).status === 200 && (await art(a)).bientot === 4, 'entrée : péremption proche signalée');
+  await mv(a, { type: 'vente', qte: 5 }); let l = (await st()).lots.filter((y) => y.article === a);
+  ok(l.length === 1 && l[0].restant === 4 && l[0].numero === '', 'vente : le lot qui périme le plus tôt sort d’abord');
+  ok((await mv(a, { type: 'vente', qte: 5 })).status === 409 && (await art(a)).stock === 4, 'vente au-delà du stock : refusée, rien ne change');
+  for (const q of [0, -3, 1.5, 'x']) ok((await mv(a, { type: 'vente', qte: q })).status === 400, 'quantité ' + q + ' : refusée');
+  ok((await mv(a, { type: 'perte', qte: 1 })).status === 400 && (await mv(a, { type: 'inventaire', qte: 2 })).status === 400, 'perte ou écart sans raison : refusé');
+  ok((await mv(a, { type: 'inventaire', qte: 4 })).status === 200 && (await art(a)).compte_le > 0, 'comptage juste : daté');
+  ok((await mv(a, { type: 'inventaire', qte: 6, motif: 'oubli' })).status === 200 && (await art(a)).stock === 6, 'comptage : écart corrigé');
+  assert.throws(() => base.exec('UPDATE stock_mouvements SET qte = 1')); assert.throws(() => base.exec('DELETE FROM stock_mouvements')); ok(true, 'registre des mouvements : ni modifiable ni effaçable');
+  ok(base.prepare('SELECT (SELECT sum(qte) FROM stock_mouvements) = (SELECT sum(restant) FROM stock_lots) AS egal').get().egal === 1, 'stock = somme des mouvements');
+  // site : fiche reliée, indisponibilité automatique
+  const f = (await (await admin(`stocks/${a}/vitrine`, 'POST', {})).json()).id; ok((await etat()).elements.find((y) => y.id === f).statut === 'brouillon' && (await admin(`stocks/${a}/vitrine`, 'POST', {})).status === 409, 'fiche du site préparée en brouillon, une seule fois');
+  await admin(`elements/${f}/statut`, 'POST', { statut: 'publie' }); const public_ = async () => (await (await appel(env, '/api/recherche?lang=fr', {}, V)).json()).find((y) => y.t === 'Miel');
+  ok(!!(await public_()).a, 'en stock : commandable sur le site');
+  // commande : réservation, sortie, annulation
+  base.exec('DELETE FROM commandes'); const ref = 'CMD-20261230-STOCK2'; await cmd({ ...pa, postes: [], ref, articles: [{ id: 'c:' + f, nom: 'x', prix: 4000, qte: 6 }] }, { 'cf-connecting-ip': '198.51.100.50' });
+  const va = async (statut, plus = {}) => { const c = await une(ref); return admin('commandes/' + ref, 'PUT', { statut, montant: 24000, version: c.version, ...plus }); };
+  ok((await art(a)).reserve === 0, 'commande reçue : rien n’est réservé'); await va('payee'); x = await art(a);
+  ok(x.reserve === 6 && x.dispo === 0 && x.stock === 6, 'commande payée : produits réservés'); ok(!(await public_()).a, 'plus de disponible : indisponible sur le site');
+  ok((await mv(a, { type: 'vente', qte: 1 })).status === 409, 'produit réservé : non vendable ailleurs');
+  ok((await va('livree', { version: 1 })).status === 409 && (await art(a)).stock === 6, 'page périmée : ni livraison ni sortie');
+  ok((await va('livree')).status === 200 && (await art(a)).stock === 0 && (await art(a)).v30 === 11, 'commande livrée : sortie automatique');
+  ok((await va('payee')).status === 200 && (await art(a)).stock === 6 && (await art(a)).v30 === 5, 'livraison annulée : produits remis en stock');
+  await mv(a, { type: 'perte', qte: 2, motif: 'casse' }); ok((await va('livree')).status === 409 && (await une(ref)).statut === 'payee', 'stock insuffisant : livraison refusée, commande inchangée');
+  const b2 = (await (await admin('stocks', 'POST', { nom: 'Cahier', rayon: 'fournitures', qte: 9 })).json()).id, choix = (li, v) => admin(`commandes/${ref}/stock`, 'PUT', { lignes: li, version: v });
+  ok((await choix([{ article: 'inconnu', qte: 1 }], (await une(ref)).version)).status === 400 && (await choix([{ article: b2, qte: 2 }], (await une(ref)).version)).status === 200 && (await art(b2)).reserve === 2, 'produit ajouté à la main à une commande : réservé');
+  await mv(a, { type: 'entree', qte: 2 }); await va('livree'); ok((await art(a)).stock === 0 && (await art(b2)).stock === 7, 'livraison : produits reliés et ajoutés sortis ensemble');
+  ok((await admin(`stocks/${b2}/actif`, 'POST', { actif: false })).status === 409, 'archivage avec du stock : refusé');
+  // exemples
+  ok((await admin('stocks/exemples', 'POST', {})).status === 200 && (await admin('stocks/exemples', 'POST', {})).status === 409, 'exemples chargés une seule fois');
+  let t = await st(); const ex = t.articles.filter((y) => y.exemple); ok(ex.length === 12 && ex.every((y) => y.stock >= 0) && ex.some((y) => y.commander > 0) && ex.some((y) => y.bientot > 0) && ex.some((y) => y.dormant) && ex.some((y) => y.classe === 'A'), 'exemples : à commander, péremption, dormant, classes');
+  ok((await admin(`stocks/${ex[0].id}/vitrine`, 'POST', {})).status === 409, 'exemple : jamais publié sur le site');
+  await admin('stocks/' + ex[0].id, 'PUT', { ...ex[0], nom: 'Vrai produit' }); await admin('stocks/exemples', 'DELETE'); t = await st();
+  ok(t.articles.length === 3 && t.articles.some((y) => y.nom === 'Vrai produit') && !t.articles.some((y) => y.exemple), 'exemples retirés ; le produit modifié et les vrais produits restent');
+}
+
+// 8. RCCM
+{
+  const en = (c) => admin('entreprise', 'PUT', c), lu = async () => (await etat()).entreprise, N = 'CI-ABJ-03-2026-B12-01234';
+  ok((await en({ rccm: '<script>' })).status === 400 && (await en({ rccm: '', action: 'verrouiller' })).status === 400, 'RCCM illisible ou vide : refusé');
+  ok((await en({ rccm: N.toLowerCase(), adresse: 'Abidjan' })).status === 200 && (await lu()).rccm === N && !(await lu()).verrou, 'RCCM enregistré, non verrouillé');
+  ok((await en({ rccm: N, adresse: 'Abidjan', action: 'verrouiller' })).status === 200 && (await lu()).verrou === 1, 'RCCM verrouillé');
+  ok((await en({ rccm: 'CI-ABJ-99-2026-B12-99999' })).status === 423 && (await lu()).rccm === N, 'RCCM verrouillé : modification refusée');
+  ok((await en({ action: 'deverrouiller', confirme: 'autre' })).status === 400 && (await en({ action: 'deverrouiller', confirme: N })).status === 200 && !(await lu()).verrou, 'déverrouillage : seulement en retapant le numéro');
+}
+
+// 9. Panne de la base : la page fixe reste servie
 const muet = console.error; console.error = () => {};
 r = await traiter({ env: {}, next: async () => new Response('PAGE FIXE', { headers: { 'content-type': 'text/html' } }), request: new Request(V + '/bio/') });
 console.error = muet;
