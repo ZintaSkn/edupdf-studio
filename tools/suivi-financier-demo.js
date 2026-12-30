@@ -18,6 +18,7 @@ const ACHAT = `https://wa.me/${WA}?text=${encodeURIComponent('Bonjour, je souhai
 const NOM = 'Établissement de démonstration';
 
 let s = fs.readFileSync(SRC, 'utf8').replace(/\r\n/g, '\n');
+s = s.replace('</style>', '@media(max-width:600px){#classTable{display:block;overflow-x:auto}}</style>'); // tableau des classes : défilement sur téléphone
 function rep(old, neu, count = 1) {
   const n = s.split(old).length - 1;
   if (n !== count) throw new Error(`${n} occurrence(s) au lieu de ${count} pour : ${old.slice(0, 90)}`);
