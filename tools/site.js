@@ -235,14 +235,15 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const url = BASE + p[lang];
   const inSoft = SOFT.includes(key);
   const ogImg = og || (inSoft ? `og-${lang}.jpg` : `og-zinta-${lang}.jpg`);
-  const cur = (k) => (k === key || (k === 'education' && (inSoft || ['sknia', 'logiciels', 'fournitures'].includes(key))) ? ' aria-current="page"' : '');
-  const secCls = (k) => ({ education: 'u-edu', logiciels: 'u-soft', fournitures: 'u-four', electronique: 'u-elec', bio: 'u-bio' })[k] || '';
+  const cur = (k) => (k === key || (k === 'education' && (inSoft || ['sknia', 'logiciels', 'fournitures', 'ecoles'].includes(key))) ? ' aria-current="page"' : '');
+  const secCls = (k) => ({ education: 'u-edu', logiciels: 'u-soft', fournitures: 'u-four', ecoles: 'u-edu', electronique: 'u-elec', bio: 'u-bio' })[k] || '';
   const pageSec = SOFT.includes(key) || key === 'sknia' || key === 'logiciels' ? 'u-soft' : secCls(key);
   const label = (k) => { const n = NAV.find((x) => x[0] === k); return tr(n[1], n[2]); };
-  const nav = [...MENU, 'ecoles', 'contact'].map((k) => `<a href="${PAGES[k][lang]}"${cur(k)}>${label(k)}</a>`).join('');
+  const nav = [...MENU, 'contact'].map((k) => `<a href="${PAGES[k][lang]}"${cur(k)}>${label(k)}</a>`).join('');
   const nbPanier = `<b class="panier-nb" data-panier-nb hidden>0</b>`;
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.webp" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
-  const prodLinks = UNIVERS.map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${label(u.key)}</a></li>`).join('') + `<li><a href="${PAGES.ecoles[lang]}">${tr('Offre établissements', 'School offer')}</a></li>`;
+  // Les établissements font partie de l'éducation : juste après les logiciels et les fournitures
+  const prodLinks = [...UNIVERS.slice(0, 2), { key: 'ecoles', cls: 'u-edu' }, ...UNIVERS.slice(2)].map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${label(u.key)}</a></li>`).join('');
   const siteLinks = [['contact', 'Page contact', 'Contact page'], ['legal', 'Mentions légales', 'Legal notice'], ['privacy', 'Confidentialité', 'Privacy']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
   return `<!DOCTYPE html>
@@ -426,17 +427,19 @@ function dessins() {
 function trio(lang) {
   const tr = (fr, en) => (lang === 'fr' ? fr : en); const { edu, elec, bio } = dessins();
   const V = [
-    ['education', 'education', 'v-edu', edu, 'Éducation', 'Education', 'Logiciels pour enseigner et gérer l\'école, fournitures pour toute la classe.', 'Software to teach and run a school, supplies for the whole class.', 'Voir logiciels et fournitures', 'See software and supplies'],
+    ['education', 'education', 'v-edu', edu, 'Éducation', 'Education', 'Logiciels, fournitures et offre pour les établissements.', 'Software and supplies for teachers, students and schools.', 'Voir la section Éducation', 'See the Education section',
+      [['logiciels', 'Logiciels', 'Software'], ['fournitures', 'Fournitures', 'Supplies'], ['ecoles', 'Établissements', 'Schools']]],
     ['electronique', 'electronique', 'v-elec', elec, 'Électronique', 'Electronics', 'Accessoires informatiques, stockage, charge et réseau.', 'Computer accessories, storage, charging and networking.', 'Voir l\'électronique', 'See electronics'],
     ['bio', 'sante', 'v-bio', bio, 'Bio santé', 'Organic health', 'Produits naturels, compléments et conseils pour prendre soin de soi.', 'Natural products, supplements and tips to look after yourself.', 'Voir produits et astuces', 'See products and tips'],
   ];
   return `<section class="trio">
   <div class="wrap trio-tete"><h1>${tr('Éducation, électronique et bio santé en Côte d\'Ivoire', 'Education, electronics and organic health in Côte d\'Ivoire')}</h1><button type="button" class="trio-pause" data-pause aria-pressed="false" hidden>${tr('Arrêter les animations', 'Stop animations')}</button></div>
   <div class="volets">
-${V.map(([k, s, cls, dessin, nf, ne, af, ae, lf, le]) => `    <a class="volet ${cls}" href="${PAGES[k][lang]}">
+${V.map(([k, s, cls, dessin, nf, ne, af, ae, lf, le, liens]) => `    ${liens ? `<div class="volet ${cls}">
+      <a class="volet-tout" href="${PAGES[k][lang]}" aria-label="${tr(lf, le)}"></a>` : `<a class="volet ${cls}" href="${PAGES[k][lang]}">`}
       <div class="volet-fond" data-fond-de="${s}">${dessin}</div>
-      <div class="volet-txt"><h2 data-reglage="${s}:titre">${tr(nf, ne)}</h2><p data-reglage="${s}:accroche">${tr(af, ae)}</p><span class="volet-lien">${tr(lf, le)}</span></div>
-    </a>`).join('\n')}
+      <div class="volet-txt"><h2 data-reglage="${s}:titre">${tr(nf, ne)}</h2><p data-reglage="${s}:accroche">${tr(af, ae)}</p><div class="volet-liens">${liens ? liens.map(([c, f, e]) => `<a class="volet-lien" href="${PAGES[c][lang]}">${tr(f, e)}</a>`).join('') : `<span class="volet-lien">${tr(lf, le)}</span>`}</div></div>
+    ${liens ? '</div>' : '</a>'}`).join('\n')}
   </div>
 </section>`;
 }
@@ -487,7 +490,7 @@ function education(lang) {
   </div>
 </section>
 
-<section class="sec sec-tight"><div class="wrap rayons">${rayon('logiciels')}${rayon('fournitures')}</div></section>
+<section class="sec sec-tight"><div class="wrap rayons">${rayon('logiciels')}${rayon('fournitures')}<a class="rayon" href="${PAGES.ecoles[lang]}"><span class="ic" aria-hidden="true">${picto('school')}</span><h3>${tr('Établissements', 'Schools')}</h3><p>${tr(`Licences dès ${etab.min} postes, fournitures et matériel sur un même devis`, `Licences from ${etab.min} seats, supplies and equipment on one quote`)}</p></a></div></section>
 
 <div data-zone="section"></div>
 
