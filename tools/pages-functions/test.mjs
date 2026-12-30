@@ -116,10 +116,10 @@ ok((await appel(env, '/api/commentaires', { m: 'POST', c: '{', h: { origin: V } 
 // 6. Commandes
 const cmd = (c, h = {}) => appel(env, '/api/commandes', { m: 'POST', c, h: { origin: V, 'cf-connecting-ip': '198.51.100.1', ...h } }, V);
 const cmds = async () => (await (await admin('etat', 'GET')).json()).commandes, une = async (ref) => (await cmds()).find((c) => c.ref === ref);
-const pa = { ref: 'CMD-20261223-ABC234', nom: 'Awa', tel: '0506070809', postes: ['1A2B-3C4D-5E6F-7A8B'], articles: [{ id: 'logiciel:sknia-detector', nom: 'x', prix: 1, qte: 2 }, { id: 'zz:libre', nom: 'Cahiers', prix: 0, qte: 12 }] };
+const pa = { ref: 'CMD-20261223-ABC234', nom: 'Awa', tel: '0506070809', postes: ['1A2B-3C4D-5E6F-7A8B', 'AB2B-3C4D-5E6F-7A8B'], articles: [{ id: 'logiciel:sknia-detector', nom: 'x', prix: 1, qte: 2 }, { id: 'zz:libre', nom: 'Cahiers', prix: 0, qte: 12 }] };
 ok((await cmd(pa, { origin: 'https://pirate.test' })).status === 403, 'commande envoyée par un autre site : 403');
 ok((await cmd(pa)).status === 200, 'commande du panier enregistrée');
-let k = await une(pa.ref);
+let k = await une(pa.ref); ok(k.postes.join() === 'AB2B-3C4D-5E6F-7A8B', 'code d’exemple retiré de la commande');
 ok(k.total === 6000 && k.devis === 1 && k.articles[0].vu === 1 && k.articles[0].nom.startsWith('SknIADetector') && k.statut === 'recue', 'prix recalculé par le serveur, prix falsifié signalé');
 ok(!('empreinte' in k) && !JSON.stringify(k).includes('198.51.100'), 'commande : adresse IP jamais renvoyée');
 ok((await cmd({ ...pa, nom: 'Pirate' }, { 'cf-connecting-ip': '198.51.100.7' })).status === 409 && (await une(pa.ref)).nom === 'Awa', 'commande non modifiable par un autre visiteur');
@@ -143,6 +143,17 @@ k = await une(pa.ref); await suivi(pa.ref, { statut: 'annulee', version: k.versi
 ok((await admin('commandes/' + pa.ref, 'DELETE')).status === 200 && !(await une(pa.ref)), 'commande annulée puis supprimée');
 let der; for (let i = 0; i < 21; i++) der = (await cmd({ ...pa, ref: 'CMD-20261223-SER' + (100 + i) })).status;
 ok(der === 429, 'commandes en série : bloquées');
+
+// Coffre des licences (service séparé, simulé ici ; ses propres tests : coffre/test.mjs)
+{
+  ok((await (await admin('etat', 'GET')).json()).coffre === null && (await admin('coffre/preparer', 'POST', {})).status === 503, 'coffre absent : admin utilisable, création refusée');
+  const vus = [], avec = { ...local, COFFRE: { async fetch(u, o) { vus.push(o.headers['Cf-Access-Jwt-Assertion']); return u.endsWith('/creer') ? Response.json({ nom: 'SknEDU-studio', ref: 'CMD-X', total: 1, cles: ['SKN1.secret'] }) : Response.json({ erreur: 'non' }, { status: 403 }); } } };
+  const co = (op, h = {}, e = avec) => appel(e, '/api/admin/coffre/' + op, { m: 'POST', c: { a: 1 }, h: { origin: O, 'x-zinta': '1', ...h } });
+  ok((await co('creer', { origin: 'https://pirate.test' })).status === 403 && (await co('etat')).status === 404 && !vus.length, 'coffre : autre site et opération inconnue refusés');
+  ok((await appel({ ...avec, ADMIN_LOCAL: undefined }, '/api/admin/coffre/creer', { m: 'POST', c: {}, h: { origin: O, 'x-zinta': '1' } })).status === 401 && !vus.length, 'coffre : injoignable sans connexion');
+  ok((await co('preparer')).status === 403 && (await co('creer', { 'cf-access-jwt-assertion': 'jeton' })).status === 200 && vus.length === 2 && vus[1] === 'jeton', 'coffre : jeton de connexion, réponses et refus transmis');
+  const j = JSON.stringify((await (await admin('etat', 'GET')).json()).journal); ok(j.includes('création de licence demandée') && !j.includes('SKN1.'), 'licence créée : notée au journal, sans la clé');
+}
 
 // 7. Panne de la base : la page fixe reste servie
 const muet = console.error; console.error = () => {};

@@ -1,0 +1,32 @@
+# Coffre des licences (docs/ESPACE-ADMIN.md). Publié par tools/publier-site.js, avant le site qui s'y relie.
+# Aucune adresse publique : ni route, ni workers.dev, ni aperçu. Seule la liaison COFFRE du site y mène.
+name = "zinta-coffre"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "COFFRE"
+class_name = "Coffre"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coffre"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zinta-contenus"
+database_id = "09f1b04e-ece0-43e8-a3f6-d62dce6ba8d4"
+
+[[send_email]]
+name = "ALERTE"
+
+[vars]
+# Délai entre deux clés, quelle que soit la commande
+DELAI_SECONDES = "60"
+LIMITE_JOUR = "20"
+ALERTE_DE = "licences@zintaservices.com"
+
+# Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAILS (adresses autorisées, séparées par des virgules), CLE_SKNEDU, CLE_SKNIA, ALERTE_EMAIL.
+# Sans la clé d'un logiciel, sa création en ligne reste désactivée.

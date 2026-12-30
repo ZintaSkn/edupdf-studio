@@ -521,7 +521,7 @@ window.zintaCommande = function (o) {
     f.elements.nom.classList.remove('invalid'); f.elements.org.classList.remove('invalid'); f.elements.poste.classList.remove('invalid');
     var refus = function (n, m) { err.textContent = m; err.hidden = false; f.elements[n].classList.add('invalid'); f.elements[n].focus(); };
     if (!page.querySelector('[data-org-requis]').hidden && !val('org')) return refus('org', t('Indiquez le nom de l\'établissement : la licence est à son nom.', 'Enter the school name: the licence is issued in its name.'));
-    if (!page.querySelector('[data-poste]').hidden && postes().some(function (c) { return !/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(c); })) return refus('poste', t('Ce code ne semble pas complet. Copiez-le depuis l\'encadré « Licence » de SknIADetector, ou laissez vide.', 'This code looks incomplete. Copy it from the “Licence” box in SknIADetector, or leave it empty.'));
+    if (!page.querySelector('[data-poste]').hidden && postes().some(function (c) { return c === '1A2B-3C4D-5E6F-7A8B' || !/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(c); })) return refus('poste', t('Ce code n\'est pas valable. Copiez-le depuis l\'encadré « Licence » de SknIADetector, ou laissez vide.', 'This code is not valid. Copy it from the “Licence” box in SknIADetector, or leave it empty.'));
     err.hidden = true;
     var m = message();
     window.zintaCommande({ ref: REF, canal: comment, articles: lire().map(function (x) { return { id: x.id, nom: x.nom, prix: x.prix, qte: x.qte }; }), postes: page.querySelector('[data-poste]').hidden ? [] : postes(),

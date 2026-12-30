@@ -15,4 +15,9 @@ migrations_dir = "migrations"
 binding = "MEDIAS"
 bucket_name = "zintaservices-medias"
 
+# Coffre des licences (dossier coffre/) : doit être publié avant le site, tools/publier-site.js s'en charge
+[[services]]
+binding = "COFFRE"
+service = "zinta-coffre"
+
 # Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAILS

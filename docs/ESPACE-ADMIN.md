@@ -49,6 +49,41 @@ ou un menu change.
 Le total est recalculé par le serveur avec les prix officiels ; un prix différent affiché au client est signalé en rouge.
 Une commande annulée peut être supprimée définitivement, par exemple si un client demande l'effacement de ses données.
 
+## Licences créées en ligne (coffre)
+
+Le dossier `coffre/` est un service Cloudflare séparé, sans adresse publique. Seul l'espace admin peut l'appeler. Il garde les clés
+de signature en ligne, une par logiciel, différentes de la clé principale qui reste sur le PC.
+
+- **Seules les adresses autorisées** (`ADMIN_EMAILS`), l'une ou l'autre, peuvent créer ou revoir une licence, depuis n'importe quel ordinateur, téléphone, navigateur ou
+  lieu. Le coffre vérifie lui-même la connexion Cloudflare Access ; aucun appareil n'est à enregistrer.
+- **Date et heure exactes** : chaque clé contient l'instant de sa création (champ `creee`), donné par l'horloge du serveur et
+  affiché en heure d'Abidjan. L'heure de l'appareil utilisé ne compte pas.
+- **Une clé à la fois** : au moins 60 secondes (`DELAI_SECONDES`) entre deux clés, toutes commandes confondues. Une école de
+  12 postes reçoit ses 12 clés en 11 minutes environ ; la création continue si la page est fermée.
+- **Commande payée**, au montant complet ; la durée et la quantité viennent de la commande. Une commande annulée arrête la suite.
+- Au plus 20 commandes livrées dans les 24 heures (`LIMITE_JOUR`), chacune une seule fois ; « Revoir la clé » redonne la même.
+
+**Mauvais code de poste ou nouvel ordinateur (SknIADetector)** : « Remplacer la licence », dans la commande, crée une nouvelle clé pour un
+autre poste. Une seule fois par commande, avec la même échéance. L'ancienne clé reste valable sur son ordinateur, car le logiciel
+fonctionne sans Internet. Le code d'exemple des anciens formulaires est refusé.
+
+Chaque demande et chaque affichage de clé sont notés au journal et signalés par e-mail. Le coffre garde le contenu des licences
+créées (nom, e-mail ou code du poste), même si la commande est ensuite supprimée.
+
+**Risque à connaître** : la boîte e-mail qui reçoit le code de connexion ouvre aussi la création des licences. Elle doit avoir un mot
+de passe unique et la validation en deux étapes. Sur un appareil partagé, toujours cliquer sur « Se déconnecter ».
+
+**Mise en service**, seulement quand une version publiée des logiciels et du service `server/` accepte les nouvelles clés publiques :
+
+1. `node coffre/creer-cles.mjs <dossier-prive>` sur le PC du vendeur, puis intégrer les clés publiques affichées aux logiciels.
+2. Depuis `coffre/` : `npx wrangler@4 secret put` pour `ACCESS_EQUIPE`, `ACCESS_AUD` (les mêmes que le site), `ADMIN_EMAILS`,
+   `CLE_SKNEDU`, `CLE_SKNIA` et `ALERTE_EMAIL` (adresse vérifiée dans Email Routing). Sans la clé d'un logiciel, l'admin affiche
+   l'ancienne méthode, sur le PC.
+3. Autoriser les mêmes adresses dans la règle **Allow** de Cloudflare Access et dans `ADMIN_EMAILS` du site.
+
+Clé volée : supprimer le secret du logiciel concerné (la création s'arrête aussitôt), créer une autre clé, puis publier une version
+qui n'accepte plus l'ancienne. Ajouter un logiciel : une entrée dans `coffre/produits.js`. Tests : `node coffre/test.mjs`.
+
 ## Essai sur ce PC
 
 Créer `tools/pages-functions/.dev.vars` avec `ADMIN_LOCAL=oui` (ignoré par Git, sans effet hors de `localhost`), puis depuis
