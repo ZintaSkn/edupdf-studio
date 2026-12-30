@@ -20,4 +20,9 @@ bucket_name = "zintaservices-medias"
 binding = "COFFRE"
 service = "zinta-coffre"
 
+# Alertes par e-mail (dossier alertes/) : publié avant le site, comme le coffre
+[[services]]
+binding = "ALERTES"
+service = "zinta-alertes"
+
 # Secrets (jamais ici) : ACCESS_EQUIPE, ACCESS_AUD, ADMIN_EMAILS

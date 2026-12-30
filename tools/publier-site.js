@@ -12,6 +12,8 @@ const lancer = (c, cwd) => execSync(c, { cwd, stdio: 'inherit', env: { ...proces
 lancer('node tools/site.js', racine);
 lancer('node --no-warnings tools/pages-functions/test.mjs', racine);
 lancer('node --no-warnings coffre/test.mjs', racine);
+lancer('node --no-warnings alertes/test.mjs', racine);
 lancer('npx --yes wrangler@4 d1 migrations apply zinta-contenus --remote', pf);
 lancer('npx --yes wrangler@4 deploy', path.join(racine, 'coffre')); // coffre des licences : le site s'y relie
+lancer('npx --yes wrangler@4 deploy', path.join(racine, 'alertes')); // alertes par e-mail : même chose
 lancer('npx --yes wrangler@4 pages deploy --branch main --commit-dirty=true', pf);
