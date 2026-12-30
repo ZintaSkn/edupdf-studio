@@ -795,6 +795,12 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
 .volet p { max-width: 30em; margin: 0 0 14px; font-size: 1.05rem; line-height: 1.45; }
 .volet-lien { display: inline-block; padding-bottom: 3px; font-weight: 700; background: linear-gradient(currentColor, currentColor) left bottom / 100% 2px no-repeat; }
 .v-edu .volet-lien { color: #ffd84a; } .v-elec .volet-lien { color: #e0d0ff; } .v-bio .volet-lien { color: #9ff3dd; }
+/* Panneau Éducation : tout le panneau est cliquable, avec trois accès directs par-dessus */
+.volet-tout { position: absolute; inset: 0; z-index: 1; } .volet-tout:focus-visible { outline-offset: -5px; border-radius: 0; }
+.volet-liens { display: flex; flex-wrap: wrap; gap: 8px 20px; } a.volet-lien, a.volet-lien:hover { position: relative; z-index: 2; text-decoration: none; } a.volet-lien::before { content: ""; position: absolute; inset: -10px -8px; }
+.v-edu .volet-txt { position: static; } .v-edu .volet-txt > * { position: relative; }
+@media (min-width: 900px) and (max-width: 1240px) { .volet-liens { min-height: 4.3em; align-content: flex-start; } }
+@media (min-width: 900px) and (max-width: 1000px) { .volet .volet-txt p { min-height: 4.35em; } }
 /* photo ou vidéo de fond choisie dans l'espace admin */
 .volet-fond.plein { position: absolute; inset: 0; padding: 0; display: block; }
 .volet-fond.plein img, .volet-fond.plein video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -900,7 +906,7 @@ button.yt { display: flex; flex-direction: column; align-items: center; justify-
 .galerie { columns: 260px 3; column-gap: 16px; } .galerie figure { break-inside: avoid; margin: 0 0 18px; } .galerie img { width: 100%; height: auto; border-radius: 12px; } .galerie figcaption { margin-top: 6px; color: var(--muted); font-size: .92rem; }
 .avis { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; max-width: 760px; overflow-wrap: anywhere; } .avis p { margin-bottom: 6px; } .avis small { color: var(--muted); } .avis-rep { margin-top: 10px; padding: 12px 16px; border-radius: 12px; background: var(--acc-bg, var(--mist)); }
 .form-avis { display: grid; gap: 14px; } .form-avis label { font-weight: 600; } .form-avis input, .form-avis textarea { width: 100%; margin-top: 4px; } .form-avis .btn { justify-self: start; } .form-avis [data-etat] { margin: 0; font-weight: 600; } .form-avis [data-etat]:empty { display: none; }
-.rayons { display: grid; gap: 18px; margin-top: 32px; } .rayon .ic { margin-bottom: 12px; } @media (min-width: 760px) { .rayons { grid-template-columns: 1fr 1fr; } }
+.rayons { display: grid; gap: 18px; margin-top: 32px; } .rayon .ic { margin-bottom: 12px; } @media (min-width: 760px) { .rayons { grid-template-columns: repeat(3, 1fr); } }
 .rayon { display: block; padding: 24px; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); text-decoration: none; } .rayon:hover { border-color: var(--acc); color: var(--ink); } .rayon p { margin: 0; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
   .pub-vis img, .film video, .galerie img { animation: approche linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
