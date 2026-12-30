@@ -629,6 +629,7 @@ dialog::backdrop { background: rgba(0, 13, 69, .45); }
 /* pied de page en 3 colonnes */
 @media (min-width: 1000px) { .foot-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
 .foot-mini { margin-top: 14px !important; padding-top: 12px !important; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .9rem; }
+.foot-admin { display: inline-flex; align-items: center; gap: 7px; }
 /* en-tête qui se réduit après le premier écran (ordinateur) */
 @media (min-width: 900px) {
   .bar, .brand img, .brand small { transition: min-height .2s, width .2s, height .2s, opacity .2s; }
