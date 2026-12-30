@@ -239,13 +239,27 @@ function layout({ lang, key, title, desc, body, head = '', og, noindex = false }
   const secCls = (k) => ({ education: 'u-edu', logiciels: 'u-soft', fournitures: 'u-four', ecoles: 'u-edu', electronique: 'u-elec', bio: 'u-bio' })[k] || '';
   const pageSec = SOFT.includes(key) || key === 'sknia' || key === 'logiciels' ? 'u-soft' : secCls(key);
   const label = (k) => { const n = NAV.find((x) => x[0] === k); return tr(n[1], n[2]); };
-  const nav = [...MENU, 'contact'].map((k) => `<a href="${PAGES[k][lang]}"${cur(k)}>${label(k)}</a>`).join('');
+  // Sous-menu Éducation : rubriques, puis logiciels les plus demandés. La flèche l'affiche ou le masque (souris, doigt, clavier).
+  const ici = (k) => (k === key || (k === 'logiciel' && inSoft) ? ' aria-current="page"' : '');
+  const sousEdu = [['logiciels', 'Tous les logiciels, avec leurs prix', 'All software, with prices'], ['fournitures', 'Écriture, cahiers, listes de rentrée', 'Writing, notebooks, school lists'], ['ecoles', 'Devis et licences par poste', 'Quotes and licences per seat'], ['logiciel', 'Modifier les PDF, corriger les copies', 'Edit PDFs, mark papers'], ['sknia', 'Similitude et écriture IA d\'un mémoire', 'Similarity and AI writing in a thesis']]
+    .map(([k, fr, en]) => `<li${k === 'logiciel' ? ' class="sous-sep"' : ''}><a href="${PAGES[k][lang]}"${ici(k)}><b>${{ logiciel: 'SknEDU-studio', sknia: 'SknIADetector' }[k] || label(k)}</b><small>${tr(fr, en)}</small></a></li>`).join('');
+  const nav = [...MENU, 'contact'].map((k) => { const a = `<a class="nav-l" href="${PAGES[k][lang]}"${cur(k)}>${label(k)}</a>`; return k !== 'education' ? a : `<div class="nav-g">${a}<button type="button" class="nav-plus" aria-expanded="false" aria-controls="sous-edu" aria-label="${tr('Rubriques Éducation', 'Education pages')}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="sous" id="sous-edu">${sousEdu}</ul></div>`; }).join('');
+  // Fil d'Ariane des pages intérieures, visible et décrit pour les moteurs de recherche
+  const chemin = { logiciels: ['education'], fournitures: ['education'], ecoles: ['education'], sknia: ['education', 'logiciels'], download: ['education', 'logiciels', 'logiciel'], pricing: ['education', 'logiciels', 'logiciel'], order: ['education', 'logiciels', 'logiciel'] }[key];
+  if (chemin) {
+    const nom = (k) => ({ logiciel: 'SknEDU-studio', sknia: 'SknIADetector' }[k] || (SUBNAV.find((x) => x[0] === k) || []).slice(1)[lang === 'fr' ? 0 : 1] || label(k)), tout = ['home', ...chemin, key];
+    const fil = `<nav class="fil wrap" aria-label="${tr('Fil d\'Ariane', 'Breadcrumb')}"><ol>${tout.map((k) => `<li>${k === key ? `<span aria-current="page">${nom(k)}</span>` : `<a href="${PAGES[k][lang]}">${nom(k)}</a>`}</li>`).join('')}</ol></nav>`;
+    body = body.replace(/(<section class="pagehead[^>]*>)/, (m) => m + fil);
+    head += ldScript({ '@type': 'BreadcrumbList', itemListElement: tout.map((k, i) => ({ '@type': 'ListItem', position: i + 1, name: nom(k), item: BASE + PAGES[k][lang] })) });
+  }
   const nbPanier = `<b class="panier-nb" data-panier-nb hidden>0</b>`;
   const sub = inSoft ? `<nav class="subnav" aria-label="SknEDU-studio"><div class="wrap subnav-row"><span class="subnav-brand"><img src="/img/logo-96.webp" width="26" height="26" alt="">SknEDU-studio</span>${SUBNAV.map(([k, fr, en]) => `<a href="${PAGES[k][lang]}"${k === key ? ' aria-current="page"' : ''}>${tr(fr, en)}</a>`).join('')}</div></nav>` : '';
   // Les établissements font partie de l'éducation : juste après les logiciels et les fournitures
   const prodLinks = [...UNIVERS.slice(0, 2), { key: 'ecoles', cls: 'u-edu' }, ...UNIVERS.slice(2)].map((u) => `<li class="${u.cls}"><a href="${PAGES[u.key][lang]}">${label(u.key)}</a></li>`).join('');
   const siteLinks = [['contact', 'Page contact', 'Contact page'], ['legal', 'Mentions légales', 'Legal notice'], ['privacy', 'Confidentialité', 'Privacy']]
     .map(([k, fr, en]) => `<li><a href="${PAGES[k][lang]}">${tr(fr, en)}</a></li>`).join('');
+  // Ponctuation française et milliers : espaces insécables, pour ne jamais commencer une ligne par « ; » ou « » »
+  if (lang === 'fr') body = body.replace(/>[^<]+/g, (x) => x.replace(/« /g, '«\u00a0').replace(/ (?=[»;:?!%])/g, '\u00a0').replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0'));
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -490,7 +504,7 @@ function education(lang) {
   </div>
 </section>
 
-<section class="sec sec-tight"><div class="wrap rayons">${rayon('logiciels')}${rayon('fournitures')}<a class="rayon" href="${PAGES.ecoles[lang]}"><span class="ic" aria-hidden="true">${picto('school')}</span><h3>${tr('Établissements', 'Schools')}</h3><p>${tr(`Licences dès ${etab.min} postes, fournitures et matériel sur un même devis`, `Licences from ${etab.min} seats, supplies and equipment on one quote`)}</p></a></div></section>
+<section class="sec sec-tight"><h2 class="sr-only">${tr('Les rubriques', 'Categories')}</h2><div class="wrap rayons">${rayon('logiciels')}${rayon('fournitures')}<a class="rayon" href="${PAGES.ecoles[lang]}"><span class="ic" aria-hidden="true">${picto('school')}</span><h3>${tr('Établissements', 'Schools')}</h3><p>${tr(`Licences dès ${etab.min} postes, fournitures et matériel sur un même devis`, `Licences from ${etab.min} seats, supplies and equipment on one quote`)}</p></a></div></section>
 
 <div data-zone="section"></div>
 
@@ -590,7 +604,7 @@ function ecoles(lang) {
   const devisEn = 'Hello ZintaServices, I would like a quote for my school.\nSchool: \nTown: \nNumber of SknEDU-studio seats: \nSupplies / IT equipment: ';
   const devis = tr(devisFr, devisEn);
   const ex = [10, 25, 50].map((n) => `<li><span>${n} ${tr('postes', 'seats')}</span><b>${price(etab.prix * n, lang)}</b><small>${tr('par an', 'per year')}</small></li>`).join('');
-  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🏫</span> ${tr('Pour les établissements', 'For schools')}`, tr('Équipez vos enseignants avec SknEDU-studio et commandez fournitures et matériel informatique chez un seul interlocuteur, avec un devis clair et un paiement en Mobile Money.', 'Equip your teachers with SknEDU-studio and order supplies and IT equipment from a single contact, with a clear quote and Mobile Money payment.'))}
+  const body = `${pageHead(tr('Pour les établissements', 'For schools'), tr('Équipez vos enseignants avec SknEDU-studio et commandez fournitures et matériel informatique chez un seul interlocuteur, avec un devis clair et un paiement en Mobile Money.', 'Equip your teachers with SknEDU-studio and order supplies and IT equipment from a single contact, with a clear quote and Mobile Money payment.'), { dessin: dessins().edu })}
 <section class="sec sec-alt" id="simulateur">
   <div class="wrap">
     <h2 class="h2c">${tr('Simulateur et devis', 'Quote calculator')}</h2>
@@ -634,7 +648,7 @@ function ecoles(lang) {
 <section class="sec">
   <div class="wrap">
     <h2 class="h2c">${tr('L\'offre en un coup d\'œil', 'The offer at a glance')}</h2>
-    <div class="ucards">
+    <div class="ucards offre">
       <article class="ucard u-soft">
         <span class="ucard-ic" aria-hidden="true"><img src="/img/logo-96.webp" width="48" height="48" alt="" loading="lazy"></span>
         <h3><a href="${PAGES.pricing[lang]}">${tr('Licences SknEDU-studio', 'SknEDU-studio licences')}</a></h3>
@@ -731,17 +745,17 @@ function sknia(lang) {
     ['🚦', tr('Bilan selon le CAMES', 'Report against the CAMES threshold'), tr('Le taux est comparé au seuil de 20 % du CAMES (cible 10 %). Le bilan passe au vert, au jaune ou au rouge, avec les passages à citer ou à reformuler en premier.', 'The rate is compared with the CAMES 20% threshold (10% target). The report turns green, yellow or red and lists the passages to cite or rephrase first.')],
   ];
   const cards = feats.map(([ic, h, p]) => `<article class="ucard u-soft"><span class="ucard-ic" aria-hidden="true">${ic}</span><h3>${h}</h3><p>${p}</p></article>`).join('\n      ');
-  const body = `${pageHead(`<span class="ph-ic" aria-hidden="true">🔎</span> SknIADetector`, tr(`Un logiciel à installer sur votre ordinateur (${num(PRIX_SKNIA, 'fr')} FCFA par an, ${ESSAI_SKNIA} jours d'essai gratuit en ligne) pour mesurer le taux de similitude et repérer les marques d'écriture IA dans un mémoire ou une thèse, avant le dépôt. Vos documents ne quittent pas votre machine.`, `A program you install on your computer (${num(PRIX_SKNIA, 'en')} FCFA per year, ${ESSAI_SKNIA}-day free online trial) to measure the similarity rate and spot signs of AI writing in a dissertation or thesis before you submit it. Your documents never leave your machine.`))}
+  const body = `${pageHead('SknIADetector', tr(`Un logiciel à installer sur votre ordinateur (${num(PRIX_SKNIA, 'fr')} FCFA par an, ${ESSAI_SKNIA} jours d'essai gratuit en ligne) pour mesurer le taux de similitude et repérer les marques d'écriture IA dans un mémoire ou une thèse, avant le dépôt. Vos documents ne quittent pas votre machine.`, `A program you install on your computer (${num(PRIX_SKNIA, 'en')} FCFA per year, ${ESSAI_SKNIA}-day free online trial) to measure the similarity rate and spot signs of AI writing in a dissertation or thesis before you submit it. Your documents never leave your machine.`), { dessin: dessins().edu })}
 <section class="sec">
   <div class="wrap">
     <div class="cta">
       <a class="btn btn-gold btn-lg" href="${win.url}"${onZinta(win) ? '' : ' rel="noopener"'}>${ICON.down} ${tr(`Télécharger pour Windows (${size(win.taille, 'fr')})`, `Download for Windows (${size(win.taille, 'en')})`)}</a>
-      <a class="btn btn-line btn-lg" href="${waCommande(lang, `Bonjour, je souhaite acheter SknIADetector (${num(PRIX_SKNIA, 'fr')} FCFA par an).`, `Hello, I would like to buy SknIADetector (${num(PRIX_SKNIA, 'en')} FCFA per year).`)}" rel="noopener">${ICON.wa} ${tr('Commander sur WhatsApp', 'Order on WhatsApp')}</a>
+      <button type="button" class="btn btn-line btn-lg" data-panier-ajout data-id="logiciel:sknia-detector" data-nom="${esc(tr('SknIADetector — licence 1 an', 'SknIADetector — 1-year licence'))}" data-prix="${PRIX_SKNIA}">🛒 ${tr('Ajouter au panier', 'Add to cart')}</button>
     </div>
     <p><strong>${tr(`${num(PRIX_SKNIA, 'fr')} FCFA par an, avec ${ESSAI_SKNIA} jours d'essai gratuit, en ligne uniquement.`, `${num(PRIX_SKNIA, 'en')} FCFA per year, with a ${ESSAI_SKNIA}-day free trial, online only.`)}</strong> ${tr('Paiement Wave ou MTN MoMo.', 'Pay with Wave or MTN MoMo.')}</p>
     <p>${tr(`Version ${SKNIA.v}. La version Windows ne demande aucune installation : décompressez l'archive puis double-cliquez sur « Lancer SknIADetector.cmd ». Pour macOS ou Linux, écrivez-nous.`, `Version ${SKNIA.v}. The Windows version needs no installation: unzip the archive, then double-click “Lancer SknIADetector.cmd”. For macOS or Linux, contact us.`)}</p>
     <h2 class="h2c">${tr('Ce qu\'il fait', 'What it does')}</h2>
-    <div class="ucards">
+    <div class="ucards trois">
       ${cards}
     </div>
   </div>
@@ -761,7 +775,7 @@ function sknia(lang) {
       row(tr('Textes IA repérés (humains signalés à tort environ 5 %)', 'AI texts found (human texts wrongly flagged about 5%)'), tr('environ 35 %', 'about 35%')),
     ])}
     <h2>${tr('Limites', 'Limits')}</h2>
-    <ul class="checks">
+    <ul class="checks limites">
       <li>${tr('Le taux IA désigne des passages à relire ; il ne prouve rien. Aucune décision disciplinaire ne devrait reposer sur ce taux. Il n\'est calculé que pour un texte en français d\'au moins 150 mots.', 'The AI rate points to passages worth rereading; it proves nothing. No disciplinary decision should rest on it. It is only computed for French text of at least 150 words.')}</li>
       <li>${tr('La similitude n\'est mesurée que sur les sources consultées. Les bases privées de Compilatio ou de Turnitin, les mémoires non publiés et les articles payants ne sont pas couverts : un taux bas ici ne garantit pas un taux bas sur la plateforme de votre établissement.', 'Similarity is only measured against the sources consulted. The private databases of Compilatio or Turnitin, unpublished dissertations and paywalled articles are not covered: a low rate here does not guarantee a low rate on your institution\'s platform.')}</li>
       <li>${tr('Le seuil de 20 % vient du Guide d\'évaluation des enseignants-chercheurs et chercheurs (GEE-CC) 2024-2028 du CAMES. Le CAMES ne fixe aucun seuil pour le texte généré par IA.', 'The 20% threshold comes from the CAMES evaluation guide for teacher-researchers (GEE-CC) 2024-2028. CAMES sets no threshold for AI-generated text.')}</li>
@@ -1553,7 +1567,7 @@ function contact(lang) {
 <section class="sec">
   <div class="wrap contact-grid">
     <article class="card contact-card"><span class="big-ic ic-wa">${ICON.wa}</span><h2>WhatsApp</h2><p>${tr('Le moyen le plus rapide : questions, demandes de produits, commandes, aide à l\'installation du logiciel.', 'The quickest way: questions, product requests, orders, help installing the software.')}</p><p class="big"><a href="tel:+${WA}">${PHONE.replace(/ /g, ' ')}</a></p><a class="btn btn-wa" href="https://wa.me/${WA}" rel="noopener">${tr('Écrire sur WhatsApp', 'Message on WhatsApp')}</a></article>
-    <article class="card contact-card"><span class="big-ic ic-mail">${ICON.mail}</span><h2>E-mail</h2><p>${tr('Pour les commandes, les devis et les factures.', 'For orders, quotes and invoices.')}</p><p class="big">${EMAIL}</p><a class="btn btn-navy" href="mailto:${EMAIL}">${tr('Envoyer un e-mail', 'Send an e-mail')}</a></article>
+    <article class="card contact-card"><span class="big-ic ic-mail">${ICON.mail}</span><h2>E-mail</h2><p>${tr('Pour les commandes, les devis et les factures.', 'For orders, quotes and invoices.')}</p><p class="big">${EMAIL.replace('@', '<wbr>@')}</p><a class="btn btn-navy" href="mailto:${EMAIL}">${tr('Envoyer un e-mail', 'Send an e-mail')}</a></article>
     <article class="card contact-card"><span class="big-ic ic-mm">📱</span><h2>Mobile Money</h2><p>${tr(`Wave ou MTN MoMo, au nom de ${VENDEUR}, après confirmation de votre commande.`, `Wave or MTN MoMo, in the name of ${VENDEUR}, once your order is confirmed.`)}</p><p class="big">${PHONE}</p><button class="btn btn-line" type="button" data-copy="${esc(C.whatsapp)}">${ICON.copy} ${tr('Copier le numéro', 'Copy the number')}</button></article>
     <article class="card contact-card"><span class="big-ic ic-gh">${ICON.gh}</span><h2>${tr('Logiciel : signaler un problème', 'Software: report a problem')}</h2><p>${tr('Un bogue ou une idée pour SknEDU-studio ? Le code source est public.', 'A bug or an idea for SknEDU-studio? The source code is public.')}</p><p class="big">GitHub</p><a class="btn btn-line" href="${REPO}/issues" rel="noopener">${tr('Ouvrir une demande', 'Open an issue')}</a></article>
   </div>

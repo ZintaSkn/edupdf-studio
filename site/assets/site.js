@@ -39,6 +39,24 @@ window.zintaCommande = function (o) {
     if (nav && nav.classList.contains('open') && !nav.contains(e.target) && !btn.contains(e.target)) menu(false);
   });
 
+  // Sous-menus : la flèche affiche ou masque les rubriques ; Échap, un clic ailleurs ou la sortie au clavier les referment
+  var large = window.matchMedia('(min-width: 900px)');
+  $$('.nav-g').forEach(function (g) {
+    var plus = $('.nav-plus', g), souris = window.matchMedia('(hover: hover)'), attente;
+    function sous(o) { clearTimeout(attente); g.classList.toggle('ouvert', o); plus.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+    plus.addEventListener('click', function () { sous(!g.classList.contains('fixe') || !g.classList.contains('ouvert')); g.classList.toggle('fixe', g.classList.contains('ouvert')); });
+    g.addEventListener('mouseenter', function () { if (large.matches && souris.matches) sous(true); });
+    g.addEventListener('mouseleave', function () { if (large.matches && souris.matches && !g.classList.contains('fixe')) attente = setTimeout(function () { sous(false); }, 180); });
+    g.addEventListener('focusout', function (e) { if (large.matches && e.relatedTarget && !g.contains(e.relatedTarget)) { sous(false); g.classList.remove('fixe'); } });
+    document.addEventListener('click', function (e) { if (large.matches && !g.contains(e.target)) { sous(false); g.classList.remove('fixe'); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && large.matches && g.classList.contains('ouvert')) { var dedans = g.contains(document.activeElement); sous(false); g.classList.remove('fixe'); if (dedans) plus.focus(); } });
+    var regler = function () { var o = !large.matches && !!$('[aria-current="page"]', g); sous(o); g.classList.toggle('fixe', o); };
+    regler(); if (large.addEventListener) large.addEventListener('change', regler);
+  });
+  // Onglets SknEDU-studio : garder l'onglet de la page visible sur téléphone
+  var onglet = $('.subnav a[aria-current="page"]');
+  if (onglet) { var rang = onglet.parentNode; rang.scrollLeft = onglet.offsetLeft - rang.offsetLeft - (rang.clientWidth - onglet.offsetWidth) / 2; }
+
   // Copier un numéro ou un lien
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-copy]'); if (!b) return;
